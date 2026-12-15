@@ -4,23 +4,33 @@ import {
   Navigate,
 } from 'react-router-dom'
 
+// Layouts
 import DashboardLayout from './components/layout/DashboardLayout'
+import PublicLayout from './components/layout/PublicLayout'
 
-function Placeholder({ title }) {
-  return (
-    <section className="animate-fade-in">
-      <h1>{title}</h1>
-
-      <p className="text-muted">
-        המסך נמצא בפיתוח
-      </p>
-    </section>
-  )
-}
+// Pages
+import Dashboard from './pages/Dashboard'
+import Properties from './pages/Properties'
+import DealAnalyzer from './pages/DealAnalyzer'
+import Compare from './pages/Compare'
+import SavedAnalyses from './pages/SavedAnalyses'
+import InvestorProfile from './pages/InvestorProfile'
+import Login from './pages/Login'
+import Register from './pages/Register'
 
 export default function App() {
   return (
     <Routes>
+
+      {/* Public Pages */}
+
+      <Route element={<PublicLayout />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+
+      {/* Dashboard Pages */}
+
       <Route element={<DashboardLayout />}>
 
         <Route
@@ -28,42 +38,27 @@ export default function App() {
           element={<Navigate to="/dashboard" replace />}
         />
 
-        <Route
-          path="dashboard"
-          element={<Placeholder title="סקירת השקעות" />}
-        />
+        <Route path="/dashboard" element={<Dashboard />} />
 
-        <Route
-          path="properties"
-          element={<Placeholder title="מאגר נכסים" />}
-        />
+        <Route path="/properties" element={<Properties />} />
 
-        <Route
-          path="analysis"
-          element={<Placeholder title="ניתוח השקעה" />}
-        />
+        <Route path="/analysis" element={<DealAnalyzer />} />
 
-        <Route
-          path="compare"
-          element={<Placeholder title="השוואת נכסים" />}
-        />
+        <Route path="/compare" element={<Compare />} />
 
-        <Route
-          path="saved"
-          element={<Placeholder title="ניתוחים שמורים" />}
-        />
+        <Route path="/saved" element={<SavedAnalyses />} />
 
-        <Route
-          path="profile"
-          element={<Placeholder title="פרופיל משקיע" />}
-        />
-
-        <Route
-          path="*"
-          element={<Placeholder title="העמוד לא נמצא" />}
-        />
+        <Route path="/profile" element={<InvestorProfile />} />
 
       </Route>
+
+      {/* Unknown Route */}
+
+      <Route
+        path="*"
+        element={<Navigate to="/dashboard" replace />}
+      />
+
     </Routes>
   )
 }
