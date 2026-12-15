@@ -1,33 +1,46 @@
-export default function Logo({ light = false }) {
+export default function Logo({ variant = 'dark' }) {
   return (
-    <div className={`rv-logo ${light ? 'rv-logo-light' : ''}`}>
+    <div
+      className={`rv-brand rv-brand--${variant}`}
+      aria-label="RealVest"
+    >
       <svg
-        width="38"
-        height="44"
-        viewBox="0 0 40 44"
+        className="rv-brand-symbol"
+        viewBox="0 0 64 64"
         fill="none"
         aria-hidden="true"
       >
         <path
-          d="M3 40V23L12 17V40H3Z"
+          d="M5 54V27L20 17V54Z"
           fill="currentColor"
-          opacity=".65"
+          opacity=".75"
         />
+
         <path
-          d="M16 40V11L25 4V40H16Z"
+          d="M25 54V15L40 5V54Z"
           fill="currentColor"
         />
+
         <path
-          d="M29 40V12L37 18V40H29Z"
+          d="M45 54V22L59 12V54Z"
           fill="currentColor"
-          opacity=".8"
+          opacity=".85"
+        />
+
+        <path
+          d="M5 60H59"
+          stroke="currentColor"
+          strokeWidth="2"
         />
       </svg>
 
-      <div>
-        <span className="rv-logo-name">RealVest</span>
-        <span className="rv-logo-tagline">
-          נדל״ן · השקעות · ניתוחים
+      <div className="rv-brand-text">
+        <span className="rv-brand-name">
+          Real<span>Vest</span>
+        </span>
+
+        <span className="rv-brand-tagline">
+          INVEST WITH CLARITY
         </span>
       </div>
     </div>
