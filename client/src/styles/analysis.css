@@ -1,9 +1,9 @@
 .analysis-page {
   width: 100%;
-  max-width: 1160px;
+  max-width: 1300px;
   margin: 0 auto;
   display: grid;
-  gap: 18px;
+  gap: 20px;
   text-align: start;
 }
 
@@ -23,7 +23,7 @@
 
 .analysis-page-header h1 {
   margin: 5px 0;
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(26px, 3vw, 36px);
   letter-spacing: 0;
 }
 
@@ -82,9 +82,9 @@
 .analysis-property {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 26px;
   min-width: 0;
-  padding: 18px;
+  padding: 26px;
   border: 1px solid var(--primary-dark);
   border-radius: var(--radius-lg);
   background: var(--primary-dark);
@@ -94,9 +94,9 @@
 
 .analysis-property-image {
   position: relative;
-  width: 132px;
-  height: 100px;
-  flex: 0 0 132px;
+  width: 176px;
+  height: 136px;
+  flex: 0 0 176px;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: #b4c3bc;
@@ -135,7 +135,8 @@
   width: 100%;
   min-width: 0;
   margin-top: 3px;
-  padding: 4px 28px 4px 6px;
+  padding-block: 4px;
+  padding-inline: 0 28px;
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -166,25 +167,25 @@
   display: block;
   margin-top: 4px;
   color: var(--accent);
-  font-size: 22px;
+  font-size: 27px;
   font-weight: 700;
 }
 
 .analysis-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
 .analysis-metric {
   display: flex;
   min-width: 0;
-  min-height: 132px;
+  min-height: 184px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  padding: 17px;
+  gap: 12px;
+  padding: 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -198,19 +199,20 @@
 
 .analysis-metric > svg {
   color: #648d80;
+  width: 26px;
+  height: 26px;
 }
 
 .analysis-metric > span {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .analysis-metric > strong {
   color: var(--primary);
-  font-size: clamp(18px, 2vw, 23px);
+  font-size: clamp(22px, 2vw, 28px);
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
 }
 
 .analysis-metric.is-featured {
@@ -231,12 +233,12 @@
 .analysis-two-column {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 .analysis-card {
   min-width: 0;
-  padding: 20px;
+  padding: 28px 26px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -244,15 +246,15 @@
 }
 
 .analysis-card-heading {
-  margin-bottom: 17px;
+  margin-bottom: 24px;
 }
 
 .analysis-card-icon,
 .analysis-score-icon {
   display: grid;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   place-items: center;
   border-radius: 11px;
   background: var(--primary-light);
@@ -275,7 +277,7 @@
 .analysis-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .analysis-field {
@@ -286,14 +288,14 @@
   display: block;
   margin-bottom: 6px;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .analysis-input {
   width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
+  min-height: 56px;
+  padding: 12px 15px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -335,7 +337,7 @@
 }
 
 .analysis-range-field {
-  margin-top: 18px;
+  margin-top: 22px;
 }
 
 .analysis-range-heading {
@@ -361,7 +363,8 @@
 .analysis-range-field input[type='range'] {
   display: block;
   width: 100%;
-  margin: 8px 0 0;
+  height: 26px;
+  margin: 10px 0 0;
   accent-color: var(--primary);
 }
 
@@ -374,7 +377,7 @@
 
 .analysis-cashflow-rows {
   display: grid;
-  gap: 14px;
+  gap: 20px;
 }
 
 .analysis-cashflow-label {
@@ -395,7 +398,7 @@
 }
 
 .analysis-bar-track {
-  height: 11px;
+  height: 14px;
   overflow: hidden;
   border-radius: 5px;
   background: var(--background);
@@ -444,7 +447,7 @@
 .analysis-growth-chart {
   display: block;
   width: 100%;
-  height: 155px;
+  height: 220px;
   overflow: visible;
   margin-top: 5px;
 }
@@ -494,7 +497,7 @@
 
 .analysis-score-card {
   min-width: 0;
-  padding: 20px;
+  padding: 28px 26px;
   border: 1px solid var(--primary-dark);
   border-radius: var(--radius-lg);
   background: var(--primary-dark);
@@ -526,7 +529,7 @@
 
 .analysis-score-value {
   color: var(--accent);
-  font-size: 34px;
+  font-size: 42px;
   line-height: 1;
 }
 
@@ -538,8 +541,8 @@
 
 .analysis-score-criteria {
   display: grid;
-  gap: 13px;
-  margin-top: 22px;
+  gap: 17px;
+  margin-top: 26px;
 }
 
 .analysis-score-criterion > div:first-child {
@@ -556,7 +559,7 @@
 }
 
 .analysis-score-track {
-  height: 7px;
+  height: 9px;
   overflow: hidden;
   border-radius: 4px;
   background: #39564f;
@@ -642,14 +645,14 @@
   }
 
   .analysis-property {
-    gap: 12px;
-    padding: 12px;
+    gap: 14px;
+    padding: 16px;
   }
 
   .analysis-property-image {
-    width: 86px;
-    height: 80px;
-    flex-basis: 86px;
+    width: 104px;
+    height: 92px;
+    flex-basis: 104px;
   }
 
   .analysis-select {
@@ -665,12 +668,12 @@
   }
 
   .analysis-metric {
-    min-height: 120px;
-    padding: 13px;
+    min-height: 152px;
+    padding: 18px;
   }
 
   .analysis-metric > strong {
-    font-size: 17px;
+    font-size: clamp(16px, 4vw, 19px);
   }
 
   .analysis-two-column {
@@ -680,7 +683,7 @@
 
   .analysis-card,
   .analysis-score-card {
-    padding: 15px;
+    padding: 20px;
   }
 }
 
@@ -694,7 +697,7 @@
   }
 
   .analysis-metric > strong {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .analysis-score-header h2 {
@@ -713,6 +716,7 @@
 
   .analysis-property-image {
     width: 70px;
+    height: 72px;
     flex-basis: 70px;
   }
 }

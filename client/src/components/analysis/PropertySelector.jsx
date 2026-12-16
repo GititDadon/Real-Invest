@@ -40,7 +40,7 @@ export default function PropertySelector({
         >
           {properties.map(property => (
             <option key={property._id} value={property._id}>
-              {property.title} · {formatCurrency(property.price)}
+              {property.title.trim()}
             </option>
           ))}
         </select>

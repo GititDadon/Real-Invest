@@ -9,7 +9,7 @@ export const mockProperties = propertyData.properties
   )
   .map(property => ({
     _id: property.ad_id,
-    title: property.title,
+    title: property.title.trim(),
     city: property.location?.city?.name || 'עיר לא ידועה',
     neighborhood: property.location?.neighborhood?.name || '',
     address: [property.location?.street, property.location?.house_number]
