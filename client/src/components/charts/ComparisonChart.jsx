@@ -1,4 +1,5 @@
-import formatCurrency from '../../utils/formatCurrency'
+import formatCurrency from '../../utils/formatCurrency';
+
 
 const CHART_COLORS = ['#244B43', '#8AA99D', '#C9AA88']
 
