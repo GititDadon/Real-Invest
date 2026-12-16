@@ -1,4 +1,8 @@
-import { fetchProperties } from "../services/property.service.js";
+import {
+  fetchListing,
+  fetchProperties,
+  ListingNotFoundError,
+} from "../services/property.service.js";
 
 async function getProperties(req, res) {
   try {
@@ -38,3 +42,29 @@ async function getProperties(req, res) {
 }
 
 export { getProperties };
+
+async function getYad2Listing(req, res) {
+  try {
+    const listing = await fetchListing(req.params.adId);
+
+    res.status(200).json({
+      success: true,
+      listing,
+    });
+  } catch (error) {
+    if (error instanceof ListingNotFoundError) {
+      return res.status(404).json({
+        success: false,
+        message: "Listing not found",
+      });
+    }
+
+    console.error("Get Yad2 listing error:", error);
+    res.status(502).json({
+      success: false,
+      message: "Failed to fetch listing",
+    });
+  }
+}
+
+export { getYad2Listing };
