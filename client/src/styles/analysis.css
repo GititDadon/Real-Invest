@@ -3,7 +3,7 @@
   max-width: 1300px;
   margin: 0 auto;
   display: grid;
-  gap: 20px;
+  gap: 24px;
   text-align: start;
 }
 
@@ -31,15 +31,20 @@
 .analysis-card-heading p,
 .analysis-score-header p {
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .analysis-breadcrumb {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 15px;
+}
+
+.analysis-breadcrumb svg {
+  width: 18px;
+  height: 18px;
 }
 
 .analysis-save-button {
@@ -47,14 +52,20 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 44px;
-  padding: 9px 15px;
+  min-height: 52px;
+  padding: 12px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--primary);
+  font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.analysis-save-button svg {
+  width: 22px;
+  height: 22px;
 }
 
 .analysis-save-button:hover {
@@ -64,9 +75,9 @@
 
 .analysis-feedback {
   margin-top: -8px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-md);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .analysis-feedback.is-success {
@@ -82,9 +93,10 @@
 .analysis-property {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 36px;
   min-width: 0;
-  padding: 26px;
+  min-height: 380px;
+  padding: 36px;
   border: 1px solid var(--primary-dark);
   border-radius: var(--radius-lg);
   background: var(--primary-dark);
@@ -94,9 +106,9 @@
 
 .analysis-property-image {
   position: relative;
-  width: 176px;
-  height: 136px;
-  flex: 0 0 176px;
+  width: 310px;
+  height: 310px;
+  flex: 0 0 310px;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: #b4c3bc;
@@ -112,36 +124,42 @@
 
 .analysis-property-image span {
   position: absolute;
-  inset-inline-start: 7px;
-  bottom: 7px;
-  padding: 2px 7px;
+  inset-inline-start: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
   border-radius: 4px;
   background: rgba(20, 37, 35, 0.78);
   color: white;
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .analysis-property-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
   min-width: 0;
   flex: 1;
 }
 
 .analysis-property-info .analysis-field-label {
+  margin-bottom: 0;
   color: #b4c3bc;
+  font-size: 19px;
 }
 
 .analysis-select {
   display: block;
   width: 100%;
   min-width: 0;
-  margin-top: 3px;
-  padding-block: 4px;
+  margin-top: 0;
+  padding-block: 8px;
   padding-inline: 0 28px;
   border: 0;
   border-radius: 5px;
   background: transparent;
   color: white;
-  font-size: 18px;
+  font-size: 32px;
   font-weight: 700;
   text-align: start;
 }
@@ -153,21 +171,28 @@
 .analysis-select option {
   background: var(--surface);
   color: var(--text-primary);
+  font-size: 18px;
 }
 
 .analysis-property-location {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
   color: #b4c3bc;
-  font-size: 13px;
+  font-size: 20px;
+}
+
+.analysis-property-location svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
 }
 
 .analysis-property-price {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--accent);
-  font-size: 27px;
+  font-size: 44px;
   font-weight: 700;
 }
 
@@ -180,12 +205,12 @@
 .analysis-metric {
   display: flex;
   min-width: 0;
-  min-height: 184px;
+  min-height: 150px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 24px;
+  padding: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -193,26 +218,33 @@
   transition: transform var(--transition-fast);
 }
 
+.analysis-metric-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysis-metric-header > svg {
+  flex: 0 0 24px;
+  color: #648d80;
+}
+
+.analysis-metric-header > span {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
 .analysis-metric:hover {
   transform: translateY(-2px);
 }
 
-.analysis-metric > svg {
-  color: #648d80;
-  width: 26px;
-  height: 26px;
-}
-
-.analysis-metric > span {
-  color: var(--text-secondary);
-  font-size: 15px;
-}
-
 .analysis-metric > strong {
   color: var(--primary);
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: clamp(24px, 2.2vw, 32px);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .analysis-metric.is-featured {
@@ -221,8 +253,8 @@
   color: white;
 }
 
-.analysis-metric.is-featured > svg,
-.analysis-metric.is-featured > span {
+.analysis-metric.is-featured .analysis-metric-header > svg,
+.analysis-metric.is-featured .analysis-metric-header > span {
   color: var(--accent);
 }
 
@@ -238,7 +270,7 @@
 
 .analysis-card {
   min-width: 0;
-  padding: 28px 26px;
+  padding: 44px 36px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -246,38 +278,39 @@
 }
 
 .analysis-card-heading {
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 .analysis-card-icon,
 .analysis-score-icon {
   display: grid;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
   place-items: center;
   border-radius: 11px;
   background: var(--primary-light);
   color: var(--primary);
-  font-size: 20px;
+  font-size: 23px;
   font-weight: 700;
 }
 
 .analysis-card-heading h2,
 .analysis-score-header h2 {
-  font-size: 18px;
+  font-size: 22px;
 }
 
 .analysis-card-heading p,
 .analysis-score-header p {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 15px;
 }
 
 .analysis-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  column-gap: 20px;
+  row-gap: 28px;
 }
 
 .analysis-field {
@@ -286,16 +319,16 @@
 
 .analysis-field-label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .analysis-input {
   width: 100%;
-  min-height: 56px;
-  padding: 12px 15px;
+  min-height: 70px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -303,7 +336,7 @@
   direction: ltr;
   text-align: right;
   font-family: var(--font-numbers);
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .analysis-input:focus-visible,
@@ -313,46 +346,46 @@
 }
 
 .analysis-help {
-  margin-top: 14px;
+  margin-top: 18px;
   color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .analysis-loan-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 11px 13px;
+  gap: 16px;
+  padding: 16px 18px;
   border-radius: var(--radius-md);
   background: var(--primary-light);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .analysis-loan-summary strong {
   color: var(--primary);
-  font-size: 17px;
+  font-size: 21px;
 }
 
 .analysis-range-field {
-  margin-top: 22px;
+  margin-top: 32px;
 }
 
 .analysis-range-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 7px;
-  font-size: 13px;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 16px;
 }
 
 .analysis-range-heading label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-weight: 600;
 }
 
@@ -363,8 +396,8 @@
 .analysis-range-field input[type='range'] {
   display: block;
   width: 100%;
-  height: 26px;
-  margin: 10px 0 0;
+  height: 38px;
+  margin: 14px 0 0;
   accent-color: var(--primary);
 }
 
@@ -372,21 +405,21 @@
   display: flex;
   justify-content: space-between;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .analysis-cashflow-rows {
   display: grid;
-  gap: 20px;
+  gap: 28px;
 }
 
 .analysis-cashflow-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-  font-size: 13px;
+  gap: 14px;
+  margin-bottom: 9px;
+  font-size: 16px;
 }
 
 .analysis-cashflow-label span {
@@ -394,11 +427,11 @@
 }
 
 .analysis-cashflow-label strong {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .analysis-bar-track {
-  height: 14px;
+  height: 18px;
   overflow: hidden;
   border-radius: 5px;
   background: var(--background);
@@ -427,27 +460,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 15px;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 20px;
   border-top: 1px solid var(--border);
 }
 
 .analysis-cashflow-total > span {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: 17px;
 }
 
 .analysis-cashflow-total > strong {
-  font-size: 19px;
+  font-size: 23px;
 }
 
 .analysis-growth-chart {
   display: block;
   width: 100%;
-  height: 220px;
+  height: 300px;
   overflow: visible;
   margin-top: 5px;
 }
@@ -479,25 +512,25 @@
 .analysis-growth-legend {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 3px;
+  gap: 16px;
+  margin-top: 8px;
 }
 
 .analysis-growth-legend > div {
   display: grid;
-  gap: 4px;
+  gap: 7px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .analysis-growth-legend strong {
   color: var(--primary);
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .analysis-score-card {
   min-width: 0;
-  padding: 28px 26px;
+  padding: 44px 36px;
   border: 1px solid var(--primary-dark);
   border-radius: var(--radius-lg);
   background: var(--primary-dark);
@@ -529,29 +562,29 @@
 
 .analysis-score-value {
   color: var(--accent);
-  font-size: 42px;
+  font-size: 48px;
   line-height: 1;
 }
 
 .analysis-score-value small {
   margin-inline-start: 3px;
   color: #b4c3bc;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .analysis-score-criteria {
   display: grid;
-  gap: 17px;
-  margin-top: 26px;
+  gap: 24px;
+  margin-top: 36px;
 }
 
 .analysis-score-criterion > div:first-child {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
+  gap: 12px;
+  margin-bottom: 8px;
   color: #d1ddd7;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .analysis-score-criterion strong {
@@ -559,7 +592,7 @@
 }
 
 .analysis-score-track {
-  height: 9px;
+  height: 12px;
   overflow: hidden;
   border-radius: 4px;
   background: #39564f;
@@ -574,17 +607,17 @@
 }
 
 .analysis-score-disclaimer {
-  margin-top: 17px;
+  margin-top: 22px;
   color: #b4c3bc;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .analysis-disclaimer {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 10px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .analysis-disclaimer svg {
@@ -606,8 +639,19 @@
 }
 
 @media (max-width: 900px) {
-  .analysis-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .analysis-property {
+    gap: 28px;
+    padding: 28px;
+  }
+
+  .analysis-property-image {
+    width: 250px;
+    height: 250px;
+    flex-basis: 250px;
+  }
+
+  .analysis-select {
+    font-size: 26px;
   }
 }
 
@@ -622,16 +666,16 @@
   }
 
   .analysis-page-header h1 {
-    font-size: 23px;
+    font-size: 25px;
   }
 
   .analysis-page-header > div > p {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .analysis-save-button {
-    width: 42px;
-    min-width: 42px;
+    width: 48px;
+    min-width: 48px;
     padding: 8px;
   }
 
@@ -645,22 +689,28 @@
   }
 
   .analysis-property {
-    gap: 14px;
-    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 18px;
   }
 
   .analysis-property-image {
-    width: 104px;
-    height: 92px;
-    flex-basis: 104px;
+    width: 100%;
+    height: 200px;
+    flex-basis: 200px;
+  }
+
+  .analysis-property-image span {
+    font-size: 13px;
   }
 
   .analysis-select {
-    font-size: 15px;
+    font-size: 20px;
   }
 
   .analysis-property-price {
-    font-size: 19px;
+    font-size: 28px;
   }
 
   .analysis-metrics {
@@ -668,12 +718,12 @@
   }
 
   .analysis-metric {
-    min-height: 152px;
-    padding: 18px;
+    min-height: 130px;
+    padding: 14px;
   }
 
   .analysis-metric > strong {
-    font-size: clamp(16px, 4vw, 19px);
+    font-size: clamp(18px, 4.4vw, 22px);
   }
 
   .analysis-two-column {
@@ -683,7 +733,7 @@
 
   .analysis-card,
   .analysis-score-card {
-    padding: 20px;
+    padding: 28px 22px;
   }
 }
 
@@ -693,15 +743,15 @@
   }
 
   .analysis-property-price {
-    font-size: 17px;
+    font-size: 24px;
   }
 
   .analysis-metric > strong {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .analysis-score-header h2 {
-    font-size: 15px;
+    font-size: 18px;
   }
 
   .analysis-growth-legend {
@@ -715,8 +765,7 @@
   }
 
   .analysis-property-image {
-    width: 70px;
-    height: 72px;
-    flex-basis: 70px;
+    height: 180px;
+    flex-basis: 180px;
   }
 }

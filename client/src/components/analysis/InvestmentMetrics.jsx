@@ -39,8 +39,10 @@ export default function InvestmentMetrics({ metrics }) {
           className={`analysis-metric${featured ? ' is-featured' : ''}`}
           key={label}
         >
-          <Icon size={21} aria-hidden="true" />
-          <span>{label}</span>
+          <div className="analysis-metric-header">
+            <Icon size={24} aria-hidden="true" />
+            <span>{label}</span>
+          </div>
           <strong
             className={`financial-number${negative ? ' text-danger' : ''}`}
             dir="ltr"
