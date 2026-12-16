@@ -16,6 +16,7 @@ export default function CashFlowChart({ metrics }) {
     },
   ]
   const maxValue = Math.max(...rows.map(row => row.value), 1)
+  const isNegative = metrics.monthlyCashFlow < 0
 
   return (
     <section className="analysis-card">
@@ -28,12 +29,19 @@ export default function CashFlowChart({ metrics }) {
           <p>השוואה בין שכירות, משכנתה והוצאות שוטפות</p>
         </div>
       </div>
+
       <div className="analysis-cashflow-rows">
         {rows.map(row => (
           <div className="analysis-cashflow-row" key={row.label}>
             <div className="analysis-cashflow-label">
-              <span>{row.label}</span>
-              <strong className="financial-number">
+              <span className="analysis-cashflow-name">
+                <i
+                  className={`analysis-cashflow-dot ${row.color}`}
+                  aria-hidden="true"
+                />
+                {row.label}
+              </span>
+              <strong className="financial-number" dir="ltr">
                 {formatCurrency(row.value)}
               </strong>
             </div>
@@ -44,21 +52,27 @@ export default function CashFlowChart({ metrics }) {
             >
               <span
                 className={`analysis-bar-fill ${row.color}`}
-                style={{ width: `${row.value / maxValue * 100}%` }}
+                style={{ width: `${(row.value / maxValue) * 100}%` }}
               />
             </div>
           </div>
         ))}
       </div>
-      <div className="analysis-cashflow-total">
+
+      <div
+        className={`analysis-cashflow-total${isNegative ? ' is-negative' : ' is-positive'}`}
+      >
         <span>
-          {metrics.monthlyCashFlow < 0
-            ? <ArrowDownLeft size={17} aria-hidden="true" />
-            : <ArrowUpLeft size={17} aria-hidden="true" />}
+          <span className="analysis-cashflow-badge" aria-hidden="true">
+            {isNegative
+              ? <ArrowDownLeft size={17} />
+              : <ArrowUpLeft size={17} />}
+          </span>
           תזרים חודשי משוער
         </span>
         <strong
-          className={`financial-number${metrics.monthlyCashFlow < 0 ? ' text-danger' : ' text-success'}`}
+          className={`financial-number${isNegative ? ' text-danger' : ' text-success'}`}
+          dir="ltr"
         >
           {formatCurrency(metrics.monthlyCashFlow)}
         </strong>

@@ -577,22 +577,108 @@
   font-size: 23px;
 }
 
+.analysis-growth-heading {
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.analysis-growth-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.analysis-growth-title > div {
+  min-width: 0;
+}
+
+.analysis-growth-heading .analysis-growth-rate {
+  flex: 0 1 360px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+}
+
+.analysis-growth-heading .analysis-growth-rate label {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+
+.analysis-growth-heading .analysis-growth-rate > strong {
+  justify-self: end;
+  font-size: 24px;
+}
+
+.analysis-growth-heading .analysis-growth-rate-slider,
+.analysis-growth-heading .analysis-growth-rate-limits {
+  grid-column: 1 / -1;
+}
+
+.analysis-growth-rate {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  color: var(--text-secondary);
+}
+
+.analysis-growth-rate label {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.analysis-growth-rate > strong {
+  color: var(--primary);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-growth-rate-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.analysis-growth-rate-slider:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.analysis-growth-rate-limits {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 13px;
+  direction: rtl;
+}
+
+.analysis-growth-visual {
+  min-width: 0;
+}
+
 .analysis-growth-chart {
   display: block;
   width: 100%;
-  height: 300px;
+  height: 240px;
   overflow: visible;
-  margin-top: 5px;
+  margin-top: 14px;
 }
 
 .analysis-growth-gridline {
   stroke: var(--border);
-  stroke-dasharray: 4 5;
+  stroke-opacity: 0.65;
   stroke-width: 1;
-}
-
-.analysis-growth-area {
-  fill: var(--primary-light);
 }
 
 .analysis-growth-line {
@@ -601,26 +687,39 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 3;
-}
-
-.analysis-growth-point {
-  fill: var(--surface);
-  stroke: var(--primary);
-  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
 }
 
 .analysis-growth-legend {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  position: relative;
+  height: 58px;
   margin-top: 8px;
+  direction: rtl;
 }
 
 .analysis-growth-legend > div {
+  position: absolute;
+  top: 0;
   display: grid;
+  justify-items: center;
   gap: 7px;
+  max-width: 25%;
   color: var(--text-secondary);
   font-size: 15px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.analysis-growth-legend > .is-start {
+  justify-items: start;
+  text-align: left;
+  transform: translateX(-100%);
+}
+
+.analysis-growth-legend > .is-end {
+  justify-items: end;
+  text-align: right;
+  transform: none;
 }
 
 .analysis-growth-legend strong {
@@ -836,6 +935,15 @@
     gap: 20px;
   }
 
+  .analysis-growth-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .analysis-growth-heading .analysis-growth-rate {
+    flex-basis: auto;
+  }
+
   .analysis-mortgage-embedded .analysis-loan-summary {
     min-height: 112px;
     padding: 18px;
@@ -868,14 +976,12 @@
     font-size: 18px;
   }
 
-  .analysis-growth-legend {
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .analysis-growth-chart {
+    height: 190px;
   }
 
-  .analysis-growth-legend > div {
-    grid-template-columns: 1fr auto;
-    align-items: center;
+  .analysis-growth-legend strong {
+    font-size: 12px;
   }
 
   .analysis-property-image {
