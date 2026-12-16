@@ -18,6 +18,20 @@ export default function AuthProvider({ children }) {
     setUser(null)
   }
 
+  const updateInvestorProfile = (profile) => {
+    setUser(prevUser => {
+      if (!prevUser) return prevUser
+
+      return {
+        ...prevUser,
+        investorProfile: {
+          ...prevUser.investorProfile,
+          ...profile,
+        },
+      }
+    })
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -25,6 +39,7 @@ export default function AuthProvider({ children }) {
         isAuthenticated,
         login,
         logout,
+        updateInvestorProfile,
       }}
     >
       {children}
