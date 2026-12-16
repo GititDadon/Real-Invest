@@ -1,50 +1,27 @@
-export const mockProperties = [
-  {
-    _id: 'p001',
-    city: 'אשקלון',
-    neighborhood: 'ברנע',
-    address: 'רחוב לדוגמה 12',
-    propertyType: 'apartment',
-    listingType: 'sale',
-    price: 1450000,
-    rooms: 4,
-    sizeSqm: 105,
-    floor: 3,
-    parking: true,
-    elevator: true,
-    imageUrl: '',
+import propertyData from '../../../server/data/properties.json'
+
+export const mockProperties = propertyData.properties
+  .filter(property =>
+    property.deal_type === 'sale' &&
+    !property.price_not_published &&
+    Number.isFinite(property.price) &&
+    property.price > 0
+  )
+  .map(property => ({
+    _id: property.ad_id,
+    title: property.title,
+    city: property.location?.city?.name || 'עיר לא ידועה',
+    neighborhood: property.location?.neighborhood?.name || '',
+    address: [property.location?.street, property.location?.house_number]
+      .filter(Boolean)
+      .join(' '),
+    propertyType: property.property_type,
+    listingType: property.deal_type,
+    price: property.price,
+    rooms: property.rooms,
+    sizeSqm: property.size_m2,
+    floor: property.location?.floor,
+    imageUrl: property.images?.[0] || '',
+    url: property.url,
     dataType: 'mock',
-  },
-  {
-    _id: 'p002',
-    city: 'באר שבע',
-    neighborhood: 'רמות',
-    address: 'רחוב לדוגמה 8',
-    propertyType: 'apartment',
-    listingType: 'sale',
-    price: 980000,
-    rooms: 3,
-    sizeSqm: 85,
-    floor: 2,
-    parking: true,
-    elevator: false,
-    imageUrl: '',
-    dataType: 'mock',
-  },
-  {
-    _id: 'p003',
-    city: 'דימונה',
-    neighborhood: 'השחר',
-    address: 'רחוב לדוגמה 5',
-    propertyType: 'apartment',
-    listingType: 'sale',
-    price: 770000,
-    rooms: 4,
-    sizeSqm: 100,
-    floor: 1,
-    parking: true,
-    elevator: true,
-    imageUrl: '',
-    dataType: 'mock',
-  },
-]
+  }))
