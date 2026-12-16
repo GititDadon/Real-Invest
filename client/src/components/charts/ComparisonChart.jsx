@@ -8,7 +8,12 @@ function formatValue(value, metric) {
   return formatCurrency(value)
 }
 
-export default function ComparisonChart({ properties, metric }) {
+export default function ComparisonChart({
+  properties,
+  metric,
+  activeId = null,
+  onActivate = () => {},
+}) {
   const values = properties.map(property => ({
     ...property,
     value: metric === 'grossYield'
@@ -29,11 +34,21 @@ export default function ComparisonChart({ properties, metric }) {
   }
 
   return (
-    <div className="compare-bars" role="list" aria-label="תרשים השוואת נכסים">
+    <div
+      className={`compare-bars${
+        values.some(property => property.id === activeId) ? ' has-active' : ''
+      }`}
+      role="list"
+      aria-label="תרשים השוואת נכסים"
+      onMouseLeave={() => onActivate(null)}
+    >
       {values.map((property, index) => (
         <div
-          className="compare-bar-column"
-          key={property._id}
+          className={`compare-bar-column${
+            activeId === property.id ? ' is-linked' : ''
+          }`}
+          key={property.id}
+          onMouseEnter={() => onActivate(property.id)}
           role="listitem"
           aria-label={`${property.city}: ${formatValue(property.value, metric)}`}
         >

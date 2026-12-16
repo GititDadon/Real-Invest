@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowLeftRight, BarChart3 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowLeftRight, BarChart3, Calculator } from 'lucide-react'
 import ComparisonChart from '../components/charts/ComparisonChart'
 import ComparisonInsights from '../components/compare/ComparisonInsights'
 import ComparisonTable from '../components/compare/ComparisonTable'
@@ -8,11 +8,20 @@ import PropertyPicker from '../components/compare/PropertyPicker'
 import { mockProperties } from '../data/mockProperties'
 import { mockUser } from '../data/mockUser'
 import { calculateInvestment } from '../utils/investmentCalculations'
+import {
+  isPricedSale,
+  normalizeYad2Property,
+  parseYad2AdId,
+} from '../utils/yad2Property'
+import { fetchYad2Listing } from '../services/propertyApi'
+import useRevealOnScroll from '../hooks/useRevealOnScroll'
 import '../styles/compare.css'
 
 const initialPropertyIds = mockProperties
   .slice(0, 3)
-  .map(property => property._id)
+  .map(property => property.id)
+
+const MAX_PROPERTIES = 3
 
 const chartMetrics = [
   { key: 'grossYield', label: 'תשואה' },
@@ -24,12 +33,22 @@ export default function Compare() {
   const [selectedIds, setSelectedIds] = useState(initialPropertyIds)
   const [monthlyInputs, setMonthlyInputs] = useState({})
   const [chartMetric, setChartMetric] = useState('grossYield')
+  const [activeId, setActiveId] = useState(null)
+  const [importedProperties, setImportedProperties] = useState([])
+  // Bumped on every attempt to add past the limit, to replay the badge animation
+  const [limitPulse, setLimitPulse] = useState(0)
+  const pageRef = useRef(null)
+
+  useRevealOnScroll(pageRef, selectedIds.join('|'))
+
+  // Local properties plus any added from a Yad2 link during this visit
+  const allProperties = [...mockProperties, ...importedProperties]
 
   const properties = selectedIds
-    .map(id => mockProperties.find(property => property._id === id))
+    .map(id => allProperties.find(property => property.id === id))
     .filter(Boolean)
     .map(property => {
-      const inputs = monthlyInputs[property._id] || {}
+      const inputs = monthlyInputs[property.id] || {}
       const monthlyRent = Number(inputs.monthlyRent) || 0
       const monthlyExpenses = Number(inputs.monthlyExpenses) || 0
 
@@ -50,20 +69,110 @@ export default function Compare() {
       }
     })
 
+  /**
+   * Puts a property into the comparison: appended while there is room,
+   * or swapped into the place of `replaceId` (keeping its position).
+   */
+  function placeProperty(propertyId, replaceId = null) {
+    setSelectedIds(current => {
+      if (!propertyId || current.includes(propertyId)) return current
+      if (replaceId && current.includes(replaceId)) {
+        return current.map(id => id === replaceId ? propertyId : id)
+      }
+      return current.length >= MAX_PROPERTIES
+        ? current
+        : [...current, propertyId]
+    })
+    if (replaceId) {
+      setActiveId(current => current === replaceId ? null : current)
+    }
+  }
+
   function addProperty(propertyId) {
-    if (
-      !propertyId ||
-      selectedIds.includes(propertyId) ||
-      selectedIds.length >= 3
-    ) {
-      return
+    placeProperty(propertyId)
+  }
+
+  function replaceProperty(replaceId, propertyId) {
+    placeProperty(propertyId, replaceId)
+  }
+
+  /**
+   * Adds a property from a pasted Yad2 link (optionally in place of
+   * `replaceId`). Uses local data when the listing is already known;
+   * otherwise fetches it through the server.
+   * Resolves to { ok, message, limit? } for the picker to show.
+   */
+  async function addPropertyFromLink(link, replaceId = null) {
+    const adId = parseYad2AdId(link)
+    const remainingIds = selectedIds.filter(id => id !== replaceId)
+
+    if (!adId) {
+      return {
+        ok: false,
+        message: 'הקישור לא נראה כמו קישור לנכס ביד 2. העתיקו את הכתובת מדף המודעה.',
+      }
+    }
+    if (remainingIds.includes(adId)) {
+      return { ok: false, message: 'הנכס הזה כבר נמצא בהשוואה.' }
+    }
+    if (remainingIds.length >= MAX_PROPERTIES) {
+      return {
+        ok: false,
+        limit: true,
+        message: 'ניתן להשוות עד שלושה נכסים. בחרו נכס להחלפה.',
+      }
     }
 
-    setSelectedIds(current => [...current, propertyId])
+    const successMessage = city => replaceId
+      ? `${city} הוחלף בהשוואה.`
+      : `${city} נוסף להשוואה.`
+
+    const known = allProperties.find(property => property.id === adId)
+    if (known) {
+      placeProperty(adId, replaceId)
+      return { ok: true, message: successMessage(known.city) }
+    }
+
+    try {
+      const listing = await fetchYad2Listing(adId)
+
+      if (!listing || !isPricedSale(listing)) {
+        return {
+          ok: false,
+          message: 'אפשר להשוות רק נכסים למכירה עם מחיר מפורסם.',
+        }
+      }
+
+      const property = {
+        ...normalizeYad2Property(listing, 'yad2'),
+        id: adId,
+      }
+
+      setImportedProperties(current => [
+        ...current.filter(item => item.id !== adId),
+        property,
+      ])
+      placeProperty(adId, replaceId)
+      return { ok: true, message: successMessage(property.city) }
+    } catch (error) {
+      const status = error?.response?.status
+      if (status === 404) {
+        return { ok: false, message: 'לא מצאנו נכס בקישור הזה. ייתכן שהמודעה הוסרה.' }
+      }
+      if (status === 429) {
+        return { ok: false, message: 'נשלחו יותר מדי בקשות. נסו שוב בעוד כמה דקות.' }
+      }
+      return {
+        ok: false,
+        message: 'לא הצלחנו לטעון את הנכס כרגע. נסו שוב מאוחר יותר.',
+      }
+    }
   }
 
   function removeProperty(propertyId) {
     setSelectedIds(current => current.filter(id => id !== propertyId))
+    setActiveId(current => current === propertyId ? null : current)
+    setLimitPulse(0)
   }
 
   function updateMonthlyInput(propertyId, field, value) {
@@ -77,8 +186,8 @@ export default function Compare() {
   }
 
   return (
-    <section className="compare-page">
-      <header className="compare-page-header">
+    <section className="compare-page" ref={pageRef}>
+      <header className="compare-page-header" data-reveal>
         <div>
           <div className="compare-breadcrumb">
             <ArrowLeftRight size={16} aria-hidden="true" />
@@ -87,48 +196,71 @@ export default function Compare() {
           <h1>השוואת הזדמנויות השקעה</h1>
           <p>כל הנתונים החשובים, זה לצד זה.</p>
         </div>
-        <span className="compare-count">
+        <span
+          key={limitPulse}
+          className={[
+            'compare-count',
+            properties.length >= MAX_PROPERTIES && 'is-full',
+            limitPulse > 0 && 'is-pulsing',
+          ].filter(Boolean).join(' ')}
+        >
           {properties.length} מתוך 3 נכסים
         </span>
       </header>
 
       <PropertyPicker
-        properties={mockProperties}
+        properties={allProperties}
         selectedIds={selectedIds}
+        maxProperties={MAX_PROPERTIES}
         onAdd={addProperty}
+        onReplace={replaceProperty}
+        onAddFromLink={addPropertyFromLink}
+        onLimitReached={() => setLimitPulse(count => count + 1)}
       />
 
       {properties.length ? (
         <>
           <section className="compare-property-grid" aria-label="נכסים להשוואה">
-            {properties.map(property => (
+            {properties.map((property, index) => (
               <ComparePropertyCard
-                key={property._id}
+                key={property.id}
                 property={property}
+                revealIndex={index}
+                isActive={activeId === property.id}
+                onActivate={setActiveId}
                 onRemove={removeProperty}
                 onMonthlyInputChange={updateMonthlyInput}
               />
             ))}
           </section>
 
-          <section className="compare-panel">
+          <section className="compare-panel" data-reveal>
             <div className="compare-section-heading">
               <div>
-                <h2>השוואה פיננסית</h2>
+                <div className="compare-section-title">
+                  <Calculator size={21} aria-hidden="true" />
+                  <h2>השוואה פיננסית</h2>
+                </div>
                 <p>השוואת נתוני הנכסים וההערכות שהוזנו</p>
               </div>
-              <BarChart3 size={21} aria-hidden="true" />
             </div>
-            <ComparisonTable properties={properties} />
+            <ComparisonTable
+              properties={properties}
+              activeId={activeId}
+              onActivate={setActiveId}
+            />
             <p className="compare-footnote">
               * תשואה תפעולית מחושבת לאחר הוצאות שוטפות בלבד, לפני מימון ומסים.
             </p>
           </section>
 
-          <section className="compare-panel">
+          <section className="compare-panel" data-reveal>
             <div className="compare-section-heading">
               <div>
-                <h2>השוואה גרפית</h2>
+                <div className="compare-section-title">
+                  <BarChart3 size={21} aria-hidden="true" />
+                  <h2>השוואה גרפית</h2>
+                </div>
                 <p>בחרו מדד להצגה</p>
               </div>
               <div className="compare-chart-tabs" role="group" aria-label="מדד בגרף">
@@ -148,6 +280,8 @@ export default function Compare() {
             <ComparisonChart
               properties={properties}
               metric={chartMetric}
+              activeId={activeId}
+              onActivate={setActiveId}
             />
           </section>
 
@@ -157,13 +291,13 @@ export default function Compare() {
           />
         </>
       ) : (
-        <section className="compare-empty-state" role="status">
+        <section className="compare-empty-state" role="status" data-reveal>
           <h2>בחרו נכסים להשוואה</h2>
           <p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p>
         </section>
       )}
 
-      <p className="compare-disclaimer">
+      <p className="compare-disclaimer" data-reveal>
         הנתונים מבוססים על קובץ הנכסים המקומי. הערכות שכירות והוצאות לא נכללות
         במקור ויש להזין אותן באופן עצמאי.
       </p>

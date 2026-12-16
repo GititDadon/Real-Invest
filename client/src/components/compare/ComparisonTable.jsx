@@ -2,7 +2,7 @@ import formatCurrency from '../../utils/formatCurrency'
 
 function findBestPropertyIds(properties, valueFor, direction) {
   const values = properties
-    .map(property => ({ id: property._id, value: valueFor(property) }))
+    .map(property => ({ id: property.id, value: valueFor(property) }))
     .filter(item => Number.isFinite(item.value))
 
   if (!values.length) return new Set()
@@ -21,7 +21,11 @@ function findBestPropertyIds(properties, valueFor, direction) {
   )
 }
 
-export default function ComparisonTable({ properties }) {
+export default function ComparisonTable({
+  properties,
+  activeId = null,
+  onActivate = () => {},
+}) {
   const rows = [
     {
       label: 'מחיר רכישה',
@@ -91,12 +95,22 @@ export default function ComparisonTable({ properties }) {
 
   return (
     <div className="compare-table-wrap">
-      <table className="compare-table">
+      <table
+        className="compare-table"
+        onMouseLeave={() => onActivate(null)}
+      >
         <thead>
           <tr>
             <th scope="col">מדד</th>
             {properties.map(property => (
-              <th scope="col" key={property._id}>{property.city}</th>
+              <th
+                scope="col"
+                key={property.id}
+                className={activeId === property.id ? 'is-linked' : ''}
+                onMouseEnter={() => onActivate(property.id)}
+              >
+                {property.city}
+              </th>
             ))}
           </tr>
         </thead>
@@ -113,8 +127,12 @@ export default function ComparisonTable({ properties }) {
                 <th scope="row">{row.label}</th>
                 {properties.map(property => (
                   <td
-                    className={bestIds.has(property._id) ? 'is-best' : ''}
-                    key={property._id}
+                    className={[
+                      bestIds.has(property.id) && 'is-best',
+                      activeId === property.id && 'is-linked',
+                    ].filter(Boolean).join(' ')}
+                    key={property.id}
+                    onMouseEnter={() => onActivate(property.id)}
                   >
                     {row.format(property)}
                   </td>

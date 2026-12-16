@@ -1,65 +1,358 @@
-import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDown, Link2, Loader2, Plus, Search } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import CompareLimitNotice, { PropertyThumbnail } from './CompareLimitNotice'
 
+const SUCCESS_MESSAGE_MS = 7000
+
+// Text is treated as a link only when it clearly is one, so a search word
+// is never mistaken for a Yad2 listing token.
+function looksLikeLink(text) {
+  return /yad2\.co\.il|^https?:\/\//i.test(text.trim())
+}
+
+function searchText(property) {
+  return [
+    property.title,
+    property.city,
+    property.neighborhood,
+    property.address,
+    property.propertyType,
+  ].filter(Boolean).join(' ').toLowerCase()
+}
+
+function shortLabel(property) {
+  if (!property) return ''
+  return [property.propertyType, property.city && `ב${property.city}`]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/**
+ * One field for adding a property: type to search the list, open the list
+ * with the arrow, or paste a Yad2 link. A single "הוספה" button handles all.
+ */
 export default function PropertyPicker({
   properties,
   selectedIds,
+  maxProperties = 3,
   onAdd,
+  onReplace,
+  onAddFromLink,
+  onLimitReached,
 }) {
+  const listboxId = useId()
+  const inputRef = useRef(null)
+  const [query, setQuery] = useState('')
+  const [chosenId, setChosenId] = useState(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [highlight, setHighlight] = useState(0)
+  const [status, setStatus] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)
+  // Pending "comparison is full" request, tied to the selection at that
+  // moment so it never reopens by itself: { source, key, candidateId?, link? }
+  const [limitRequest, setLimitRequest] = useState(null)
+
+  // Success messages fade away after a while; errors stay until the next action
+  useEffect(() => {
+    if (!status?.ok) return undefined
+    const timer = setTimeout(() => setStatus(null), SUCCESS_MESSAGE_MS)
+    return () => clearTimeout(timer)
+  }, [status])
+
   const availableProperties = properties.filter(
-    property => !selectedIds.includes(property._id)
+    property => !selectedIds.includes(property.id)
   )
-  const [candidateId, setCandidateId] = useState('')
-  const selectedCandidate = availableProperties.some(
-    property => property._id === candidateId
-  )
-  const value = selectedCandidate
-    ? candidateId
-    : availableProperties[0]?._id || ''
-  const atLimit = selectedIds.length >= 3
+  const selectedProperties = selectedIds
+    .map(id => properties.find(property => property.id === id))
+    .filter(Boolean)
+  const atLimit = selectedIds.length >= maxProperties
+  const selectionKey = selectedIds.join('|')
+  const activeLimit = atLimit && limitRequest?.key === selectionKey
+    ? limitRequest
+    : null
+
+  const isLink = looksLikeLink(query)
+  const chosen = availableProperties.find(property => property.id === chosenId)
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const options = isLink || chosen
+    ? []
+    : availableProperties.filter(property => {
+      const text = searchText(property)
+      return terms.every(term => text.includes(term))
+    })
+  const activeIndex = Math.min(highlight, Math.max(options.length - 1, 0))
+  const showList = isOpen && !chosen && (isLink || options.length > 0 || terms.length > 0)
+
+  function resetField() {
+    setQuery('')
+    setChosenId(null)
+    setHighlight(0)
+  }
+
+  function openLimitNotice(request) {
+    setStatus(null)
+    setLimitRequest({ ...request, key: selectionKey })
+    onLimitReached?.()
+  }
+
+  function closeLimitNotice() {
+    setLimitRequest(null)
+  }
+
+  function addCandidate(property) {
+    setIsOpen(false)
+    if (atLimit) {
+      setChosenId(property.id)
+      setQuery(property.title)
+      openLimitNotice({ source: 'list', candidateId: property.id })
+      return
+    }
+    onAdd(property.id)
+    resetField()
+    setStatus({ ok: true, message: `${property.city} נוסף להשוואה.` })
+  }
+
+  async function addFromLink(link, replaceId = null) {
+    setIsOpen(false)
+    setIsLoading(true)
+    setStatus(null)
+    // At the limit (and no replacement chosen) this returns early with
+    // `limit`, before any server call, so no credit is used
+    const result = await onAddFromLink(link, replaceId)
+    setIsLoading(false)
+
+    if (result.limit) {
+      openLimitNotice({ source: 'link', link })
+      return
+    }
+
+    closeLimitNotice()
+    setStatus(result)
+    if (result.ok) resetField()
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
-    if (value) onAdd(value)
-    setCandidateId('')
+    if (isLoading) return
+
+    if (isLink) {
+      addFromLink(query)
+      return
+    }
+    if (chosen) {
+      addCandidate(chosen)
+      return
+    }
+    if (options.length && (isOpen || terms.length)) {
+      addCandidate(options[activeIndex])
+      return
+    }
+    if (terms.length) {
+      setStatus({
+        ok: false,
+        message: 'לא נמצאו נכסים מתאימים. נסו חיפוש אחר או הדביקו קישור למודעה ביד 2.',
+      })
+      return
+    }
+    // Empty field: open the list so there is something to choose from
+    setIsOpen(true)
+    inputRef.current?.focus()
   }
 
+  function handleReplace(replaceId) {
+    if (!activeLimit) return
+
+    if (activeLimit.source === 'link') {
+      addFromLink(activeLimit.link, replaceId)
+      return
+    }
+
+    const candidate = properties.find(
+      property => property.id === activeLimit.candidateId
+    )
+    if (!candidate) return
+    onReplace(replaceId, candidate.id)
+    resetField()
+    closeLimitNotice()
+    setStatus({ ok: true, message: `${candidate.city} הוחלף בהשוואה.` })
+  }
+
+  function handleKeyDown(event) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      if (!isOpen) {
+        setIsOpen(true)
+        return
+      }
+      setHighlight(Math.min(activeIndex + 1, options.length - 1))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setHighlight(Math.max(activeIndex - 1, 0))
+    } else if (event.key === 'Escape' && isOpen) {
+      event.preventDefault()
+      setIsOpen(false)
+    }
+  }
+
+  const limitCandidate = activeLimit?.source === 'list'
+    ? properties.find(property => property.id === activeLimit.candidateId)
+    : null
+  const helperText = atLimit
+    ? 'ניתן להשוות עד שלושה נכסים בו־זמנית.'
+    : `חפשו לפי עיר, שכונה או כתובת, או הדביקו קישור למודעה ביד 2. ניתן להשוות עד 3 נכסים (${selectedIds.length}/3).`
+
   return (
-    <form className="compare-picker" onSubmit={handleSubmit}>
-      <label htmlFor="compare-property-picker">
-        הוספת נכס להשוואה
-      </label>
-      <div className="compare-picker-controls">
-        <select
-          id="compare-property-picker"
-          value={value}
-          onChange={event => setCandidateId(event.target.value)}
-          disabled={!availableProperties.length || atLimit}
+    <div className="compare-picker" data-reveal>
+      <form
+        className="compare-picker-form"
+        onSubmit={handleSubmit}
+        aria-busy={isLoading}
+      >
+        <label htmlFor="compare-property-search">
+          הוספת נכס להשוואה
+        </label>
+        <div className="compare-picker-controls">
+          <div
+            className="compare-combobox"
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setIsOpen(false)
+              }
+            }}
+          >
+            <span className="compare-combobox-icon" aria-hidden="true">
+              {isLink ? <Link2 size={17} /> : <Search size={17} />}
+            </span>
+            <input
+              ref={inputRef}
+              id="compare-property-search"
+              type="text"
+              role="combobox"
+              autoComplete="off"
+              spellCheck="false"
+              placeholder="חיפוש נכס או הדבקת קישור מיד 2"
+              value={query}
+              disabled={isLoading}
+              dir={isLink ? 'ltr' : undefined}
+              aria-expanded={showList}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={showList && options.length
+                ? `${listboxId}-${activeIndex}`
+                : undefined}
+              aria-describedby="compare-picker-status"
+              aria-invalid={status && !status.ok ? true : undefined}
+              onChange={event => {
+                setQuery(event.target.value)
+                setChosenId(null)
+                setHighlight(0)
+                setIsOpen(true)
+                setStatus(null)
+              }}
+              onFocus={() => setIsOpen(true)}
+              onClick={() => setIsOpen(true)}
+              onKeyDown={handleKeyDown}
+            />
+            <button
+              className="compare-combobox-toggle"
+              type="button"
+              tabIndex={-1}
+              aria-label={showList ? 'סגירת רשימת הנכסים' : 'פתיחת רשימת הנכסים'}
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => {
+                if (chosen) resetField()
+                setIsOpen(open => !open)
+                inputRef.current?.focus()
+              }}
+            >
+              <ChevronDown size={17} aria-hidden="true" />
+            </button>
+
+            {showList && (
+              <ul
+                id={listboxId}
+                className="compare-combobox-list"
+                role="listbox"
+                aria-label="נכסים להוספה"
+              >
+                {isLink ? (
+                  <li className="compare-combobox-hint" role="presentation">
+                    <Link2 size={16} aria-hidden="true" />
+                    לחצו על "הוספה" כדי להוסיף את הנכס מהקישור
+                  </li>
+                ) : options.length ? (
+                  options.map((property, index) => (
+                    <li
+                      key={property.id}
+                      id={`${listboxId}-${index}`}
+                      className={`compare-combobox-option${index === activeIndex ? ' is-active' : ''}`}
+                      role="option"
+                      aria-selected={index === activeIndex}
+                      onMouseDown={event => event.preventDefault()}
+                      onMouseEnter={() => setHighlight(index)}
+                      onClick={() => addCandidate(property)}
+                    >
+                      <PropertyThumbnail src={property.imageUrl} />
+                      <span className="compare-combobox-option-text">
+                        <span>{property.title}</span>
+                        <small>
+                          <span className="financial-number">
+                            {formatCurrency(property.price)}
+                          </span>
+                          {property.rooms ? ` · ${property.rooms} חדרים` : ''}
+                        </small>
+                      </span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="compare-combobox-hint" role="presentation">
+                    לא נמצאו נכסים מתאימים. אפשר להדביק קישור למודעה ביד 2.
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+          <button
+            className="compare-add-button"
+            type="submit"
+            disabled={isLoading || (!availableProperties.length && !isLink)}
+            aria-haspopup={atLimit ? 'dialog' : undefined}
+          >
+            {isLoading ? (
+              <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+            ) : (
+              <Plus size={18} aria-hidden="true" />
+            )}
+            {isLoading ? 'טוען…' : 'הוספה'}
+          </button>
+        </div>
+        <p
+          key={status?.message ?? 'helper'}
+          id="compare-picker-status"
+          className={status
+            ? `compare-link-status ${status.ok ? 'is-success' : 'is-error'}`
+            : ''}
+          role="status"
+          aria-live="polite"
         >
-          {availableProperties.map(property => (
-            <option key={property._id} value={property._id}>
-              {property.title} · {formatCurrency(property.price)}
-            </option>
-          ))}
-          {!availableProperties.length && (
-            <option value="">אין נכסים נוספים</option>
-          )}
-        </select>
-        <button
-          className="compare-add-button"
-          type="submit"
-          disabled={!value || atLimit}
-        >
-          <Plus size={18} aria-hidden="true" />
-          הוספה
-        </button>
-      </div>
-      <p>
-        {atLimit
-          ? 'ניתן להשוות עד שלושה נכסים בו־זמנית.'
-          : `בחרו נכס מהרשימה. ניתן להשוות עד 3 נכסים (${selectedIds.length}/3).`}
-      </p>
-    </form>
+          {status?.message || helperText}
+        </p>
+      </form>
+
+      {activeLimit && (
+        <CompareLimitNotice
+          key={activeLimit.source}
+          maxProperties={maxProperties}
+          candidateLabel={activeLimit.source === 'list'
+            ? shortLabel(limitCandidate)
+            : 'הנכס מהקישור'}
+          selectedProperties={selectedProperties}
+          isBusy={isLoading}
+          onReplace={handleReplace}
+          onClose={closeLimitNotice}
+        />
+      )}
+    </div>
   )
 }
