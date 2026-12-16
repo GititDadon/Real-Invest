@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Bookmark, BookmarkCheck, Calculator, Info } from 'lucide-react'
 import PropertySelector from '../components/analysis/PropertySelector'
 import InvestmentForm from '../components/analysis/InvestmentForm'
-import MortgageCalculator from '../components/analysis/MortgageCalculator'
 import InvestmentMetrics from '../components/analysis/InvestmentMetrics'
 import CashFlowChart from '../components/charts/CashFlowChart'
 import GrowthProjection from '../components/analysis/GrowthProjection'
@@ -129,15 +128,13 @@ export default function DealAnalyzer() {
 
           <InvestmentMetrics metrics={metrics} />
 
-          <div className="analysis-two-column">
-            <InvestmentForm values={inputs} onChange={updateInput} />
-            <MortgageCalculator
-              interestRate={inputs.interestRate}
-              mortgageYears={inputs.mortgageYears}
-              loanAmount={metrics.loanAmount}
-              onChange={updateInput}
-            />
-          </div>
+          <InvestmentForm
+            values={inputs}
+            onChange={updateInput}
+            interestRate={inputs.interestRate}
+            mortgageYears={inputs.mortgageYears}
+            loanAmount={metrics.loanAmount}
+          />
 
           <div className="analysis-two-column">
             <CashFlowChart metrics={metrics} />

@@ -1,3 +1,5 @@
+import MortgageCalculator from './MortgageCalculator'
+
 const fields = [
   { key: 'purchasePrice', label: 'מחיר רכישה (₪)', step: 10000 },
   { key: 'equity', label: 'הון עצמי (₪)', step: 10000 },
@@ -5,9 +7,15 @@ const fields = [
   { key: 'monthlyExpenses', label: 'הוצאות חודשיות (₪)', step: 100 },
 ]
 
-export default function InvestmentForm({ values, onChange }) {
+export default function InvestmentForm({
+  values,
+  onChange,
+  interestRate,
+  mortgageYears,
+  loanAmount,
+}) {
   return (
-    <section className="analysis-card">
+    <section className="analysis-card analysis-deal-card">
       <div className="analysis-card-heading">
         <span className="analysis-card-icon" aria-hidden="true">₪</span>
         <div>
@@ -38,6 +46,13 @@ export default function InvestmentForm({ values, onChange }) {
         קובץ הנכסים אינו כולל שכירות או הוצאות. הערכים האלה הם אומדן לדוגמה
         וניתנים לעריכה.
       </p>
+      <MortgageCalculator
+        interestRate={interestRate}
+        mortgageYears={mortgageYears}
+        loanAmount={loanAmount}
+        onChange={onChange}
+        embedded
+      />
     </section>
   )
 }

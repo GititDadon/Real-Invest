@@ -277,6 +277,102 @@
   box-shadow: var(--shadow-sm);
 }
 
+.analysis-card.analysis-mortgage-embedded {
+  margin-top: 28px;
+  padding: 26px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.analysis-mortgage-embedded .analysis-card-heading {
+  margin-bottom: 20px;
+}
+
+.analysis-deal-card .analysis-card-heading h2 {
+  font-size: 25px;
+}
+
+.analysis-deal-card .analysis-card-heading p {
+  font-size: 17px;
+}
+
+.analysis-deal-card .analysis-field-label {
+  font-size: 21px;
+}
+
+.analysis-mortgage-embedded .analysis-range-heading {
+  font-size: 21px;
+}
+
+.analysis-deal-card .analysis-input {
+  min-height: 74px;
+  font-size: 20px;
+}
+
+.analysis-deal-card .analysis-help {
+  font-size: 16px;
+}
+
+.analysis-mortgage-embedded .analysis-card-heading h2 {
+  font-size: 24px;
+}
+
+.analysis-mortgage-embedded .analysis-card-heading p {
+  font-size: 16px;
+}
+
+.analysis-mortgage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 24px;
+}
+
+.analysis-mortgage-embedded .analysis-loan-summary {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+  min-height: 136px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  text-align: center;
+}
+
+.analysis-mortgage-embedded .analysis-loan-summary > span {
+  color: var(--text-secondary);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.analysis-mortgage-embedded .analysis-loan-summary > strong {
+  width: 100%;
+  font-size: clamp(26px, 2.7vw, 34px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.analysis-mortgage-controls {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: center;
+  gap: 22px;
+}
+
+.analysis-mortgage-embedded .analysis-range-field {
+  margin-top: 0;
+}
+
 .analysis-card-heading {
   margin-bottom: 32px;
 }
@@ -361,16 +457,20 @@
   border-radius: var(--radius-md);
   background: var(--primary-light);
   color: var(--text-secondary);
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .analysis-loan-summary strong {
   color: var(--primary);
-  font-size: 21px;
+  font-size: 23px;
 }
 
 .analysis-range-field {
   margin-top: 32px;
+}
+
+.analysis-mortgage-embedded .analysis-range-field {
+  margin-top: 0;
 }
 
 .analysis-range-heading {
@@ -379,7 +479,7 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 10px;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .analysis-range-heading label {
@@ -405,7 +505,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .analysis-cashflow-rows {
@@ -731,9 +831,23 @@
     gap: 13px;
   }
 
+  .analysis-mortgage-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .analysis-mortgage-embedded .analysis-loan-summary {
+    min-height: 112px;
+    padding: 18px;
+  }
+
   .analysis-card,
   .analysis-score-card {
     padding: 28px 22px;
+  }
+
+  .analysis-card.analysis-mortgage-embedded {
+    padding: 24px 0 0;
   }
 }
 
