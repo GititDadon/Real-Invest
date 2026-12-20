@@ -13,6 +13,9 @@ const modes = [
 ]
 
 export default function DashboardHero({
+  enabled,
+  onToggle,
+  busy,
   draft,
   onDraft,
   mode,
@@ -38,13 +41,25 @@ export default function DashboardHero({
           aria-label="חיפוש נכס"
           placeholder="למשל, 4 חדרים בנתניה עד 3 מיליון"
         />
-        <button className="rd-primary" aria-label="חיפוש">
+        <button disabled={busy} className="rd-primary" aria-label="חיפוש">
           <ArrowLeft />
         </button>
       </form>
+      {mode === 'search' && (
+        <div className="rd-ai-option">
+          <label>
+            <input type="checkbox" checked={enabled} onChange={onToggle} />{' '}
+            חיפוש AI
+          </label>
+          <small>
+            בהפעלה, טקסט החיפוש יישלח ל־Groq. השתמשו בנתוני דוגמה בלבד.
+          </small>
+        </div>
+      )}
       <div className="rd-modes">
         {modes.map(([id, label, Icon]) => (
           <button
+            disabled={busy}
             key={id}
             aria-pressed={mode === id}
             onClick={() => onMode(id)}
