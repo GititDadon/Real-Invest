@@ -1,0 +1,991 @@
+.analysis-page {
+  width: 100%;
+  max-width: 1300px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+  text-align: start;
+}
+
+.analysis-page-header,
+.analysis-card-heading,
+.analysis-score-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.analysis-page-header {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2px;
+}
+
+.analysis-page-header h1 {
+  margin: 5px 0;
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: 0;
+}
+
+.analysis-page-header > div > p,
+.analysis-card-heading p,
+.analysis-score-header p {
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+
+.analysis-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.analysis-breadcrumb svg {
+  width: 18px;
+  height: 18px;
+}
+
+.analysis-save-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.analysis-save-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.analysis-save-button:hover {
+  background: var(--primary-light);
+  border-color: var(--border-hover);
+}
+
+.analysis-feedback {
+  margin-top: -8px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 16px;
+}
+
+.analysis-feedback.is-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.analysis-feedback.is-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.analysis-property {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  min-width: 0;
+  min-height: 380px;
+  padding: 36px;
+  border: 1px solid var(--primary-dark);
+  border-radius: var(--radius-lg);
+  background: var(--primary-dark);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-sm);
+}
+
+.analysis-property-image {
+  position: relative;
+  width: 310px;
+  height: 310px;
+  flex: 0 0 310px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #b4c3bc;
+}
+
+.analysis-property-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.analysis-property-image span {
+  position: absolute;
+  inset-inline-start: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgba(20, 37, 35, 0.78);
+  color: white;
+  font-size: 16px;
+}
+
+.analysis-property-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.analysis-property-info .analysis-field-label {
+  margin-bottom: 0;
+  color: #b4c3bc;
+  font-size: 19px;
+}
+
+.analysis-select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0;
+  padding-block: 8px;
+  padding-inline: 0 28px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: white;
+  font-size: 32px;
+  font-weight: 700;
+  text-align: start;
+}
+
+.analysis-select:focus-visible {
+  outline-color: var(--accent);
+}
+
+.analysis-select option {
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 18px;
+}
+
+.analysis-property-location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #b4c3bc;
+  font-size: 20px;
+}
+
+.analysis-property-location svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.analysis-property-price {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 44px;
+  font-weight: 700;
+}
+
+.analysis-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.analysis-metric {
+  display: flex;
+  min-width: 0;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast);
+}
+
+.analysis-metric-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysis-metric-header > svg {
+  flex: 0 0 24px;
+  color: #648d80;
+}
+
+.analysis-metric-header > span {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.analysis-metric:hover {
+  transform: translateY(-2px);
+}
+
+.analysis-metric > strong {
+  color: var(--primary);
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.analysis-metric.is-featured {
+  border-color: var(--primary-dark);
+  background: var(--primary-dark);
+  color: white;
+}
+
+.analysis-metric.is-featured .analysis-metric-header > svg,
+.analysis-metric.is-featured .analysis-metric-header > span {
+  color: var(--accent);
+}
+
+.analysis-metric.is-featured > strong {
+  color: white;
+}
+
+.analysis-two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.analysis-card {
+  min-width: 0;
+  padding: 44px 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.analysis-card.analysis-mortgage-embedded {
+  margin-top: 28px;
+  padding: 26px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.analysis-mortgage-embedded .analysis-card-heading {
+  margin-bottom: 20px;
+}
+
+.analysis-deal-card .analysis-card-heading h2 {
+  font-size: 25px;
+}
+
+.analysis-deal-card .analysis-card-heading p {
+  font-size: 17px;
+}
+
+.analysis-deal-card .analysis-field-label {
+  font-size: 21px;
+}
+
+.analysis-mortgage-embedded .analysis-range-heading {
+  font-size: 21px;
+}
+
+.analysis-deal-card .analysis-input {
+  min-height: 74px;
+  font-size: 20px;
+}
+
+.analysis-deal-card .analysis-help {
+  font-size: 16px;
+}
+
+.analysis-mortgage-embedded .analysis-card-heading h2 {
+  font-size: 24px;
+}
+
+.analysis-mortgage-embedded .analysis-card-heading p {
+  font-size: 16px;
+}
+
+.analysis-mortgage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 24px;
+}
+
+.analysis-mortgage-embedded .analysis-loan-summary {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+  min-height: 136px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  text-align: center;
+}
+
+.analysis-mortgage-embedded .analysis-loan-summary > span {
+  color: var(--text-secondary);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.analysis-mortgage-embedded .analysis-loan-summary > strong {
+  width: 100%;
+  font-size: clamp(26px, 2.7vw, 34px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.analysis-mortgage-controls {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: center;
+  gap: 22px;
+}
+
+.analysis-mortgage-embedded .analysis-range-field {
+  margin-top: 0;
+}
+
+.analysis-card-heading {
+  margin-bottom: 32px;
+}
+
+.analysis-card-icon,
+.analysis-score-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.analysis-card-heading h2,
+.analysis-score-header h2 {
+  font-size: 22px;
+}
+
+.analysis-card-heading p,
+.analysis-score-header p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.analysis-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 28px;
+}
+
+.analysis-field {
+  min-width: 0;
+}
+
+.analysis-field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.analysis-input {
+  width: 100%;
+  min-height: 70px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--text-primary);
+  direction: ltr;
+  text-align: right;
+  font-family: var(--font-numbers);
+  font-size: 18px;
+}
+
+.analysis-input:focus-visible,
+.analysis-select:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.analysis-help {
+  margin-top: 18px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.analysis-loan-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  color: var(--text-secondary);
+  font-size: 18px;
+}
+
+.analysis-loan-summary strong {
+  color: var(--primary);
+  font-size: 23px;
+}
+
+.analysis-range-field {
+  margin-top: 32px;
+}
+
+.analysis-mortgage-embedded .analysis-range-field {
+  margin-top: 0;
+}
+
+.analysis-range-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.analysis-range-heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.analysis-range-heading strong {
+  color: var(--primary);
+}
+
+.analysis-range-field input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 38px;
+  margin: 14px 0 0;
+  accent-color: var(--primary);
+}
+
+.analysis-range-limits {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.analysis-cashflow-rows {
+  display: grid;
+  gap: 28px;
+}
+
+.analysis-cashflow-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 9px;
+  font-size: 16px;
+}
+
+.analysis-cashflow-label span {
+  color: var(--text-secondary);
+}
+
+.analysis-cashflow-label strong {
+  font-size: 16px;
+}
+
+.analysis-bar-track {
+  height: 18px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--background);
+}
+
+.analysis-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--transition-normal);
+}
+
+.analysis-bar-fill.rent {
+  background: var(--primary);
+}
+
+.analysis-bar-fill.mortgage {
+  background: #b2c5bc;
+}
+
+.analysis-bar-fill.expenses {
+  background: var(--accent);
+}
+
+.analysis-cashflow-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.analysis-cashflow-total > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.analysis-cashflow-total > strong {
+  font-size: 23px;
+}
+
+.analysis-growth-heading {
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.analysis-growth-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.analysis-growth-title > div {
+  min-width: 0;
+}
+
+.analysis-growth-heading .analysis-growth-rate {
+  flex: 0 1 360px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+}
+
+.analysis-growth-heading .analysis-growth-rate label {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+
+.analysis-growth-heading .analysis-growth-rate > strong {
+  justify-self: end;
+  font-size: 24px;
+}
+
+.analysis-growth-heading .analysis-growth-rate-slider,
+.analysis-growth-heading .analysis-growth-rate-limits {
+  grid-column: 1 / -1;
+}
+
+.analysis-growth-rate {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  color: var(--text-secondary);
+}
+
+.analysis-growth-rate label {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.analysis-growth-rate > strong {
+  color: var(--primary);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-growth-rate-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.analysis-growth-rate-slider:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.analysis-growth-rate-limits {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 13px;
+  direction: rtl;
+}
+
+.analysis-growth-visual {
+  min-width: 0;
+}
+
+.analysis-growth-chart {
+  display: block;
+  width: 100%;
+  height: 240px;
+  overflow: visible;
+  margin-top: 14px;
+}
+
+.analysis-growth-gridline {
+  stroke: var(--border);
+  stroke-opacity: 0.65;
+  stroke-width: 1;
+}
+
+.analysis-growth-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.analysis-growth-legend {
+  position: relative;
+  height: 58px;
+  margin-top: 8px;
+  direction: rtl;
+}
+
+.analysis-growth-legend > div {
+  position: absolute;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  max-width: 25%;
+  color: var(--text-secondary);
+  font-size: 15px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.analysis-growth-legend > .is-start {
+  justify-items: start;
+  text-align: left;
+  transform: translateX(-100%);
+}
+
+.analysis-growth-legend > .is-end {
+  justify-items: end;
+  text-align: right;
+  transform: none;
+}
+
+.analysis-growth-legend strong {
+  color: var(--primary);
+  font-size: 18px;
+}
+
+.analysis-score-card {
+  min-width: 0;
+  padding: 44px 36px;
+  border: 1px solid var(--primary-dark);
+  border-radius: var(--radius-lg);
+  background: var(--primary-dark);
+  color: white;
+  box-shadow: var(--shadow-sm);
+}
+
+.analysis-score-header {
+  align-items: flex-start;
+}
+
+.analysis-score-icon {
+  background: rgba(230, 210, 188, 0.15);
+  color: var(--accent);
+}
+
+.analysis-score-header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.analysis-score-header h2 {
+  color: white;
+}
+
+.analysis-score-header p {
+  color: #b4c3bc;
+}
+
+.analysis-score-value {
+  color: var(--accent);
+  font-size: 48px;
+  line-height: 1;
+}
+
+.analysis-score-value small {
+  margin-inline-start: 3px;
+  color: #b4c3bc;
+  font-size: 15px;
+}
+
+.analysis-score-criteria {
+  display: grid;
+  gap: 24px;
+  margin-top: 36px;
+}
+
+.analysis-score-criterion > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: #d1ddd7;
+  font-size: 15px;
+}
+
+.analysis-score-criterion strong {
+  color: var(--accent);
+}
+
+.analysis-score-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #39564f;
+}
+
+.analysis-score-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--transition-normal);
+}
+
+.analysis-score-disclaimer {
+  margin-top: 22px;
+  color: #b4c3bc;
+  font-size: 14px;
+}
+
+.analysis-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.analysis-disclaimer svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.analysis-empty-state {
+  padding: 36px 20px;
+  border: 1px dashed var(--border-hover);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.analysis-empty-state p {
+  margin-top: 8px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .analysis-property {
+    gap: 28px;
+    padding: 28px;
+  }
+
+  .analysis-property-image {
+    width: 250px;
+    height: 250px;
+    flex-basis: 250px;
+  }
+
+  .analysis-select {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 640px) {
+  .analysis-page {
+    gap: 13px;
+  }
+
+  .analysis-page-header {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .analysis-page-header h1 {
+    font-size: 25px;
+  }
+
+  .analysis-page-header > div > p {
+    font-size: 15px;
+  }
+
+  .analysis-save-button {
+    width: 48px;
+    min-width: 48px;
+    padding: 8px;
+  }
+
+  .analysis-save-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .analysis-property {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 18px;
+  }
+
+  .analysis-property-image {
+    width: 100%;
+    height: 200px;
+    flex-basis: 200px;
+  }
+
+  .analysis-property-image span {
+    font-size: 13px;
+  }
+
+  .analysis-select {
+    font-size: 20px;
+  }
+
+  .analysis-property-price {
+    font-size: 28px;
+  }
+
+  .analysis-metrics {
+    gap: 9px;
+  }
+
+  .analysis-metric {
+    min-height: 130px;
+    padding: 14px;
+  }
+
+  .analysis-metric > strong {
+    font-size: clamp(18px, 4.4vw, 22px);
+  }
+
+  .analysis-two-column {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .analysis-mortgage-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .analysis-growth-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .analysis-growth-heading .analysis-growth-rate {
+    flex-basis: auto;
+  }
+
+  .analysis-mortgage-embedded .analysis-loan-summary {
+    min-height: 112px;
+    padding: 18px;
+  }
+
+  .analysis-card,
+  .analysis-score-card {
+    padding: 28px 22px;
+  }
+
+  .analysis-card.analysis-mortgage-embedded {
+    padding: 24px 0 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .analysis-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .analysis-property-price {
+    font-size: 24px;
+  }
+
+  .analysis-metric > strong {
+    font-size: 15px;
+  }
+
+  .analysis-score-header h2 {
+    font-size: 18px;
+  }
+
+  .analysis-growth-chart {
+    height: 190px;
+  }
+
+  .analysis-growth-legend strong {
+    font-size: 12px;
+  }
+
+  .analysis-property-image {
+    height: 180px;
+    flex-basis: 180px;
+  }
+}

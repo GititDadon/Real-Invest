@@ -1667,3 +1667,26 @@
     animation: none;
   }
 }
+
+/* Add button shows only the plus sign: a square matching the field height */
+.compare-add-button.is-icon-only {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .compare-add-button.is-icon-only {
+    min-width: 44px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  /* Keep the square button beside the field instead of stacking */
+  .compare-picker-form .compare-picker-controls {
+    flex-direction: row;
+  }
+}

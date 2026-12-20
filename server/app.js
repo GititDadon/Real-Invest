@@ -10,6 +10,7 @@ import financeRoutes from "./routes/finance.routes.js";
 import propertyRoutes from "./routes/property.routes.js";
 import savedPropertyRoutes from "./routes/savedProperty.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import { aiSearch } from "./routes/aiSearch.js";
 
 const app = express();
 
@@ -47,6 +48,9 @@ app.use("/api/analyses", analysisRoutes);
 
 // חישוב מהיר בלי שמירה
 app.use("/api/finance", financeRoutes);
+
+// חיפוש נכסים בשפה חופשית (AI)
+app.use("/api/ai", aiSearch());
 
 // נתיב שלא קיים, ואחריו טיפול מרוכז בשגיאות (חייבים להיות אחרונים)
 app.use(notFound);
