@@ -21,6 +21,9 @@ export function normalizeListings(rows) {
           .join(' '),
       price: Number(row.price),
       rooms: row.rooms,
+      type: row.property_type ?? row.propertyType,
+      size: Number(row.sizeSqm ?? row.size_m2 ?? row.built_size_m2) || null,
+      floor: row.location?.floor ?? row.floor,
       title: row.title || row.city || 'נכס למכירה',
       image: row.imageUrl || row.images?.[0],
       rent: Number(row.monthlyRent ?? row.estimatedMonthlyRent) || 0,
@@ -47,24 +50,26 @@ const regions = {
 export function searchListings(list, query, filter, profile, favorites, terms) {
   const text = normalize(query)
   const rooms = text.match(/(\d+(?:\.\d+)?)\s*חדר/)
-  const amount = text.match(/עד\s*(\d+(?:\.\d+)?)?\s*(מיליון|מליון|אלף)?/)
+  const amount = text.match(/עד(?=\s|\d)\s*(\d+(?:\.\d+)?)?\s*(מיליון|מליון|אלף)?/)
   const limit =
     amount && (amount[1] || amount[2])
       ? Number(amount[1] || 1) *
         (amount[2] === 'אלף' ? 1000 : amount[2] ? 1e6 : 1)
       : Infinity
-  const region = Object.keys(regions).find((key) => text.includes(key))
-  const cities = list
-    .map((item) => item.city)
-    .filter((city) => city && text.includes(normalize(city)))
+  const region = Object.keys(regions).find((key) => text.split(' ').some(word=>word===key || word==='ב'+key))
   const positive = /תזרים חיובי/.test(text)
-  const structured =
-    cities.length ||
-    region ||
-    rooms ||
-    limit < Infinity ||
-    positive ||
-    /בתקציב שלי/.test(text)
+  // Preserve unknown locations as constraints even if the API page lacks that city.
+  const place = text
+    .replace(/עד(?=\s|\d)\s*(?:\d+(?:\.\d+)?)?\s*(?:מיליון|מליון|אלף)?/, ' ')
+    .replace(/\d+(?:\.\d+)?\s*חדר(?:ים)?/, ' ')
+    .replace(/\d+(?:\.\d+)?\s*(?:אלף|מיליון)?\s*הון עצמי/, ' ')
+    .replace(
+      /(?:^|\s)(?:יש|לי|ואני|אני|עם|מחפש(?:ת)?|מצא|תמצא|תמצאי|חפש|דירה|דירות|נכס|נכסים|להשקעה|בתקציב שלי|תזרים חיובי|בדרום|בצפון|דרום|צפון|שקל|ש״ח)(?=\s|$)/g,
+      ' ',
+    )
+    .trim()
+    .replace(/\s+/g, ' ')
+  const places = place.split(/\s+או\s+/)
   return list.filter((item) => {
     if (
       (filter === 'budget' || text.includes('בתקציב שלי')) &&
@@ -77,10 +82,11 @@ export function searchListings(list, query, filter, profile, favorites, terms) {
     if (rooms && Number(item.rooms) !== Number(rooms[1])) return false
     if (item.price > limit || (region && !regions[region].includes(item.city)))
       return false
-    if (cities.length && !cities.includes(item.city)) return false
+
     if (
       positive &&
       (!item.rent ||
+        terms.equity > item.price ||
         calculateInvestment({
           ...terms,
           purchasePrice: item.price,
@@ -88,11 +94,15 @@ export function searchListings(list, query, filter, profile, favorites, terms) {
         }).monthlyCashFlow <= 0)
     )
       return false
-    return (
-      structured ||
-      normalize(
-        [item.city, item.area, item.address, item.title].join(' '),
-      ).includes(text)
+    const description = normalize(
+      [item.city, item.area, item.address, item.title].join(' '),
+    )
+    return places.some(
+      (value) =>
+        description.includes(value) ||
+        (value.startsWith('ב') &&
+          value.length > 2 &&
+          description.includes(value.slice(1))),
     )
   })
 }

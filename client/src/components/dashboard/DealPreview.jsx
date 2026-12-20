@@ -16,13 +16,17 @@ const fields = [
 ]
 
 export default function DealPreview({
-  initial,
+  inputs,
+  setInputs,
+  item,
   scenario,
   title,
   onClose,
   onKeep,
+  onAnalyze,
 }) {
-  const [inputs, setInputs] = useState(initial)
+  const [focused, setFocused] = useState(null)
+
   const [increase, setRise] = useState(1)
   const rise = scenario ? increase : 0
   const [vacancy, setMonths] = useState(0)
@@ -46,26 +50,66 @@ export default function DealPreview({
   return (
     <section className="rd-panel">
       <div className="rd-row">
-        <h2>{title}</h2>
+        <div className="rd-deal-title">
+          {item?.image && (
+            <img
+              src={item.image}
+              alt=""
+              onError={(event) => (event.target.style.display = 'none')}
+            />
+          )}
+          <div>
+            <h2>
+              {item?.rooms && item.city
+                ? item.rooms + ' חדרים ב' + item.city
+                : title}
+            </h2>
+            {item?.area && (
+              <small>
+                {[item.area, item.address].filter(Boolean).join(' · ')}
+              </small>
+            )}
+          </div>
+        </div>
         <button onClick={onClose} aria-label="סגירה">
           <X />
         </button>
       </div>
-      <p>בדיקה מהירה בתנאי מימון להמחשה. יש לעדכן את ההנחות לפי העסקה.</p>
+      <p>
+        {inputs.monthlyRent === ''
+          ? 'מה שכר הדירה הצפוי? הסכום דרוש לחישוב התזרים והתשואה.'
+          : 'ניתן לעדכן את הנחות המימון לפי העסקה.'}
+      </p>
       <div className="rd-fields">
-        {fields.map(([key, label, min, max]) => (
-          <label key={key}>
-            {label}
-            <input
-              type="number"
-              min={min}
-              max={max}
-              step={key === 'mortgageYears' ? 1 : 'any'}
-              value={inputs[key]}
-              onChange={(e) => setInputs({ ...inputs, [key]: e.target.value })}
-            />
-          </label>
-        ))}
+        {fields.map(([key, label]) => {
+          const raw = inputs[key]
+          const format = focused !== key && raw !== '' && Number.isFinite(+raw)
+          return (
+            <label key={key}>
+              {label}
+              <input
+                dir="ltr"
+                type="text"
+                inputMode="decimal"
+                placeholder={key === 'monthlyRent' ? 'שכירות צפויה' : ''}
+                onFocus={() => setFocused(key)}
+                onBlur={() => setFocused(null)}
+                value={
+                  format
+                    ? Number(raw).toLocaleString('en-US', {
+                        maximumFractionDigits: 6,
+                      })
+                    : raw
+                }
+                onChange={(event) => {
+                  const value = event.target.value.replaceAll(',', '')
+                  if (/^\d*\.?\d*$/.test(value))
+                    setInputs({ ...inputs, [key]: value })
+                }}
+              />
+            </label>
+          )
+        })}
       </div>
       {scenario && (
         <div className="rd-fields rd-sliders">
@@ -105,8 +149,13 @@ export default function DealPreview({
             )}
             <span>ציון להמחשה · {calculateInvestmentScore(result)}/100</span>
           </>
+        ) : +inputs.equity > +inputs.purchasePrice &&
+          +inputs.purchasePrice > 0 ? (
+          'ההון העצמי לעסקה גבוה ממחיר הנכס.'
+        ) : inputs.monthlyRent === '' && +inputs.purchasePrice > 0 ? (
+          'סכום המימון המשוער · ' + money(base.loanAmount)
         ) : (
-          'יש למלא את כל הנתונים ולוודא שההון העצמי לעסקה אינו עולה על המחיר.'
+          'בדקו את נתוני העסקה. נדרש מחיר חיובי ותקופה של שנה עד 50 שנים שלמות.'
         )}
       </div>
       {!scenario && (
@@ -123,6 +172,9 @@ export default function DealPreview({
           onClick={() => onKeep(inputs)}
         >
           שמירת נתוני הבסיס בדשבורד
+        </button>
+        <button onClick={() => onAnalyze(inputs)}>
+          לניתוח המלא עם נתוני הבסיס <ArrowLeft size={16} />
         </button>
       </div>
     </section>

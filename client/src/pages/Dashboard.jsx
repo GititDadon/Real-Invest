@@ -7,7 +7,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useNavigate, useNavigationType } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import { mockProperties } from '../data/mockProperties'
 import api from '../services/api'
@@ -74,7 +74,16 @@ function useListings() {
   }
 }
 
-function PropertyCard({ item, inputs, featured, marked, onMark, onOpen }) {
+function PropertyCard({
+  budget,
+  item,
+  inputs,
+  featured,
+  marked,
+  onMark,
+  onOpen,
+  onScenario,
+}) {
   const result =
     inputs.monthlyRent !== '' && +inputs.equity <= +inputs.purchasePrice
       ? calculateInvestment(inputs)
@@ -125,6 +134,22 @@ function PropertyCard({ item, inputs, featured, marked, onMark, onOpen }) {
             </div>
           )}
         </div>
+        <div className="rd-facts">
+          {item.size > 0 && <span>{item.size} מ״ר</span>}
+          {item.floor != null && item.floor !== '' && (
+            <span>
+              {Number(item.floor) === 0 ? 'קומת קרקע' : 'קומה ' + item.floor}
+            </span>
+          )}
+          {item.size > 0 && (
+            <span>{money(inputs.purchasePrice / item.size)} למ״ר</span>
+          )}
+          {budget > 0 && (
+            <span className="rd-budget">
+              {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
+            </span>
+          )}
+        </div>
         {result ? (
           <div className="rd-values">
             <div>
@@ -135,11 +160,18 @@ function PropertyCard({ item, inputs, featured, marked, onMark, onOpen }) {
             </div>
           </div>
         ) : (
-          <p>השלימו נתונים לחישוב התזרים</p>
+          <p>
+            {+inputs.equity > +inputs.purchasePrice
+              ? 'יש לעדכן את סכום ההון העצמי לעסקה'
+              : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
+          </p>
         )}
-        <button className="rd-primary" onClick={onOpen}>
-          לבדיקת העסקה <ArrowLeft size={18} />
-        </button>
+        <div className="rd-card-actions">
+          <button className="rd-primary" onClick={onOpen}>
+            לבדיקת העסקה <ArrowLeft size={18} />
+          </button>
+          <button onClick={onScenario}>בדיקת תרחיש לנכס</button>
+        </div>
       </div>
     </article>
   )
@@ -168,17 +200,60 @@ function readRecent(userId, key) {
 
 export default function Dashboard() {
   const { user } = useAuth()
+  const navigate = useNavigate()
+  const navigation = useNavigationType()
+  const returnKey =
+    'realvest.dashboard.return.' + (user?.email || user?._id || 'guest')
+  const [previous] = useState(() => {
+    if (navigation === 'POP') {
+      try {
+        return JSON.parse(sessionStorage.getItem(returnKey))
+      } catch {
+        return null
+      }
+    }
+    return null
+  })
+  function analyze(item, inputs) {
+    try {
+      sessionStorage.setItem(
+        returnKey,
+        JSON.stringify({ query, filter, limit }),
+      )
+    } catch {
+      /* optional */
+    }
+    const property = item && {
+      _id: item.id,
+      city: item.city,
+      neighborhood: item.area,
+      address: item.address,
+      title: item.title,
+      rooms: item.rooms,
+      price: item.price || +inputs.purchasePrice,
+      imageUrl: item.image,
+      sizeSqm: item.size,
+      propertyType: item.type,
+    }
+    navigate('/analysis', { state: { dashboardDeal: { property, inputs } } })
+    window.scrollTo(0, 0)
+  }
   const profile = user?.investorProfile ?? {}
   const { items, status, refresh } = useListings()
   const [mode, setMode] = useState('search')
-  const [query, setQuery] = useState('')
-  const [draft, setDraft] = useState('')
+  const [query, setQuery] = useState(previous?.query || '')
+  const [draft, setDraft] = useState(previous?.query || '')
   const recentKey =
     'realvest.dashboard.recent.' + (user?.email || user?._id || 'guest')
   const [recent, setRecent] = useState(() => readRecent(user?._id, recentKey))
-  const [filter, setFilter] = useState(recent ? 'recent' : 'all')
-  const [limit, setLimit] = useState(4)
+  const [filter, setFilter] = useState(
+    previous?.filter === 'recent' && !recent
+      ? 'all'
+      : previous?.filter || (recent ? 'recent' : 'all'),
+  )
+  const [limit, setLimit] = useState(previous?.limit || 4)
   const [selection, setSelection] = useState(null)
+  const [edited, setEdited] = useState(null)
 
   const key =
     'realvest.dashboard.favorites.' + (user?.email || user?._id || 'guest')
@@ -269,7 +344,13 @@ export default function Dashboard() {
     setLimit(4)
   }
   return (
-    <div className="rd" data-theme={dark ? 'dark' : 'light'}>
+    <div
+      className={
+        'rd' +
+        (mode !== 'search' ? ' rd-checking' : query ? ' rd-searching' : '')
+      }
+      data-theme={dark ? 'dark' : 'light'}
+    >
       <button
         className="rd-theme"
         aria-label={dark ? 'מצב בהיר' : 'מצב כהה'}
@@ -286,15 +367,59 @@ export default function Dashboard() {
       </button>
       <DashboardHero
         draft={draft}
-        onDraft={setDraft}
+        onDraft={(value) => {
+          setDraft(value)
+          if (!value && query) search('')
+        }}
         mode={mode}
-        onMode={setMode}
+        onMode={(next) => {
+          if (next === 'deal' && mode === 'scenario') {
+            analyze(
+              selection?.item || last || { id: 'manual', title: 'עסקה ידנית' },
+              edited || base,
+            )
+            return
+          }
+          const item = showRecent
+            ? last
+            : matches.length === 1
+              ? matches[0]
+              : null
+          const inputs = showRecent
+            ? recent.inputs
+            : item
+              ? {
+                  ...terms,
+                  purchasePrice: item.price,
+                  monthlyRent: item.rent || '',
+                }
+              : manual
+          if (next === 'deal') {
+            analyze(item || { id: 'manual', title: 'עסקה ידנית' }, inputs)
+            return
+          }
+          if (next === 'scenario' && mode === 'search') {
+            setEdited(null)
+            setSelection(
+              item ? { item, title: item.title, id: item.id, inputs } : null,
+            )
+          }
+          setMode(next)
+        }}
         onSearch={search}
       />
       {mode !== 'search' ? (
         <DealPreview
+          item={selection?.item || last}
+          onAnalyze={(inputs) =>
+            analyze(
+              selection?.item || last || { id: 'manual', title: 'עסקה ידנית' },
+              inputs,
+            )
+          }
           onKeep={keepPreview}
-          initial={base}
+          inputs={edited || base}
+          setInputs={setEdited}
           scenario={mode === 'scenario'}
           title={
             selection?.title ||
@@ -362,9 +487,11 @@ export default function Dashboard() {
           </div>
           {!showRecent && status !== 'loading' && (
             <p role="status">
-              {matches.length
-                ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
-                : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
+              {matches.length === 1
+                ? 'נמצא נכס אחד שמתאים לחיפוש'
+                : matches.length
+                  ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
+                  : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
               {query && ' עבור ״' + query + '״'}
               {query.includes('תזרים חיובי') &&
                 ' · נכללו רק נכסים עם נתוני שכירות'}
@@ -397,23 +524,26 @@ export default function Dashboard() {
                   key={item.id}
                   item={item}
                   inputs={inputs}
-                  featured={showRecent}
+                  budget={profile.budget}
+                  featured={visible.length === 1}
                   marked={favorites.includes(item.id)}
                   onMark={() => toggleFavorite(item.id)}
-                  onOpen={() => {
-                    setSelection({ id: item.id, title: item.title, inputs })
-                    setMode('deal')
+                  onOpen={() => analyze(item, inputs)}
+                  onScenario={() => {
+                    setEdited(null)
+                    setSelection({
+                      id: item.id,
+                      title: item.title,
+                      item,
+                      inputs,
+                    })
+                    setMode('scenario')
                     window.scrollTo(0, 0)
                   }}
                 />
               )
             })}
           </div>
-          {showRecent && (
-            <Link className="rd-more" to="/analysis">
-              למסך ניתוח השקעה <ArrowLeft size={16} />
-            </Link>
-          )}
           {!showRecent && matches.length > limit && (
             <button className="rd-more" onClick={() => setLimit(limit + 6)}>
               הצגת נכסים נוספים
@@ -426,8 +556,7 @@ export default function Dashboard() {
               <button
                 className="rd-primary"
                 onClick={() => {
-                  setSelection({ inputs: manual, title: 'עסקה חדשה' })
-                  setMode('deal')
+                  analyze({ id: 'manual', title: 'עסקה ידנית' }, manual)
                 }}
               >
                 הזנת עסקה
