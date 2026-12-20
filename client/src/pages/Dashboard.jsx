@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Bookmark,
+  Expand,
+  X,
   Moon,
   Sun,
   RefreshCw,
@@ -91,20 +93,51 @@ function PropertyCard({
   const score = result && calculateInvestmentScore(result)
   const [failed, setFailed] = useState(false)
   const illustration = !item.image || failed
+  const photo = illustration
+    ? '/realvest-dashboard/hero-reference.jpg'
+    : item.image
+  const viewer = useRef(null)
   return (
     <article className={'rd-card' + (featured ? ' rd-featured' : '')}>
       <div className="rd-photo">
-        <img
-          src={
-            illustration ? '/realvest-dashboard/hero-reference.jpg' : item.image
-          }
-          alt=""
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
+        <button
+          className="rd-zoom"
+          aria-label={'הגדלת תמונה · ' + item.title}
+          onClick={() => viewer.current.showModal()}
+        >
+          <img className="rd-photo-fill" src={photo} alt="" loading="lazy" />
+          <img
+            src={photo}
+            alt={illustration ? 'תמונת המחשה' : item.title}
+            loading="lazy"
+            onError={() => setFailed(true)}
+          />
+          <Expand size={19} aria-hidden="true" />
+        </button>
+        <dialog
+          ref={viewer}
+          className="rd-viewer"
+          aria-label={item.title}
+          onClick={(event) => {
+            if (event.target === viewer.current) viewer.current.close()
+          }}
+        >
+          <button
+            aria-label="סגירת תמונה"
+            onClick={() => viewer.current.close()}
+          >
+            <X />
+          </button>
+          <img
+            loading="lazy"
+            src={photo}
+            alt={illustration ? 'תמונת המחשה' : item.title}
+          />
+        </dialog>
         {illustration && <small>תמונת המחשה</small>}
         {item.id !== 'manual' && (
           <button
+            className="rd-mark"
             aria-pressed={marked}
             aria-label={'סימון במכשיר זה · ' + item.title}
             onClick={onMark}
@@ -485,31 +518,34 @@ export default function Dashboard() {
               </button>
             )}
           </div>
-          {!showRecent && status !== 'loading' && (
-            <p role="status">
-              {matches.length === 1
-                ? 'נמצא נכס אחד שמתאים לחיפוש'
-                : matches.length
-                  ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
-                  : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
-              {query && ' עבור ״' + query + '״'}
-              {query.includes('תזרים חיובי') &&
-                ' · נכללו רק נכסים עם נתוני שכירות'}
-            </p>
-          )}
-          <details>
-            <summary>איך מתבצע החיפוש והחישוב?</summary>
-            <p>
-              חיפוש מקומי ברשימה שנטענה לפי עיר, שכונה, כתובת, חדרים ומחיר מרבי.
-              סינון אזורי מכסה ערים נבחרות בדרום ובצפון. אין כאן פענוח AI.
-            </p>
-            <p>
-              בניתוח שמור מוצגות ההנחות שנשמרו במכשיר. בנכס חדש ההנחות הן הון
-              עצמי של {money(terms.equity)}, ריבית {terms.interestRate}% ל־
-              {terms.mortgageYears} שנים והוצאות חודשיות של{' '}
-              {money(terms.monthlyExpenses)}. אפשר לשנות אותן בבדיקת העסקה.
-            </p>
-          </details>
+          <div className="rd-caption">
+            {!showRecent && status !== 'loading' && (
+              <p role="status">
+                {matches.length === 1
+                  ? 'נמצא נכס אחד שמתאים לחיפוש'
+                  : matches.length
+                    ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
+                    : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
+                {query && ' עבור ״' + query + '״'}
+                {query.includes('תזרים חיובי') &&
+                  ' · נכללו רק נכסים עם נתוני שכירות'}
+              </p>
+            )}
+            <details>
+              <summary>איך מתבצע החיפוש והחישוב?</summary>
+              <p>
+                חיפוש מקומי ברשימה שנטענה לפי עיר, שכונה, כתובת, חדרים ומחיר
+                מרבי. סינון אזורי מכסה ערים נבחרות בדרום ובצפון. אין כאן פענוח
+                AI.
+              </p>
+              <p>
+                בניתוח שמור מוצגות ההנחות שנשמרו במכשיר. בנכס חדש ההנחות הן הון
+                עצמי של {money(terms.equity)}, ריבית {terms.interestRate}% ל־
+                {terms.mortgageYears} שנים והוצאות חודשיות של{' '}
+                {money(terms.monthlyExpenses)}. אפשר לשנות אותן בבדיקת העסקה.
+              </p>
+            </details>
+          </div>
           <div className="rd-grid">
             {visible.map((item) => {
               const inputs = showRecent
