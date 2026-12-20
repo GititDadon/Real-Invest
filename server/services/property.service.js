@@ -1,6 +1,12 @@
 const REEF_API_URL = "https://api.reefapi.com/yad2/v1/real_estate/search";
 
+const cache = new Map();
+const TTL = 120_000;
+
 async function fetchProperties(filters = {}, page = 1) {
+  const key = JSON.stringify([Object.entries(filters).sort(), page]);
+  const hit = cache.get(key);
+  if (hit && hit.expires > Date.now()) return hit.value;
   const apiKey = process.env.REEF_API_KEY;
 
   if (!apiKey) {
@@ -22,6 +28,7 @@ async function fetchProperties(filters = {}, page = 1) {
 
   const response = await fetch(url, {
     method: "POST",
+    signal: AbortSignal.timeout(12000),
     headers: {
       "x-api-key": apiKey,
       "Content-Type": "application/json",
@@ -41,11 +48,14 @@ async function fetchProperties(filters = {}, page = 1) {
 
   const properties = result.data?.listings || [];
 
-  return {
+  const value = {
     properties,
     page,
     hasProperties: properties.length > 0,
   };
+  if (cache.size >= 100) cache.delete(cache.keys().next().value);
+  cache.set(key, { value, expires: Date.now() + TTL });
+  return value;
 }
 
 export { fetchProperties };
