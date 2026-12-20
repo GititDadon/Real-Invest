@@ -1,3 +1,4 @@
+import { aiSearch } from "./routes/aiSearch.js";
 
 import express from "express";
 import cors from "cors";
@@ -12,6 +13,7 @@ app.use(cors({
 }));
 
 app.use(express.json());
+app.use("/api/ai", aiSearch());
 
 // בדיקת תקינות השרת
 app.get("/api/health", (req, res) => {
