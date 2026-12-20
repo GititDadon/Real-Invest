@@ -34,7 +34,7 @@ export default function SearchSummary({ state, clear }) {
   ]
   return (
     <div className="rd-ai-summary" role="status">
-      <b>RealVest AI</b> {tags.filter(Boolean).join(' · ')}
+      <b>RealVest AI{state.adjusted ? ' · תנאים מעודכנים' : ''}</b> {tags.filter(Boolean).join(' · ')}
       <button type="button" onClick={clear}>
         מעבר לחיפוש מקומי
       </button>

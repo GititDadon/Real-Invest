@@ -19,6 +19,8 @@ import {
   calculateInvestmentScore,
 } from '../utils/investmentCalculations'
 import money from '../utils/formatCurrency'
+import SmartRecommendations from '../components/dashboard/SmartRecommendations'
+import { recommendAlternatives } from '../components/dashboard/recommendations'
 import SearchSummary from '../components/dashboard/SearchSummary'
 import DashboardHero from '../components/dashboard/DashboardHero'
 import DealPreview from '../components/dashboard/DealPreview'
@@ -345,6 +347,9 @@ export default function Dashboard() {
     favorites,
     terms,
   )
+  const alternatives = status === 'live' && filter === 'all' && !matches.length
+    ? recommendAlternatives(items, criteria, terms, profile.budget)
+    : []
   const showRecent = recent && !query && filter === 'recent'
   const last =
     showRecent &&
@@ -494,6 +499,11 @@ export default function Dashboard() {
           }}
         />
       )}
+      {mode === 'search' && !ai?.loading && (
+        <SmartRecommendations options={alternatives} onApply={(filters) => {
+          search(query, { ...ai, filters, adjusted: true })
+        }} />
+      )}
       {ai?.loading ? null : mode !== 'search' ? (
         <DealPreview
           item={selection?.item || last}
@@ -579,7 +589,8 @@ export default function Dashboard() {
                   : matches.length
                     ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
                     : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
-                {query && ' עבור ״' + query + '״'}
+                {query && !ai?.adjusted && ' עבור ״' + query + '״'}
+                {ai?.adjusted && ' · לפי התנאים המעודכנים'}
                 {(criteria?.positive ||
                   criteria?.minYield != null ||
                   query.includes('תזרים חיובי')) &&
@@ -590,8 +601,8 @@ export default function Dashboard() {
               <summary>איך מתבצע החיפוש והחישוב?</summary>
               <p>
                 חיפוש מקומי ברשימה שנטענה לפי עיר, שכונה, כתובת, חדרים ומחיר
-                מרבי. סינון אזורי מכסה ערים נבחרות בדרום ובצפון. אין כאן פענוח
-                AI.
+                מרבי. סינון אזורי מכסה ערים נבחרות בדרום ובצפון. כאשר AI פעיל,
+                Groq מחלץ תנאים והסינון והחישובים מתבצעים מקומית.
               </p>
               <p>
                 בניתוח שמור מוצגות ההנחות שנשמרו במכשיר. בנכס חדש ההנחות הן הון
