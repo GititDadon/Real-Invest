@@ -764,7 +764,7 @@ body:has(.rd-viewer[open]) {
 .rd-recommendations h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; }
 .rd-recommendations p { margin: 8px 0 16px; }
 .rd-recommendation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
-.rd-recommendation-grid button { display: grid; gap: 10px; text-align: start; padding: 16px; border: 1px solid currentColor; border-radius: 14px; color: inherit; background: transparent; cursor: pointer; transition: transform .18s ease; }
+.rd-recommendation-grid button { display: grid; gap: 6px; text-align: start; padding: 12px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; color: inherit; background: transparent; cursor: pointer; transition: transform .18s ease; }
 .rd-recommendation-grid button:hover { transform: translateY(-2px); }
 .rd-recommendation-grid button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .rd-recommendation-grid button span:last-child { display: flex; align-items: center; justify-content: space-between; }
