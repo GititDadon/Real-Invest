@@ -1,0 +1,99 @@
+import mongoose from "mongoose";
+import {
+  ANALYSIS_SOURCES,
+  RISK_LEVELS,
+  SNAPSHOT_SOURCES,
+} from "../config/constants.js";
+import { frozenPropertySnapshotSchema } from "./schemas/propertySnapshot.schema.js";
+
+// The simulation data the user entered
+const inputsSchema = new mongoose.Schema(
+  {
+    purchasePrice: { type: Number, required: true, min: 1 },
+    equity: { type: Number, required: true, min: 0 },
+    estimatedMonthlyRent: { type: Number, required: true, min: 0 },
+    mortgageAmount: { type: Number, required: true, min: 0 },
+    interestRate: { type: Number, required: true, min: 0, max: 30 },
+    mortgageYears: { type: Number, required: true, min: 1, max: 40 },
+    monthlyOperatingExpenses: { type: Number, min: 0, default: 0 },
+  },
+  { _id: false }
+);
+
+// Computed by the server only
+const resultsSchema = new mongoose.Schema(
+  {
+    grossYield: { type: Number, required: true },
+    netYield: { type: Number, required: true },
+    monthlyMortgagePayment: { type: Number, required: true, min: 0 },
+    monthlyCashFlow: { type: Number, required: true },
+    annualCashFlow: { type: Number, required: true },
+    loanToValue: { type: Number, required: true, min: 0 },
+    cashOnCash: { type: Number, required: true },
+    totalInterest: { type: Number, required: true, min: 0 },
+    score: { type: Number, required: true, min: 0, max: 100 },
+    riskLevel: { type: String, required: true, enum: RISK_LEVELS },
+  },
+  { _id: false }
+);
+
+/**
+ * One investment analysis.
+ * The user may update the inputs; the server then recalculates the results.
+ * What the analysis is about (owner, source, property and its snapshot)
+ * is fixed when it is created: Mongoose ignores changes to immutable paths,
+ * both on doc.save() and in update queries.
+ */
+const analysisSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
+    },
+    source: {
+      type: String,
+      required: true,
+      enum: ANALYSIS_SOURCES,
+      immutable: true,
+    },
+    // The saved property it was made from; null when it came from a Yad2 link
+    propertyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SavedProperty",
+      default: null,
+      immutable: true,
+      validate: {
+        validator(value) {
+          return this.source === "saved" ? value != null : value == null;
+        },
+        message: "propertyId is required for a saved property and must be null for a link",
+      },
+    },
+    propertySnapshot: {
+      type: frozenPropertySnapshotSchema,
+      required: true,
+      immutable: true,
+    },
+    snapshotSource: {
+      type: String,
+      required: true,
+      enum: SNAPSHOT_SOURCES,
+      immutable: true,
+    },
+    // Editable: a change of inputs means new results
+    inputs: { type: inputsSchema, required: true },
+    results: { type: resultsSchema, required: true },
+    // Which version of the formulas produced the results
+    calculationVersion: { type: String, required: true },
+  },
+  { timestamps: true, toJSON: { versionKey: false } }
+);
+
+// The user's history, newest first
+analysisSchema.index({ userId: 1, createdAt: -1 });
+// All analyses of one saved property
+analysisSchema.index({ userId: 1, propertyId: 1 });
+
+export const Analysis = mongoose.model("Analysis", analysisSchema);

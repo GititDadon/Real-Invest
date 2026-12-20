@@ -1,0 +1,109 @@
+import { SavedProperty } from "../models/SavedProperty.js";
+import { AppError } from "../utils/AppError.js";
+import {
+  checkListing,
+  getListingSnapshot,
+  isStale,
+  refreshStaleForUser,
+} from "./listingSync.service.js";
+
+// Every query is scoped to the signed-in user: another user's saved
+// property is "not found", never "forbidden" (does not reveal it exists).
+async function findOwned(userId, id) {
+  const savedProperty = await SavedProperty.findOne({ _id: id, userId });
+  if (!savedProperty) {
+    throw AppError.notFound("Saved property not found");
+  }
+  return savedProperty;
+}
+
+function alreadySaved(savedPropertyId) {
+  return AppError.conflict("Property is already saved", { savedPropertyId });
+}
+
+/** Saves a Yad2 listing for the user (one save per listing). */
+export async function saveProperty(userId, { adId, note }) {
+  const existing = await SavedProperty.findOne({ userId, adId }).select("_id").lean();
+  if (existing) {
+    throw alreadySaved(existing._id);
+  }
+
+  // Reuses another user's fresh copy when there is one (no ReefAPI credit)
+  const { snapshot, checkedAt } = await getListingSnapshot(adId);
+
+  try {
+    return await SavedProperty.create({
+      userId,
+      adId,
+      url: snapshot.url,
+      snapshot,
+      priceAtSave: snapshot.price,
+      availability: { status: "active", lastCheckedAt: checkedAt },
+      note,
+    });
+  } catch (error) {
+    // Two saves of the same listing at the same moment
+    if (error?.code === 11000) {
+      const duplicate = await SavedProperty.findOne({ userId, adId }).select("_id").lean();
+      throw alreadySaved(duplicate?._id);
+    }
+    throw error;
+  }
+}
+
+/** The user's saved properties, newest first; stale ones are refreshed first. */
+export async function listSavedProperties(userId, { page, limit }) {
+  const sync = await refreshStaleForUser(userId);
+
+  const [items, total] = await Promise.all([
+    SavedProperty.find({ userId })
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    SavedProperty.countDocuments({ userId }),
+  ]);
+
+  return {
+    items,
+    meta: {
+      page,
+      limit,
+      total,
+      refreshed: sync.checked,
+      pendingRefresh: sync.pending,
+    },
+  };
+}
+
+/** One saved property; refreshed first if its TTL has passed. */
+export async function getSavedProperty(userId, id) {
+  const savedProperty = await findOwned(userId, id);
+
+  if (isStale(savedProperty)) {
+    const result = await checkListing(savedProperty.adId);
+    if (result.status !== "failed") {
+      return findOwned(userId, id);
+    }
+  }
+  return savedProperty;
+}
+
+export async function updateNote(userId, id, { note }) {
+  const savedProperty = await SavedProperty.findOneAndUpdate(
+    { _id: id, userId },
+    { $set: { note } },
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!savedProperty) {
+    throw AppError.notFound("Saved property not found");
+  }
+  return savedProperty;
+}
+
+/** Removes it from the user's list. Its analyses keep their own snapshot. */
+export async function deleteSavedProperty(userId, id) {
+  const deleted = await SavedProperty.findOneAndDelete({ _id: id, userId });
+  if (!deleted) {
+    throw AppError.notFound("Saved property not found");
+  }
+}

@@ -1,0 +1,360 @@
+// Analysis routes. fetch (ReefAPI) and the models' database calls are
+// mocked: no credits and no MongoDB used.
+import { readFileSync } from "node:fs";
+import mongoose from "mongoose";
+import request from "supertest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../config/db.js", () => ({
+  isDbConnected: () => true,
+  connectDB: vi.fn(),
+  disconnectDB: vi.fn(),
+}));
+
+const { default: app } = await import("../app.js");
+const { Analysis } = await import("../models/Analysis.js");
+const { SavedProperty } = await import("../models/SavedProperty.js");
+const { User } = await import("../models/User.js");
+const { signToken } = await import("../services/auth.service.js");
+
+const sampleListing = JSON.parse(
+  readFileSync(new URL("../data/properties.json", import.meta.url), "utf8")
+).properties[0];
+
+const oid = () => new mongoose.Types.ObjectId();
+const HOUR = 60 * 60 * 1000;
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function query(result) {
+  const q = {
+    sort: () => q,
+    select: () => q,
+    limit: () => q,
+    skip: () => q,
+    lean: () => Promise.resolve(result),
+    then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
+  };
+  return q;
+}
+
+const inputs = {
+  equity: 450_000,
+  estimatedMonthlyRent: 4800,
+  interestRate: 4.5,
+  mortgageYears: 25,
+  monthlyOperatingExpenses: 300,
+};
+
+const user = User.hydrate({ _id: oid(), fullName: "משקיע", email: "a@example.com", role: "user" });
+const auth = () => {
+  vi.spyOn(User, "findById").mockResolvedValue(user);
+  return `Bearer ${signToken(user)}`;
+};
+
+function savedProperty({ status = "active", checkedHoursAgo = 0.5, price = 1_450_000 } = {}) {
+  return SavedProperty.hydrate({
+    _id: oid(),
+    userId: user._id,
+    adId: "nqepigtx",
+    url: sampleListing.url,
+    snapshot: { adId: "nqepigtx", url: sampleListing.url, title: "ארבל 14", price, capturedAt: new Date() },
+    availability: { status, lastCheckedAt: new Date(Date.now() - checkedHoursAgo * HOUR) },
+  });
+}
+
+let fetchMock;
+let create;
+
+beforeEach(() => {
+  fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(SavedProperty, "updateMany").mockResolvedValue({});
+  create = vi.spyOn(Analysis, "create").mockImplementation(async (data) => new Analysis(data));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("POST /api/analyses (source: saved)", () => {
+  it("uses the cache when the property was checked within the hour (no ReefAPI call)", async () => {
+    const saved = savedProperty({ checkedHoursAgo: 0.5 });
+    vi.spyOn(SavedProperty, "findOne")
+      .mockResolvedValueOnce(saved) // ownership check
+      .mockReturnValueOnce(query(saved.toObject())); // cache lookup
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "saved", propertyId: saved._id.toString(), inputs });
+
+    expect(res.status).toBe(201);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(res.body.data).toMatchObject({
+      source: "saved",
+      propertyId: saved._id.toString(),
+      snapshotSource: "cache",
+      inputs: { purchasePrice: 1_450_000, mortgageAmount: 1_000_000 },
+      results: { monthlyMortgagePayment: 5558, score: 42, riskLevel: "medium" },
+      calculationVersion: "1.0",
+    });
+    expect(create.mock.calls[0][0].userId).toBe(user._id);
+  });
+
+  it("calls ReefAPI when the cache is older than an hour", async () => {
+    const saved = savedProperty({ checkedHoursAgo: 3 });
+    vi.spyOn(SavedProperty, "findOne")
+      .mockResolvedValueOnce(saved)
+      .mockReturnValueOnce(query(saved.toObject()));
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "saved", propertyId: saved._id.toString(), inputs });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.snapshotSource).toBe("live");
+    expect(res.body.data.propertySnapshot.price).toBe(7_390_000);
+  });
+
+  it("falls back to the saved snapshot when the listing was removed", async () => {
+    const saved = savedProperty({ status: "removed", checkedHoursAgo: 48 });
+    vi.spyOn(SavedProperty, "findOne")
+      .mockResolvedValueOnce(saved)
+      .mockReturnValueOnce(query(saved.toObject()));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "saved", propertyId: saved._id.toString(), inputs });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.snapshotSource).toBe("cache");
+    expect(res.body.data.propertySnapshot.title).toBe("ארבל 14");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the saved snapshot when ReefAPI fails", async () => {
+    const saved = savedProperty({ checkedHoursAgo: 3 });
+    vi.spyOn(SavedProperty, "findOne")
+      .mockResolvedValueOnce(saved)
+      .mockReturnValueOnce(query(saved.toObject()));
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false }, 500));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "saved", propertyId: saved._id.toString(), inputs });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.snapshotSource).toBe("cache");
+  });
+
+  it("another user's saved property returns 404", async () => {
+    const findOne = vi.spyOn(SavedProperty, "findOne").mockResolvedValue(null);
+    const propertyId = oid().toString();
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "saved", propertyId, inputs });
+
+    expect(res.status).toBe(404);
+    expect(findOne.mock.calls[0][0]).toEqual({ _id: propertyId, userId: user._id });
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/analyses (source: link)", () => {
+  it("always calls ReefAPI and sets propertyId to null", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({
+        source: "link",
+        url: "https://www.yad2.co.il/realestate/item/nqepigtx",
+        inputs: { ...inputs, purchasePrice: 1_450_000 },
+      });
+
+    expect(res.status).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(res.body.data).toMatchObject({
+      source: "link",
+      propertyId: null,
+      snapshotSource: "live",
+      propertySnapshot: { adId: "nqepigtx", city: "הרצליה" },
+    });
+  });
+
+  it("returns 404 when the listing does not exist", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false }, 404));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "link", url: "nqepigtx", inputs });
+
+    expect(res.status).toBe(404);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 when equity is above the listing price", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "link", url: "nqepigtx", inputs: { ...inputs, equity: 9_000_000 } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.details[0].path).toBe("inputs.equity");
+  });
+});
+
+describe("POST /api/analyses validation", () => {
+  it.each([
+    ["an unknown source", { source: "manual", inputs }],
+    ["saved without propertyId", { source: "saved", inputs }],
+    ["link with a non-Yad2 url", { source: "link", url: "https://evil.example/item/abcdefg", inputs }],
+    ["a client-sent snapshot", { source: "link", url: "nqepigtx", inputs, propertySnapshot: { price: 1 } }],
+    ["client-sent results", { source: "link", url: "nqepigtx", inputs, results: { score: 100 } }],
+    ["a missing input", { source: "link", url: "nqepigtx", inputs: { ...inputs, interestRate: undefined } }],
+    ["an out-of-range input", { source: "link", url: "nqepigtx", inputs: { ...inputs, mortgageYears: 99 } }],
+  ])("rejects %s with 400 (no ReefAPI call)", async (_, body) => {
+    const res = await request(app).post("/api/analyses").set("Authorization", auth()).send(body);
+
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /api/analyses/:id", () => {
+  function existingAnalysis() {
+    const analysis = Analysis.hydrate({
+      _id: oid(),
+      userId: user._id,
+      source: "link",
+      propertyId: null,
+      propertySnapshot: { adId: "nqepigtx", url: sampleListing.url, price: 1_450_000, capturedAt: new Date() },
+      snapshotSource: "live",
+      inputs: { ...inputs, purchasePrice: 1_450_000, mortgageAmount: 1_000_000 },
+      results: {
+        grossYield: 3.97, netYield: 3.72, monthlyMortgagePayment: 5558, monthlyCashFlow: -1058,
+        annualCashFlow: -12700, loanToValue: 68.97, cashOnCash: -2.82, totalInterest: 667497,
+        score: 42, riskLevel: "medium",
+      },
+      calculationVersion: "1.0",
+    });
+    analysis.save = vi.fn().mockImplementation(async function () { return this; });
+    return analysis;
+  }
+
+  it("updates the inputs and recalculates the results", async () => {
+    const analysis = existingAnalysis();
+    const findOne = vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
+
+    const res = await request(app)
+      .patch(`/api/analyses/${analysis._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { estimatedMonthlyRent: 7000 } });
+
+    expect(res.status).toBe(200);
+    expect(findOne.mock.calls[0][0]).toEqual({ _id: analysis._id.toString(), userId: user._id });
+    expect(res.body.data.inputs.estimatedMonthlyRent).toBe(7000);
+    expect(res.body.data.results.monthlyCashFlow).toBe(7000 - 300 - 5558);
+    expect(res.body.data.results.score).toBeGreaterThan(42);
+    expect(analysis.save).toHaveBeenCalled();
+  });
+
+  it("recalculates the mortgage when the equity changes", async () => {
+    const analysis = existingAnalysis();
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
+
+    const res = await request(app)
+      .patch(`/api/analyses/${analysis._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { equity: 650_000 } });
+
+    expect(res.body.data.inputs.mortgageAmount).toBe(800_000);
+  });
+
+  it("cannot change the property or the results directly", async () => {
+    for (const body of [
+      { inputs: { equity: 1 }, source: "saved" },
+      { inputs: { equity: 1 }, propertySnapshot: { price: 1 } },
+      { results: { score: 100 } },
+      { inputs: {} },
+    ]) {
+      const res = await request(app)
+        .patch(`/api/analyses/${oid()}`)
+        .set("Authorization", auth())
+        .send(body);
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it("another user's analysis returns 404", async () => {
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(null);
+
+    const res = await request(app)
+      .patch(`/api/analyses/${oid()}`)
+      .set("Authorization", auth())
+      .send({ inputs: { equity: 500_000 } });
+
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("GET / DELETE", () => {
+  it("lists only the user's analyses, optionally of one property", async () => {
+    const find = vi.spyOn(Analysis, "find").mockReturnValue(query([]));
+    vi.spyOn(Analysis, "countDocuments").mockResolvedValue(0);
+    const propertyId = oid().toString();
+
+    const res = await request(app)
+      .get(`/api/analyses?propertyId=${propertyId}&page=2&limit=5`)
+      .set("Authorization", auth());
+
+    expect(res.status).toBe(200);
+    expect(res.body.meta).toEqual({ page: 2, limit: 5, total: 0 });
+    expect(find.mock.calls[0][0]).toEqual({ userId: user._id, propertyId });
+  });
+
+  it("DELETE is scoped to the user", async () => {
+    const remove = vi.spyOn(Analysis, "findOneAndDelete").mockResolvedValue(null);
+    const id = oid().toString();
+
+    const res = await request(app).delete(`/api/analyses/${id}`).set("Authorization", auth());
+
+    expect(res.status).toBe(404);
+    expect(remove.mock.calls[0][0]).toEqual({ _id: id, userId: user._id });
+  });
+});
+
+describe("POST /api/finance/calculate", () => {
+  it("returns results without saving", async () => {
+    const res = await request(app)
+      .post("/api/finance/calculate")
+      .send({ ...inputs, purchasePrice: 1_450_000, mortgageAmount: 1_000_000 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.results).toMatchObject({ monthlyMortgagePayment: 5558, score: 42, riskLevel: "medium" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("requires a purchase price", async () => {
+    const res = await request(app).post("/api/finance/calculate").send(inputs);
+    expect(res.status).toBe(400);
+  });
+});

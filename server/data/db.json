@@ -1,0 +1,58 @@
+{
+  "analysis_properties": [
+    {
+      "_id": "a001",
+      "userId": "u001",
+      "propertyId": "p001",
+      "propertySnapshot": {
+      "title": "ארבל 14",
+      "city": "הרצליה",
+      "askingPrice": 7390000
+    },"inputs":{
+      "purchasePrice": 1450000,
+      "estimatedMonthlyRent": 4800,
+      "mortgageAmount": 1000000,
+      "interestRate": 4.5,
+      "mortgageYears": 25,
+            "monthlyOperatingExpenses": 300
+      },"results":{
+      "grossYield": 3.97,
+      "monthlyMortgagePayment": 5558,
+      "monthlyCashFlow": -1058,
+      "score": 72,
+      "riskLevel": "medium"
+    },
+    "createdAt": "2026-12-15T10:00:00Z",
+    "updatedAt": "2026-12-15T10:00:00Z"
+
+
+    }
+  ],
+  "users": [
+    {
+      "_id": "u001",
+      "fullName": "משקיע לדוגמה",
+      "email": "investor@example.com",
+      "investorProfile": {
+        "budget": 1500000,
+        "equity": 450000,
+        "monthlyIncome": 18000,
+        "monthlyExpenses": 8500,
+        "investmentGoal": "rental_income", 
+        "riskTolerance": "medium", 
+        "investmentYears": 10,
+        "preferredCities": [
+          "אשקלון",
+          "באר שבע",
+          "דימונה"
+        ]
+      }
+    }
+  ],
+  "saved_properties": [
+    {
+      "_id": "p001",
+      "userId": "u001",
+      "url": "https://www.yad2.co.il/realestate/item/nqepigtx"}  
+    ]
+}
