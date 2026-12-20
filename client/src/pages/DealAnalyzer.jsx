@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Bookmark, BookmarkCheck, Calculator, Info } from 'lucide-react'
 import PropertySelector from '../components/analysis/PropertySelector'
 import InvestmentForm from '../components/analysis/InvestmentForm'
@@ -35,14 +36,24 @@ const initialInputs = {
 }
 
 export default function DealAnalyzer() {
+  const deal = useLocation().state?.dashboardDeal
+  const incoming = deal?.property
+  const properties = incoming
+    ? [incoming, ...mockProperties.filter(item => item._id !== incoming._id)]
+    : mockProperties
   const [selectedPropertyId, setSelectedPropertyId] = useState(
-    defaultProperty?._id || ''
+    incoming?._id || defaultProperty?._id || ''
   )
-  const [inputs, setInputs] = useState(initialInputs)
+  const [inputs, setInputs] = useState(deal?.inputs || initialInputs)
+  const ready = !incoming || (
+    Object.keys(initialInputs).every(key => inputs[key] !== '' && Number.isFinite(+inputs[key]) && +inputs[key] >= 0) &&
+    +inputs.purchasePrice > 0 && +inputs.equity <= +inputs.purchasePrice &&
+    Number.isInteger(+inputs.mortgageYears) && +inputs.mortgageYears > 0
+  )
   const [savedMessage, setSavedMessage] = useState('')
   const [saveError, setSaveError] = useState('')
 
-  const selectedProperty = mockProperties.find(
+  const selectedProperty = properties.find(
     property => property._id === selectedPropertyId
   )
   const metrics = useMemo(
@@ -58,7 +69,15 @@ export default function DealAnalyzer() {
 
   function selectProperty(property) {
     setSelectedPropertyId(property._id)
-    updateInput('purchasePrice', property.price)
+    if (incoming) {
+      setInputs(property._id === incoming._id
+        ? deal.inputs
+        : { ...initialInputs, purchasePrice: property.price, monthlyRent: '' })
+      setSavedMessage('')
+      setSaveError('')
+    } else {
+      updateInput('purchasePrice', property.price)
+    }
   }
 
   function handleSave() {
@@ -96,6 +115,7 @@ export default function DealAnalyzer() {
         <button
           className="analysis-save-button"
           type="button"
+          disabled={!ready}
           onClick={handleSave}
           aria-label="שמירת הניתוח במכשיר"
         >
@@ -120,13 +140,19 @@ export default function DealAnalyzer() {
       {selectedProperty ? (
         <>
           <PropertySelector
-            properties={mockProperties}
+            properties={properties}
             selectedProperty={selectedProperty}
             purchasePrice={metrics.purchasePrice}
             onSelect={selectProperty}
           />
 
-          <InvestmentMetrics metrics={metrics} />
+          {ready ? <InvestmentMetrics metrics={metrics} /> : (
+            <p className="analysis-feedback" role="status">
+              {inputs.monthlyRent === ''
+                ? 'השלימו שכירות חודשית צפויה כדי לחשב תזרים, תשואה וציון לנכס.'
+                : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
+            </p>
+          )}
 
           <InvestmentForm
             values={inputs}
@@ -136,10 +162,10 @@ export default function DealAnalyzer() {
             loanAmount={metrics.loanAmount}
           />
 
-          <div className="analysis-two-column">
+          {ready && <div className="analysis-two-column">
             <CashFlowChart metrics={metrics} />
             <InvestmentScore metrics={metrics} />
-          </div>
+          </div>}
 
           <GrowthProjection purchasePrice={metrics.purchasePrice} />
 
