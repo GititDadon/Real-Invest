@@ -753,3 +753,20 @@ body:has(.rd-viewer[open]) {
   text-decoration: underline;
   font-size: 14px;
 }
+
+.rd-recommendations {
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  background: var(--wash);
+  color: var(--pine);
+}
+.rd-recommendations h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; }
+.rd-recommendations p { margin: 8px 0 16px; }
+.rd-recommendation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.rd-recommendation-grid button { display: grid; gap: 6px; text-align: start; padding: 12px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; color: inherit; background: transparent; cursor: pointer; transition: transform .18s ease; }
+.rd-recommendation-grid button:hover { transform: translateY(-2px); }
+.rd-recommendation-grid button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.rd-recommendation-grid button span:last-child { display: flex; align-items: center; justify-content: space-between; }
+.rd-recommendations small { display: block; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .rd-recommendation-grid button { transition: none; } }

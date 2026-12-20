@@ -1,6 +1,15 @@
+import { dailyBudget, memoRequests } from "./requestBudget.js";
 const REEF_API_URL = "https://api.reefapi.com/yad2/v1/real_estate/search";
 
+const memo = memoRequests(30 * 60 * 1000);
+const reserve = dailyBudget("REEF_DAILY_LIMIT", 40);
+
 async function fetchProperties(filters = {}, page = 1) {
+  filters = { ...filters, deal_type: filters.deal_type || "sale" };
+  const key = JSON.stringify([Object.entries(filters).sort(), page]);
+  return memo(key, () => fetchUncached(filters, page));
+}
+async function fetchUncached(filters, page) {
   const apiKey = process.env.REEF_API_KEY;
 
   if (!apiKey) {
@@ -20,8 +29,10 @@ async function fetchProperties(filters = {}, page = 1) {
     }
   });
 
+  reserve();
   const response = await fetch(url, {
     method: "POST",
+    signal: AbortSignal.timeout(12000),
     headers: {
       "x-api-key": apiKey,
       "Content-Type": "application/json",
@@ -41,11 +52,13 @@ async function fetchProperties(filters = {}, page = 1) {
 
   const properties = result.data?.listings || [];
 
-  return {
+  const value = {
     properties,
     page,
     hasProperties: properties.length > 0,
   };
+
+  return value;
 }
 
 export { fetchProperties };

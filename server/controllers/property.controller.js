@@ -29,7 +29,8 @@ async function getProperties(req, res) {
       ...result,
     });
   } catch (error) {
-    console.error("Get properties error:", error);
+    if (error.status === 429) return res.status(429).json({ success: false, error: "quota" });
+    console.error("Get properties error:", error.name);
     res.status(500).json({
       success: false,
       message: "Failed to fetch properties",
