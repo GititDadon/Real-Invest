@@ -19,9 +19,11 @@ import {
   calculateInvestmentScore,
 } from '../utils/investmentCalculations'
 import money from '../utils/formatCurrency'
+import SearchSummary from '../components/dashboard/SearchSummary'
 import DashboardHero from '../components/dashboard/DashboardHero'
 import DealPreview from '../components/dashboard/DealPreview'
 import {
+  matchCriteria,
   normalizeListings,
   searchListings,
 } from '../components/dashboard/listings'
@@ -251,7 +253,7 @@ export default function Dashboard() {
     try {
       sessionStorage.setItem(
         returnKey,
-        JSON.stringify({ query, filter, limit }),
+        JSON.stringify({ query, filter, limit, ai: ai?.filters ? ai : null }),
       )
     } catch {
       /* optional */
@@ -273,6 +275,10 @@ export default function Dashboard() {
   }
   const profile = user?.investorProfile ?? {}
   const { items, status, refresh } = useListings()
+  const [ai, setAi] = useState(previous?.ai || null)
+  const [enabled, setEnabled] = useState(Boolean(previous?.ai?.filters))
+  const pending = useRef(null)
+  useEffect(() => () => pending.current?.abort(), [])
   const [mode, setMode] = useState('search')
   const [query, setQuery] = useState(previous?.query || '')
   const [draft, setDraft] = useState(previous?.query || '')
@@ -324,9 +330,16 @@ export default function Dashboard() {
       ? +equity[1] * ({ אלף: 1000, מיליון: 1000000 }[equity[2]] || 1)
       : Number(profile.equity) || 0,
   }
+  const criteria = ai?.filters
+  if (criteria?.equity != null) terms.equity = criteria.equity
+  const candidates = criteria
+    ? items.filter((item) =>
+        matchCriteria(item, criteria, terms, profile.budget),
+      )
+    : items
   const matches = searchListings(
-    items,
-    query,
+    candidates,
+    criteria ? '' : query,
     filter,
     profile,
     favorites,
@@ -368,7 +381,28 @@ export default function Dashboard() {
     search('')
     setFilter('recent')
   }
-  function search(value) {
+  async function smartSearch(value) {
+    if (!enabled || !value) return search(value)
+    pending.current?.abort()
+    const request = new AbortController()
+    pending.current = request
+    setAi({ loading: true })
+    try {
+      const { data } = await api.post(
+        '/ai/search',
+        { query: value },
+        { signal: request.signal, timeout: 12500 },
+      )
+      if (!Array.isArray(data?.filters?.places)) throw new Error('invalid')
+      if (!request.signal.aborted) search(value, data)
+    } catch (error) {
+      if (!request.signal.aborted)
+        search(value, { error: error.response?.data?.error || 'unavailable' })
+    }
+  }
+  function search(value, parsed = null) {
+    pending.current?.abort()
+    setAi(parsed)
     setMode('search')
     setSelection(null)
     setDraft(value)
@@ -401,6 +435,10 @@ export default function Dashboard() {
       <DashboardHero
         draft={draft}
         onDraft={(value) => {
+          if (ai?.loading) {
+            pending.current?.abort()
+            setAi(null)
+          }
           setDraft(value)
           if (!value && query) search('')
         }}
@@ -439,9 +477,24 @@ export default function Dashboard() {
           }
           setMode(next)
         }}
-        onSearch={search}
+        onSearch={smartSearch}
+        busy={ai?.loading}
+        enabled={enabled}
+        onToggle={() => {
+          if (enabled && ai) search(draft.trim())
+          setEnabled(!enabled)
+        }}
       />
-      {mode !== 'search' ? (
+      {mode === 'search' && (
+        <SearchSummary
+          state={ai}
+          clear={() => {
+            setEnabled(false)
+            search(query)
+          }}
+        />
+      )}
+      {ai?.loading ? null : mode !== 'search' ? (
         <DealPreview
           item={selection?.item || last}
           onAnalyze={(inputs) =>
@@ -527,7 +580,9 @@ export default function Dashboard() {
                     ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
                     : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
                 {query && ' עבור ״' + query + '״'}
-                {query.includes('תזרים חיובי') &&
+                {(criteria?.positive ||
+                  criteria?.minYield != null ||
+                  query.includes('תזרים חיובי')) &&
                   ' · נכללו רק נכסים עם נתוני שכירות'}
               </p>
             )}

@@ -709,3 +709,47 @@ body:has(.rd-viewer[open]) {
     gap: 9px;
   }
 }
+.rd-ai-option,
+.rd-ai-option label,
+.rd-ai-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rd-ai-option {
+  margin: 10px auto 0;
+  font-size: 14px;
+}
+.rd-ai-option label {
+  cursor: pointer;
+  color: var(--pine);
+  font-weight: 650;
+}
+.rd-ai-option input {
+  accent-color: var(--pine);
+  width: 17px;
+  height: 17px;
+}
+.rd-ai-option small {
+  font-size: 13px;
+}
+.rd-ai-summary,
+.rd > p[role='status'] {
+  padding: 12px 18px;
+  background: var(--wash);
+  border-radius: 16px;
+  margin-bottom: 18px;
+  color: var(--pine);
+  overflow-wrap: anywhere;
+}
+.rd-ai-summary {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.rd-ai-summary button {
+  margin-inline-start: auto;
+  text-decoration: underline;
+  font-size: 14px;
+}

@@ -50,13 +50,17 @@ const regions = {
 export function searchListings(list, query, filter, profile, favorites, terms) {
   const text = normalize(query)
   const rooms = text.match(/(\d+(?:\.\d+)?)\s*חדר/)
-  const amount = text.match(/עד(?=\s|\d)\s*(\d+(?:\.\d+)?)?\s*(מיליון|מליון|אלף)?/)
+  const amount = text.match(
+    /עד(?=\s|\d)\s*(\d+(?:\.\d+)?)?\s*(מיליון|מליון|אלף)?/,
+  )
   const limit =
     amount && (amount[1] || amount[2])
       ? Number(amount[1] || 1) *
         (amount[2] === 'אלף' ? 1000 : amount[2] ? 1e6 : 1)
       : Infinity
-  const region = Object.keys(regions).find((key) => text.split(' ').some(word=>word===key || word==='ב'+key))
+  const region = Object.keys(regions).find((key) =>
+    text.split(' ').some((word) => word === key || word === 'ב' + key),
+  )
   const positive = /תזרים חיובי/.test(text)
   // Preserve unknown locations as constraints even if the API page lacks that city.
   const place = text
@@ -105,4 +109,44 @@ export function searchListings(list, query, filter, profile, favorites, terms) {
           description.includes(value.slice(1))),
     )
   })
+}
+
+// The model extracts criteria only. All matching and arithmetic stay local.
+export function matchCriteria(item, f, terms, budget) {
+  if (f.myBudget && !(item.price <= budget)) return false
+  if (item.price < (f.minPrice ?? 0) || item.price > (f.maxPrice ?? Infinity))
+    return false
+  if (f.minRooms !== null || f.maxRooms !== null) {
+    if (
+      !Number(item.rooms) ||
+      item.rooms < (f.minRooms ?? 0) ||
+      item.rooms > (f.maxRooms ?? Infinity)
+    )
+      return false
+  }
+  if (f.region && !regions[f.region]?.includes(item.city)) return false
+  if (
+    f.places.length &&
+    !f.places.some((place) =>
+      [item.city, item.area, item.address].some((value) =>
+        normalize(String(value || '')).includes(normalize(place)),
+      ),
+    )
+  )
+    return false
+  if (f.positive || f.minYield !== null) {
+    if (!(item.rent > 0)) return false
+    const metrics = calculateInvestment({
+      ...terms,
+      purchasePrice: item.price,
+      monthlyRent: item.rent,
+    })
+    if (
+      f.positive &&
+      (terms.equity > item.price || metrics.monthlyCashFlow <= 0)
+    )
+      return false
+    if (f.minYield !== null && metrics.grossYield < f.minYield) return false
+  }
+  return true
 }
