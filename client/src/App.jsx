@@ -8,6 +8,9 @@ import {
 import DashboardLayout from './components/layout/DashboardLayout'
 import PublicLayout from './components/layout/PublicLayout'
 
+// Authentication
+import ProtectedRoute from './components/auth/ProtectedRoute'
+
 // Pages
 import Dashboard from './pages/Dashboard'
 import Properties from './pages/Properties'
@@ -25,30 +28,37 @@ export default function App() {
       {/* Public Pages */}
 
       <Route element={<PublicLayout />}>
+
         <Route path="/login" element={<Login />} />
+
         <Route path="/register" element={<Register />} />
+
       </Route>
 
-      {/* Dashboard Pages */}
+      {/* Protected Dashboard Pages */}
 
-      <Route element={<DashboardLayout />}>
+      <Route element={<ProtectedRoute />}>
 
-        <Route
-          index
-          element={<Navigate to="/dashboard" replace />}
-        />
+        <Route element={<DashboardLayout />}>
 
-        <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            index
+            element={<Navigate to="/dashboard" replace />}
+          />
 
-        <Route path="/properties" element={<Properties />} />
+          <Route path="/dashboard" element={<Dashboard />} />
 
-        <Route path="/analysis" element={<DealAnalyzer />} />
+          <Route path="/properties" element={<Properties />} />
 
-        <Route path="/compare" element={<Compare />} />
+          <Route path="/analysis" element={<DealAnalyzer />} />
 
-        <Route path="/saved" element={<SavedAnalyses />} />
+          <Route path="/compare" element={<Compare />} />
 
-        <Route path="/profile" element={<InvestorProfile />} />
+          <Route path="/saved" element={<SavedAnalyses />} />
+
+          <Route path="/profile" element={<InvestorProfile />} />
+
+        </Route>
 
       </Route>
 
