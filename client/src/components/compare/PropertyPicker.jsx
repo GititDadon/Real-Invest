@@ -314,17 +314,18 @@ export default function PropertyPicker({
             )}
           </div>
           <button
-            className="compare-add-button"
+            className="compare-add-button is-icon-only"
             type="submit"
             disabled={isLoading || (!availableProperties.length && !isLink)}
             aria-haspopup={atLimit ? 'dialog' : undefined}
+            aria-label={isLoading ? 'טוען…' : 'הוספה'}
+            title={isLoading ? 'טוען…' : 'הוספה'}
           >
             {isLoading ? (
-              <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+              <Loader2 className="animate-spin" size={20} aria-hidden="true" />
             ) : (
-              <Plus size={18} aria-hidden="true" />
+              <Plus size={20} aria-hidden="true" />
             )}
-            {isLoading ? 'טוען…' : 'הוספה'}
           </button>
         </div>
         <p
