@@ -35,6 +35,8 @@ const envSchema = z
     // Saved-property cache rules
     SAVED_PROPERTY_TTL_HOURS: z.coerce.number().positive().default(24),
     ANALYSIS_CACHE_TTL_MINUTES: z.coerce.number().positive().default(60),
+    // A listing opened from a link is kept briefly, so analysing it right after costs no credit
+    LINK_LISTING_CACHE_MINUTES: z.coerce.number().positive().default(10),
     MAX_REFRESH_PER_REQUEST: z.coerce.number().int().min(1).max(20).default(5),
 
     // Password of the demo user created by scripts/seed.js

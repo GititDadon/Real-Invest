@@ -91,8 +91,8 @@ const analysisSchema = new mongoose.Schema(
   { timestamps: true, toJSON: { versionKey: false } }
 );
 
-// The user's history, newest first
-analysisSchema.index({ userId: 1, createdAt: -1 });
+// The user's history: the analysis updated last comes first
+analysisSchema.index({ userId: 1, updatedAt: -1 });
 // All analyses of one saved property
 analysisSchema.index({ userId: 1, propertyId: 1 });
 

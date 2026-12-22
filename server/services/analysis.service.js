@@ -1,5 +1,4 @@
 import { env } from "../config/env.js";
-import { getListing } from "../integrations/reefApi/reef.client.js";
 import {
   ListingNotFoundError,
   ReefApiError,
@@ -9,6 +8,7 @@ import { Analysis } from "../models/Analysis.js";
 import { SavedProperty } from "../models/SavedProperty.js";
 import { AppError } from "../utils/AppError.js";
 import { calculateFinancials } from "./finance.service.js";
+import { getListingCached } from "./listingCache.service.js";
 import { getListingSnapshot } from "./listingSync.service.js";
 import { calculateRiskLevel } from "./risk.service.js";
 import { calculateScore } from "./scoring.service.js";
@@ -107,12 +107,15 @@ async function snapshotForSavedProperty(savedProperty) {
   }
 }
 
-/** Snapshot for an analysis of a Yad2 link: always a live call. */
+/**
+ * Snapshot for an analysis of a Yad2 link. The listing the user opened from
+ * the same link a few minutes ago is reused, so saving costs no extra credit.
+ */
 async function snapshotForLink(adId) {
-  const listing = await getListing(adId);
+  const { listing, fromCache } = await getListingCached(adId);
   return {
     snapshot: { ...toSnapshot(listing, adId), capturedAt: new Date() },
-    snapshotSource: "live",
+    snapshotSource: fromCache ? "cache" : "live",
   };
 }
 
@@ -180,7 +183,7 @@ export async function listAnalyses(userId, { page, limit, propertyId }) {
 
   const [items, total] = await Promise.all([
     Analysis.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ updatedAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
     Analysis.countDocuments(filter),

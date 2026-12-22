@@ -9,16 +9,18 @@ import {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Filled in after registration, so every field is optional
+// Created with every new user: amounts start at 0 until the user edits them.
+// investmentYears starts at 10 (0 is not a valid horizon); goal and risk
+// stay empty until the user picks one.
 const investorProfileSchema = new mongoose.Schema(
   {
-    budget: { type: Number, min: 0 },
-    equity: { type: Number, min: 0 },
-    monthlyIncome: { type: Number, min: 0 },
-    monthlyExpenses: { type: Number, min: 0 },
+    budget: { type: Number, min: 0, default: 0 },
+    equity: { type: Number, min: 0, default: 0 },
+    monthlyIncome: { type: Number, min: 0, default: 0 },
+    monthlyExpenses: { type: Number, min: 0, default: 0 },
     investmentGoal: { type: String, enum: INVESTMENT_GOALS },
     riskTolerance: { type: String, enum: RISK_LEVELS },
-    investmentYears: { type: Number, min: 1, max: 50 },
+    investmentYears: { type: Number, min: 1, max: 50, default: 10 },
     preferredCities: {
       type: [{ type: String, trim: true, maxlength: 50 }],
       default: [],

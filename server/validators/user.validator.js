@@ -29,10 +29,8 @@ export const investorProfileSchema = z
       .transform((cities) => [...new Set(cities)])
       .optional(),
   })
+  // An amount left out is stored as 0, so compare it as 0 too
   .refine(
-    (profile) =>
-      profile.budget === undefined ||
-      profile.equity === undefined ||
-      profile.equity <= profile.budget,
+    (profile) => (profile.equity ?? 0) <= (profile.budget ?? 0),
     { message: "Equity cannot be greater than the budget", path: ["equity"] }
   );

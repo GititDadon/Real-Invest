@@ -1,7 +1,5 @@
-import {
-  getListing,
-  searchListings,
-} from "../integrations/reefApi/reef.client.js";
+import { searchListings } from "../integrations/reefApi/reef.client.js";
+import { getListingCached } from "./listingCache.service.js";
 
 // Without region or location Yad2 returns no results,
 // so the search falls back to region 1 (מרכז והשרון)
@@ -31,7 +29,9 @@ export async function searchProperties(filters = {}, page = 1) {
   };
 }
 
-/** Live fetch of one Yad2 listing (raw ReefAPI shape). */
+/** One Yad2 listing (raw ReefAPI shape). */
+// Kept briefly, so an analysis of the same link right after costs no credit
 export async function getYad2Listing(adId) {
-  return getListing(adId);
+  const { listing } = await getListingCached(adId);
+  return listing;
 }

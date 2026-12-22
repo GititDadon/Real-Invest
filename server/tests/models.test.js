@@ -75,6 +75,35 @@ describe("User", () => {
     );
   });
 
+  it("a new user starts with a full profile: amounts at 0, ten years, no cities", async () => {
+    const { investorProfile, ...withoutProfile } = validUser;
+    const json = new User(withoutProfile).toJSON();
+
+    expect(investorProfile).toBeDefined();
+    expect(json.investorProfile).toEqual({
+      budget: 0,
+      equity: 0,
+      monthlyIncome: 0,
+      monthlyExpenses: 0,
+      investmentYears: 10,
+      preferredCities: [],
+    });
+  });
+
+  it("a replaced profile fills the fields left out with the defaults", async () => {
+    const user = new User(validUser);
+    user.set({ investorProfile: { budget: 900000 } });
+
+    expect(user.toJSON().investorProfile).toEqual({
+      budget: 900000,
+      equity: 0,
+      monthlyIncome: 0,
+      monthlyExpenses: 0,
+      investmentYears: 10,
+      preferredCities: [],
+    });
+  });
+
   it("never exposes the password hash in JSON", async () => {
     const json = new User(validUser).toJSON();
     expect(json).not.toHaveProperty("passwordHash");
@@ -116,6 +145,12 @@ describe("SavedProperty", () => {
 });
 
 describe("Analysis", () => {
+  it("indexes the history by last update", () => {
+    expect(Analysis.schema.indexes()).toEqual(
+      expect.arrayContaining([[{ userId: 1, updatedAt: -1 }, expect.anything()]])
+    );
+  });
+
   const base = {
     userId: objectId(),
     propertySnapshot: snapshot,

@@ -10,6 +10,7 @@ import {
   ReefApiError,
 } from "../integrations/reefApi/reef.errors.js";
 import { parseYad2AdId, toSnapshot } from "../integrations/reefApi/reef.mapper.js";
+import { clearListingCache } from "../services/listingCache.service.js";
 
 const savedSearch = JSON.parse(
   readFileSync(new URL("../data/properties.json", import.meta.url), "utf8")
@@ -26,6 +27,7 @@ function jsonResponse(body, status = 200) {
 let fetchMock;
 
 beforeEach(() => {
+  clearListingCache();
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -213,6 +215,32 @@ describe("GET /api/properties/yad2/:adId", () => {
 
     expect(res.status).toBe(502);
     expect(res.body.message).toBe("Failed to fetch listing");
+  });
+
+  it("opening the same link again within 10 minutes uses no credit", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ ok: true, data: { listing: sampleListing } })
+    );
+
+    await request(app).get("/api/properties/yad2/nqepigtx");
+    const res = await request(app).get("/api/properties/yad2/nqepigtx");
+
+    expect(res.status).toBe(200);
+    expect(res.body.listing).toEqual(sampleListing);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not keep a failed lookup: the next try calls ReefAPI again", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ok: false }, 500))
+      .mockResolvedValueOnce(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    const failed = await request(app).get("/api/properties/yad2/nqepigtx");
+    const retried = await request(app).get("/api/properties/yad2/nqepigtx");
+
+    expect(failed.status).toBe(502);
+    expect(retried.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("returns 400 for an invalid id without calling ReefAPI", async () => {

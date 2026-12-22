@@ -16,6 +16,7 @@ const { Analysis } = await import("../models/Analysis.js");
 const { SavedProperty } = await import("../models/SavedProperty.js");
 const { User } = await import("../models/User.js");
 const { signToken } = await import("../services/auth.service.js");
+const { clearListingCache } = await import("../services/listingCache.service.js");
 
 const sampleListing = JSON.parse(
   readFileSync(new URL("../data/properties.json", import.meta.url), "utf8")
@@ -72,6 +73,7 @@ let fetchMock;
 let create;
 
 beforeEach(() => {
+  clearListingCache();
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(SavedProperty, "updateMany").mockResolvedValue({});
@@ -193,6 +195,25 @@ describe("POST /api/analyses (source: link)", () => {
       source: "link",
       propertyId: null,
       snapshotSource: "live",
+      propertySnapshot: { adId: "nqepigtx", city: "הרצליה" },
+    });
+  });
+
+  it("a link opened a moment ago is analysed with no second ReefAPI call", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    await request(app).get("/api/properties/yad2/nqepigtx");
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send({ source: "link", url: "nqepigtx", inputs: { ...inputs, purchasePrice: 1_450_000 } });
+
+    expect(res.status).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(res.body.data).toMatchObject({
+      source: "link",
+      propertyId: null,
+      snapshotSource: "cache",
       propertySnapshot: { adId: "nqepigtx", city: "הרצליה" },
     });
   });
