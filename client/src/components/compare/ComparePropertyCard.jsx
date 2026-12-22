@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
 import PropertyImageGallery from './PropertyImageGallery'
+import { RentHint, RentSuggestion } from '../common/RentHint'
 
 // Icon per Yad2 property type (matched by keyword, apartment as fallback)
 function PropertyTypeIcon({ type = '', ...props }) {
@@ -26,6 +27,7 @@ export default function ComparePropertyCard({
   onActivate = () => {},
   onRemove,
   onMonthlyInputChange,
+  onUseRentEstimate,
   isSaved = false,
   isSavePending = false,
   onToggleSave,
@@ -115,9 +117,17 @@ export default function ComparePropertyCard({
         </strong>
         <div className="compare-property-inputs">
           <div>
-            <label htmlFor={`rent-${property.id}`}>
-              שכירות חודשית 
-            </label>
+            <div className="rent-label">
+              <label htmlFor={`rent-${property.id}`}>
+                שכירות חודשית
+              </label>
+              <RentHint
+                source={property.rentSource}
+                amount={property.monthlyRentInput}
+                estimate={property.rentEstimate}
+                searching={property.rentSearching}
+              />
+            </div>
             <input
               id={`rent-${property.id}`}
               type="number"
@@ -131,6 +141,12 @@ export default function ComparePropertyCard({
                 'monthlyRent',
                 event.target.value
               )}
+            />
+            <RentSuggestion
+              source={property.rentSource}
+              amount={property.monthlyRentInput}
+              estimate={property.rentEstimate}
+              onUse={() => onUseRentEstimate?.(property.id)}
             />
           </div>
           <div>

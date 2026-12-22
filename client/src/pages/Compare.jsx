@@ -8,6 +8,7 @@ import ComparePropertyCard from '../components/compare/ComparePropertyCard'
 import PropertyPicker from '../components/compare/PropertyPicker'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
+import useRentEstimates from '../hooks/useRentEstimates'
 import { calculateInvestment } from '../utils/investmentCalculations'
 import { parseYad2AdId } from '../utils/yad2Property'
 import { loadYad2Property } from '../services/propertyApi'
@@ -74,18 +75,32 @@ function CompareContent({ savedProperties, loadFailed }) {
     ...importedProperties.filter(property => !savedIds.has(property.id)),
   ]
 
-  const properties = selectedIds
+  const selectedProperties = selectedIds
     .map(id => allProperties.find(property => property.id === id))
     .filter(Boolean)
+  // Similar rentals are looked up for each property in the comparison,
+  // once per visit
+  const estimateFor = useRentEstimates(selectedProperties)
+
+  const properties = selectedProperties
     .map(property => {
       const inputs = monthlyInputs[property.id] || {}
-      const monthlyRent = Number(inputs.monthlyRent) || 0
+      // The rent is the estimate until the user types (or clears) an amount
+      const { estimate, searching } = estimateFor(property)
+      const typedRent = inputs.monthlyRent !== undefined
+      const monthlyRentInput = typedRent
+        ? inputs.monthlyRent
+        : estimate ? String(estimate.amount) : ''
+      const monthlyRent = Number(monthlyRentInput) || 0
       const monthlyExpenses = Number(inputs.monthlyExpenses) || 0
 
       return {
         ...property,
         monthlyRent,
-        monthlyRentInput: inputs.monthlyRent ?? '',
+        monthlyRentInput,
+        rentSource: typedRent ? 'user' : 'estimate',
+        rentEstimate: estimate,
+        rentSearching: searching,
         monthlyExpenses,
         monthlyExpensesInput: inputs.monthlyExpenses ?? '',
         metrics: calculateInvestment({
@@ -199,6 +214,11 @@ function CompareContent({ savedProperties, loadFailed }) {
     setLimitPulse(0)
   }
 
+  // "Use this value": the rent follows the estimate again
+  function applyRentEstimate(propertyId) {
+    updateMonthlyInput(propertyId, 'monthlyRent', undefined)
+  }
+
   function updateMonthlyInput(propertyId, field, value) {
     setMonthlyInputs(current => ({
       ...current,
@@ -267,6 +287,7 @@ function CompareContent({ savedProperties, loadFailed }) {
                 onActivate={setActiveId}
                 onRemove={removeProperty}
                 onMonthlyInputChange={updateMonthlyInput}
+                onUseRentEstimate={applyRentEstimate}
                 isSaved={isSaved(property.id)}
                 isSavePending={isPending(property.id)}
                 onToggleSave={toggleSave}
@@ -373,8 +394,9 @@ function CompareContent({ savedProperties, loadFailed }) {
       )}
 
       <p className="compare-disclaimer" data-reveal>
-        הנתונים מבוססים על הנכסים השמורים שלכם ועל מודעות מיד 2. הערכות שכירות
-        והוצאות לא נכללות במקור ויש להזין אותן באופן עצמאי.
+        הנתונים מבוססים על הנכסים השמורים שלכם ועל מודעות מיד 2. השכירות מוערכת
+        אוטומטית לפי הנכס (סימן השאלה ליד השדה מסביר איך) ואפשר לשנות אותה. את
+        ההוצאות יש להזין באופן עצמאי.
       </p>
     </section>
   )
