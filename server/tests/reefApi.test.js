@@ -11,6 +11,7 @@ import {
 } from "../integrations/reefApi/reef.errors.js";
 import { parseYad2AdId, toSnapshot } from "../integrations/reefApi/reef.mapper.js";
 import { clearListingCache } from "../services/listingCache.service.js";
+import { clearSearchCache } from "../services/property.service.js";
 
 const savedSearch = JSON.parse(
   readFileSync(new URL("../data/properties.json", import.meta.url), "utf8")
@@ -28,6 +29,7 @@ let fetchMock;
 
 beforeEach(() => {
   clearListingCache();
+  clearSearchCache();
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -35,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -184,6 +187,28 @@ describe("GET /api/properties", () => {
       code: "REEF_API_ERROR",
       message: "Failed to fetch properties",
     });
+  });
+
+  it("answers the same search within 30 minutes with no second ReefAPI call", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listings: [] } }));
+
+    await request(app).get(`/api/properties?location=${encodeURIComponent("באר שבע")}&deal_type=rent`);
+    const res = await request(app).get(`/api/properties?location=${encodeURIComponent("באר שבע")}&deal_type=rent`);
+
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops at the daily ReefAPI search limit with 429", async () => {
+    vi.stubEnv("REEF_DAILY_LIMIT", "1");
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listings: [] } }));
+
+    await request(app).get("/api/properties?page=1");
+    const res = await request(app).get("/api/properties?page=2");
+
+    expect(res.status).toBe(429);
+    expect(res.body).toMatchObject({ success: false, code: "RATE_LIMITED" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

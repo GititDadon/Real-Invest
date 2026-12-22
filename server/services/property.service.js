@@ -1,10 +1,26 @@
 import { searchListings } from "../integrations/reefApi/reef.client.js";
+import { AppError } from "../utils/AppError.js";
 import { getListingCached } from "./listingCache.service.js";
+import { dailyBudget, memoRequests } from "./requestBudget.js";
 
 // Without region or location Yad2 returns no results,
 // so the search falls back to region 1 (מרכז והשרון)
 const DEFAULT_REGION = 1;
 const DEFAULT_DEAL_TYPE = "sale";
+
+// The same search within 30 minutes is answered from memory (no credit)
+const SEARCH_CACHE_MS = 30 * 60 * 1000;
+// Searches sent to ReefAPI per day in this process (REEF_DAILY_LIMIT in .env)
+const DEFAULT_DAILY_SEARCHES = 40;
+
+let searchMemo = memoRequests(SEARCH_CACHE_MS);
+let reserveSearch = dailyBudget("REEF_DAILY_LIMIT", DEFAULT_DAILY_SEARCHES);
+
+// For tests: forget remembered searches and today's count
+export function clearSearchCache() {
+  searchMemo = memoRequests(SEARCH_CACHE_MS);
+  reserveSearch = dailyBudget("REEF_DAILY_LIMIT", DEFAULT_DAILY_SEARCHES);
+}
 
 /**
  * Live search in Yad2 (nothing is stored).
@@ -20,13 +36,27 @@ export async function searchProperties(filters = {}, page = 1) {
   }
   query.deal_type = query.deal_type || DEFAULT_DEAL_TYPE;
 
-  const properties = await searchListings(query, page);
+  const key = JSON.stringify([Object.entries(query).sort(), page]);
+  const properties = await searchMemo(key, () => {
+    try {
+      reserveSearch();
+    } catch (error) {
+      throw new AppError("Daily ReefAPI search limit reached", {
+        statusCode: 429,
+        code: "RATE_LIMITED",
+        cause: error,
+      });
+    }
+    return searchListings(query, page);
+  });
 
-  return {
+  const value = {
     properties,
     page,
     hasProperties: properties.length > 0,
   };
+
+  return value;
 }
 
 /** One Yad2 listing (raw ReefAPI shape). */

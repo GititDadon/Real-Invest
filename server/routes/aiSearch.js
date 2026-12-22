@@ -2,6 +2,10 @@ import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import Groq from 'groq-sdk'
 import { z } from 'zod'
+import { localSearch } from '../services/localSearch.js'
+import { dailyBudget, memoRequests } from '../services/requestBudget.js'
+const reserve = dailyBudget('GROQ_DAILY_LIMIT', 30)
+const memo = memoRequests(24 * 60 * 60 * 1000)
 
 const request = z.strictObject({ query: z.string().trim().min(2).max(350) })
 const money = z.number().int().min(0).max(1e10).nullable()
@@ -36,6 +40,7 @@ Use null, [] and false for absent fields. places: alternative Hebrew city, stree
 Mark unsupported true for unrelated requests or constraints you cannot represent. Never invent values or listings.`
 
 async function extract(query) {
+  reserve()
   const client = new Groq({
     apiKey: process.env.GROQ_API_KEY,
     timeout: 10000,
@@ -79,10 +84,13 @@ export function aiSearch(parser = extract) {
     res.set('Cache-Control', 'no-store')
     const body = request.safeParse(req.body)
     if (!body.success) return res.status(400).json({ error: 'query' })
-    if (parser === extract && !process.env.GROQ_API_KEY)
-      return res.status(503).json({ error: 'missing_key' })
     try {
-      const f = criteria.parse(await parser(body.data.query))
+      const local = parser === extract ? localSearch(body.data.query) : null
+      if (!local && parser === extract && !process.env.GROQ_API_KEY)
+        return res.status(503).json({ error: 'missing_key' })
+      const f = local ? criteria.parse(local) : parser === extract
+        ? await memo(body.data.query, async () => criteria.parse(await parser(body.data.query)))
+        : criteria.parse(await parser(body.data.query))
       const reversed = (a, b) => a !== null && b !== null && a > b
       if (
         f.unsupported ||
@@ -93,8 +101,9 @@ export function aiSearch(parser = extract) {
       ) {
         return res.status(422).json({ error: 'unsupported' })
       }
-      return res.json({ filters: f })
+      return res.json({ filters: f, ...(local ? { source: 'local' } : {}) })
     } catch (error) {
+      console.error('[RealVest AI]', { name: error.name, status: error.status, code: error.code })
       if (error.status === 429) return res.status(429).json({ error: 'quota' })
       return res
         .status(502)

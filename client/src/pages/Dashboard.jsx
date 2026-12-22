@@ -25,6 +25,9 @@ import {
 } from '../services/analysisApi'
 import { analysisTitle } from '../utils/analysisDisplay'
 import money from '../utils/formatCurrency'
+import SmartRecommendations from '../components/dashboard/SmartRecommendations'
+import { recommendAlternatives } from '../components/dashboard/recommendations'
+import { loadMarket } from '../components/dashboard/market'
 import SearchSummary from '../components/dashboard/SearchSummary'
 import DashboardHero from '../components/dashboard/DashboardHero'
 import DealPreview from '../components/dashboard/DealPreview'
@@ -43,20 +46,20 @@ const filters = [
   ['favorites', 'מסומנים'],
 ]
 
-function useListings() {
-  const [source, setSource] = useState({ items: [], status: 'loading' })
+function useListings(placesKey) {
+  const [source, setSource] = useState({ items: [], status: 'loading', key: null })
   const [attempt, retry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
       try {
-        const { data } = await api.get('/properties', { signal, timeout: 6000 })
-        if (!Array.isArray(data?.properties))
-          throw new Error('Missing properties')
+        const data = await loadMarket(api.get.bind(api), JSON.parse(placesKey), signal)
         if (!signal.aborted)
           setSource({
-            items: normalizeListings(data.properties),
+            items: data.items,
+            partial: data.partial,
+            key: placesKey,
             status: 'live',
           })
       } catch {
@@ -64,19 +67,20 @@ function useListings() {
         try {
           if (!signal.aborted)
             setSource({
-              items: normalizeListings(mockProperties),
-              status: 'demo',
+              items: placesKey === '[]' ? normalizeListings(mockProperties) : [],
+              key: placesKey,
+              status: placesKey === '[]' ? 'demo' : 'error',
             })
         } catch {
-          if (!signal.aborted) setSource({ items: [], status: 'error' })
+          if (!signal.aborted) setSource({ items: [], status: 'error', key: placesKey })
         }
       }
     }
     load()
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, placesKey])
   return {
-    ...source,
+    ...(source.key === placesKey ? source : { items: [], status: 'loading' }),
     refresh: () => {
       setSource({ items: [], status: 'loading' })
       retry((n) => n + 1)
@@ -199,6 +203,7 @@ function PropertyCard({
             </span>
           )}
         </div>
+        {item.rentSamples > 0 && <p>שכירות משוערת: {money(item.rent)} · חציון {item.rentSamples} מודעות דומות (מחיר מבוקש)</p>}
         {result ? (
           <div className="rd-values">
             <div>
@@ -278,8 +283,8 @@ export default function Dashboard() {
     window.scrollTo(0, 0)
   }
   const profile = user?.investorProfile ?? {}
-  const { items, status, refresh } = useListings()
   const [ai, setAi] = useState(previous?.ai || null)
+  const { items, status, refresh, partial } = useListings(JSON.stringify(ai?.filters?.places || []))
   const [enabled, setEnabled] = useState(Boolean(previous?.ai?.filters))
   const pending = useRef(null)
   useEffect(() => () => pending.current?.abort(), [])
@@ -365,6 +370,9 @@ export default function Dashboard() {
     favorites,
     terms,
   )
+  const alternatives = status === 'live' && filter === 'all' && !matches.length
+    ? recommendAlternatives(items, criteria, terms, profile.budget)
+    : []
   const showRecent = recent && !query && filter === 'recent'
   const last =
     showRecent &&
@@ -514,6 +522,12 @@ export default function Dashboard() {
           }}
         />
       )}
+      {mode === 'search' && !ai?.loading && status === 'live' && partial && <p role="status">חלק מבקשות המאגר לא הושלמו או הוגבלו; התוצאות חלקיות.</p>}
+      {mode === 'search' && !ai?.loading && (
+        <SmartRecommendations options={alternatives} onApply={(filters) => {
+          search(query, { ...ai, filters, adjusted: true })
+        }} />
+      )}
       {ai?.loading ? null : mode !== 'search' ? (
         <DealPreview
           item={selection?.item || last}
@@ -599,19 +613,20 @@ export default function Dashboard() {
                   : matches.length
                     ? 'נמצאו ' + matches.length + ' נכסים ברשימה שנטענה'
                     : 'לא נמצאו נכסים מתאימים ברשימה שנטענה'}
-                {query && ' עבור ״' + query + '״'}
+                {query && !ai?.adjusted && ' עבור ״' + query + '״'}
+                {ai?.adjusted && ' · לפי התנאים המעודכנים'}
                 {(criteria?.positive ||
                   criteria?.minYield != null ||
                   query.includes('תזרים חיובי')) &&
-                  ' · נכללו רק נכסים עם נתוני שכירות'}
+                  ' · נכללו רק נכסים עם נתוני שכירות או הערכה מבוססת מודעות'}
               </p>
             )}
             <details>
               <summary>איך מתבצע החיפוש והחישוב?</summary>
               <p>
                 חיפוש מקומי ברשימה שנטענה לפי עיר, שכונה, כתובת, חדרים ומחיר
-                מרבי. סינון אזורי מכסה ערים נבחרות בדרום ובצפון. אין כאן פענוח
-                AI.
+                מרבי. סינון אזורי מכסה ערים נבחרות בדרום ובצפון. כאשר AI פעיל,
+                Groq מחלץ תנאים; נשלפים עד שני עמודי מכירה ועמוד שכירות לכל אחת מארבע כתובות חיפוש לכל היותר. הסינון והחישובים מתבצעים מקומית. הערכת שכירות מבוססת על לפחות שלוש מודעות מאותה עיר, שכונה, סוג נכס ומספר חדרים; אינה מחיר עסקה בפועל.
               </p>
               <p>
                 בניתוח שמור מוצגות ההנחות שנשמרו במכשיר. בנכס חדש ההנחות הן הון
