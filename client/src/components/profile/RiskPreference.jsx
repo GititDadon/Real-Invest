@@ -96,7 +96,7 @@ export default function RiskPreference({
                 isSelected ? 'risk-selected' : ''
               }`}
               aria-pressed={isSelected}
-              onClick={() => onChange('risk', item.id)}
+              onClick={() => onChange('riskTolerance', item.id)}
             >
 
               <div className="risk-check">

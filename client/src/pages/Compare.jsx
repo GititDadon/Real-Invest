@@ -1,25 +1,18 @@
 import { useRef, useState } from 'react'
-import { ArrowLeftRight, BarChart3, Calculator } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowLeftRight, BarChart3, Calculator, Loader2 } from 'lucide-react'
 import ComparisonChart from '../components/charts/ComparisonChart'
 import ComparisonInsights from '../components/compare/ComparisonInsights'
 import ComparisonTable from '../components/compare/ComparisonTable'
 import ComparePropertyCard from '../components/compare/ComparePropertyCard'
 import PropertyPicker from '../components/compare/PropertyPicker'
-import { mockProperties } from '../data/mockProperties'
-import { mockUser } from '../data/mockUser'
+import useAuth from '../hooks/useAuth'
+import useSavedProperties from '../hooks/useSavedProperties'
 import { calculateInvestment } from '../utils/investmentCalculations'
-import {
-  isPricedSale,
-  normalizeYad2Property,
-  parseYad2AdId,
-} from '../utils/yad2Property'
-import { fetchYad2Listing } from '../services/propertyApi'
+import { parseYad2AdId } from '../utils/yad2Property'
+import { loadYad2Property } from '../services/propertyApi'
 import useRevealOnScroll from '../hooks/useRevealOnScroll'
 import '../styles/compare.css'
-
-const initialPropertyIds = mockProperties
-  .slice(0, 3)
-  .map(property => property.id)
 
 const MAX_PROPERTIES = 3
 
@@ -29,8 +22,33 @@ const chartMetrics = [
   { key: 'monthlyRent', label: 'שכירות' },
 ]
 
+// The page starts from the saved properties, so it waits until they are loaded
 export default function Compare() {
-  const [selectedIds, setSelectedIds] = useState(initialPropertyIds)
+  const { savedProperties, status } = useSavedProperties()
+
+  if (status === 'loading' || status === 'idle') {
+    return (
+      <div className="route-loading" role="status">
+        <Loader2 className="animate-spin" size={32} aria-hidden="true" />
+        <span>טוענים את הנכסים השמורים…</span>
+      </div>
+    )
+  }
+
+  return (
+    <CompareContent
+      savedProperties={savedProperties}
+      loadFailed={status === 'error'}
+    />
+  )
+}
+
+function CompareContent({ savedProperties, loadFailed }) {
+  const { user } = useAuth()
+  // Starts with up to three saved properties
+  const [selectedIds, setSelectedIds] = useState(() =>
+    savedProperties.slice(0, MAX_PROPERTIES).map(property => property.id)
+  )
   const [monthlyInputs, setMonthlyInputs] = useState({})
   const [chartMetric, setChartMetric] = useState('grossYield')
   const [activeId, setActiveId] = useState(null)
@@ -41,8 +59,8 @@ export default function Compare() {
 
   useRevealOnScroll(pageRef, selectedIds.join('|'))
 
-  // Local properties plus any added from a Yad2 link during this visit
-  const allProperties = [...mockProperties, ...importedProperties]
+  // Saved properties, plus any added from a Yad2 link during this visit (not saved)
+  const allProperties = [...savedProperties, ...importedProperties]
 
   const properties = selectedIds
     .map(id => allProperties.find(property => property.id === id))
@@ -133,40 +151,17 @@ export default function Compare() {
       return { ok: true, message: successMessage(known.city) }
     }
 
-    try {
-      const listing = await fetchYad2Listing(adId)
+    // A property from a link is for this visit only: it is not saved
+    const result = await loadYad2Property(adId)
+    if (!result.ok) return result
 
-      if (!listing || !isPricedSale(listing)) {
-        return {
-          ok: false,
-          message: 'אפשר להשוות רק נכסים למכירה עם מחיר מפורסם.',
-        }
-      }
-
-      const property = {
-        ...normalizeYad2Property(listing, 'yad2'),
-        id: adId,
-      }
-
-      setImportedProperties(current => [
-        ...current.filter(item => item.id !== adId),
-        property,
-      ])
-      placeProperty(adId, replaceId)
-      return { ok: true, message: successMessage(property.city) }
-    } catch (error) {
-      const status = error?.response?.status
-      if (status === 404) {
-        return { ok: false, message: 'לא מצאנו נכס בקישור הזה. ייתכן שהמודעה הוסרה.' }
-      }
-      if (status === 429) {
-        return { ok: false, message: 'נשלחו יותר מדי בקשות. נסו שוב בעוד כמה דקות.' }
-      }
-      return {
-        ok: false,
-        message: 'לא הצלחנו לטעון את הנכס כרגע. נסו שוב מאוחר יותר.',
-      }
-    }
+    const { property } = result
+    setImportedProperties(current => [
+      ...current.filter(item => item.id !== adId),
+      property,
+    ])
+    placeProperty(adId, replaceId)
+    return { ok: true, message: successMessage(property.city) }
   }
 
   function removeProperty(propertyId) {
@@ -287,19 +282,36 @@ export default function Compare() {
 
           <ComparisonInsights
             properties={properties}
-            investorBudget={mockUser.investorProfile.budget}
+            investorBudget={user?.investorProfile?.budget}
           />
         </>
       ) : (
         <section className="compare-empty-state" role="status" data-reveal>
-          <h2>בחרו נכסים להשוואה</h2>
-          <p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p>
+          {savedProperties.length ? (
+            <>
+              <h2>בחרו נכסים להשוואה</h2>
+              <p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p>
+            </>
+          ) : loadFailed ? (
+            <>
+              <h2>לא הצלחנו לטעון את הנכסים השמורים</h2>
+              <p>נסו לרענן את הדף. בינתיים אפשר להדביק קישור מיד 2 להשוואה.</p>
+            </>
+          ) : (
+            <>
+              <h2>עוד לא שמרתם נכסים</h2>
+              <p>
+                סמנו נכסים <Link to="/dashboard">בדשבורד</Link> כדי שיופיעו כאן,
+                או הדביקו קישור מיד 2 להשוואה בלי לשמור.
+              </p>
+            </>
+          )}
         </section>
       )}
 
       <p className="compare-disclaimer" data-reveal>
-        הנתונים מבוססים על קובץ הנכסים המקומי. הערכות שכירות והוצאות לא נכללות
-        במקור ויש להזין אותן באופן עצמאי.
+        הנתונים מבוססים על הנכסים השמורים שלכם ועל מודעות מיד 2. הערכות שכירות
+        והוצאות לא נכללות במקור ויש להזין אותן באופן עצמאי.
       </p>
     </section>
   )

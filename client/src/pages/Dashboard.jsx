@@ -11,13 +11,19 @@ import {
 } from 'lucide-react'
 import { useNavigate, useNavigationType } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
+import useSavedProperties from '../hooks/useSavedProperties'
 import { mockProperties } from '../data/mockProperties'
 import api from '../services/api'
-import { getSavedAnalyses } from '../services/analysisApi'
 import {
   calculateInvestment,
   calculateInvestmentScore,
 } from '../utils/investmentCalculations'
+import {
+  listAnalyses,
+  toFormInputs,
+  toHistoryProperty,
+} from '../services/analysisApi'
+import { analysisTitle } from '../utils/analysisDisplay'
 import money from '../utils/formatCurrency'
 import SearchSummary from '../components/dashboard/SearchSummary'
 import DashboardHero from '../components/dashboard/DashboardHero'
@@ -84,6 +90,7 @@ function PropertyCard({
   inputs,
   featured,
   marked,
+  pending,
   onMark,
   onOpen,
   onScenario,
@@ -141,12 +148,19 @@ function PropertyCard({
           <button
             className="rd-mark"
             aria-pressed={marked}
-            aria-label={'סימון במכשיר זה · ' + item.title}
+            aria-busy={pending}
+            disabled={pending}
+            aria-label={
+              (marked ? 'הסרה מהנכסים השמורים · ' : 'שמירת נכס · ') +
+              item.title
+            }
+            title={marked ? 'הסרה מהנכסים השמורים' : 'שמירת נכס'}
             onClick={onMark}
           >
             <Bookmark size={19} fill={marked ? 'currentColor' : 'none'} />
           </button>
         )}
+        {item.removed && <span className="rd-removed">הוסר מיד 2</span>}
       </div>
       <div className="rd-info">
         <div className="rd-row">
@@ -212,24 +226,14 @@ function PropertyCard({
   )
 }
 
-function readRecent(userId, key) {
-  try {
-    const local = JSON.parse(sessionStorage.getItem(key))
-    if (local?.inputs) return local
-  } catch {
-    /* storage unavailable */
-  }
-  try {
-    return getSavedAnalyses().find(
-      ({ inputs, userId: owner }) =>
-        owner &&
-        owner === userId &&
-        inputs?.purchasePrice > 0 &&
-        +inputs.equity <= +inputs.purchasePrice &&
-        +inputs.monthlyRent >= 0,
-    )
-  } catch {
-    return null
+// "Last analysis": the analysis updated last in the history on the server
+function toRecent(analysis) {
+  const [listing] = normalizeListings([toHistoryProperty(analysis)])
+  return {
+    inputs: toFormInputs(analysis.inputs),
+    propertyId: analysis.propertySnapshot?.adId ?? null,
+    propertyTitle: analysisTitle(analysis),
+    listing,
   }
 }
 
@@ -282,27 +286,53 @@ export default function Dashboard() {
   const [mode, setMode] = useState('search')
   const [query, setQuery] = useState(previous?.query || '')
   const [draft, setDraft] = useState(previous?.query || '')
-  const recentKey =
-    'realvest.dashboard.recent.' + (user?.email || user?._id || 'guest')
-  const [recent, setRecent] = useState(() => readRecent(user?._id, recentKey))
-  const [filter, setFilter] = useState(
-    previous?.filter === 'recent' && !recent
-      ? 'all'
-      : previous?.filter || (recent ? 'recent' : 'all'),
+  const [recent, setRecent] = useState(null)
+  // The history loads after the page, so "last analysis" opens once it arrives
+  const [openRecent] = useState(
+    () => !previous?.filter || previous.filter === 'recent',
   )
+  const [filter, setFilter] = useState(
+    previous?.filter === 'recent' ? 'all' : previous?.filter || 'all',
+  )
+  useEffect(() => {
+    let active = true
+    listAnalyses(1)
+      .then(([latest]) => {
+        if (!active || !latest) return
+        setRecent((current) => current ?? toRecent(latest))
+        if (openRecent)
+          setFilter((current) => (current === 'all' ? 'recent' : current))
+      })
+      .catch(() => {
+        /* the dashboard works without it */
+      })
+    return () => {
+      active = false
+    }
+  }, [openRecent])
   const [limit, setLimit] = useState(previous?.limit || 4)
   const [selection, setSelection] = useState(null)
   const [edited, setEdited] = useState(null)
 
-  const key =
-    'realvest.dashboard.favorites.' + (user?.email || user?._id || 'guest')
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(key)) || []
-    } catch {
-      return []
-    }
-  })
+  // Marked properties are the user's saved properties on the server
+  const {
+    savedProperties,
+    isSaved,
+    isPending,
+    toggleSaved,
+    error: savedError,
+    clearError: clearSavedError,
+  } = useSavedProperties()
+  const favorites = savedProperties.map((property) => property.id)
+  // The "marked" filter shows the saved snapshots, even when a property is
+  // not in the current search results or was removed from Yad2
+  const removedIds = new Set(
+    savedProperties.filter((p) => p.isRemoved).map((p) => p.id),
+  )
+  const savedListings = normalizeListings(savedProperties).map((item) => ({
+    ...item,
+    removed: removedIds.has(item.id),
+  }))
   const [dark, setDark] = useState(() => {
     try {
       return localStorage.getItem('realvest-theme-v2') === 'dark'
@@ -310,17 +340,6 @@ export default function Dashboard() {
       return false
     }
   })
-  function toggleFavorite(id) {
-    const next = favorites.includes(id)
-      ? favorites.filter((x) => x !== id)
-      : [...favorites, id]
-    setFavorites(next)
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-    } catch {
-      /* session only */
-    }
-  }
   const equity = query
     .replaceAll(',', '')
     .match(/(\d+(?:\.\d+)?)\s*(אלף|מיליון)?\s*₪?\s*הון עצמי/)
@@ -332,11 +351,12 @@ export default function Dashboard() {
   }
   const criteria = ai?.filters
   if (criteria?.equity != null) terms.equity = criteria.equity
+  const pool = filter === 'favorites' ? savedListings : items
   const candidates = criteria
-    ? items.filter((item) =>
+    ? pool.filter((item) =>
         matchCriteria(item, criteria, terms, profile.budget),
       )
-    : items
+    : pool
   const matches = searchListings(
     candidates,
     criteria ? '' : query,
@@ -348,7 +368,9 @@ export default function Dashboard() {
   const showRecent = recent && !query && filter === 'recent'
   const last =
     showRecent &&
-    (items.find((item) => item.id === recent.propertyId) || {
+    (items.find((item) => item.id === recent.propertyId) ||
+      savedListings.find((item) => item.id === recent.propertyId) ||
+      recent.listing || {
       id: recent.propertyId || recent.id || 'manual',
       title: recent.propertyTitle || 'ניתוח מקומי',
     })
@@ -371,13 +393,11 @@ export default function Dashboard() {
         selection?.title ||
         (showRecent && recent.propertyTitle) ||
         'עסקה ידנית',
+      listing: selection ? undefined : showRecent ? recent.listing : undefined,
     }
+    // Shown until the page is left; an analysis is saved in the
+    // history from the analysis page
     setRecent(next)
-    try {
-      sessionStorage.setItem(recentKey, JSON.stringify(next))
-    } catch {
-      /* memory only */
-    }
     search('')
     setFilter('recent')
   }
@@ -601,6 +621,18 @@ export default function Dashboard() {
               </p>
             </details>
           </div>
+          {savedError && (
+            <p className="rd-saved-error" role="alert">
+              {savedError}
+              <button
+                type="button"
+                aria-label="סגירת ההודעה"
+                onClick={clearSavedError}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </p>
+          )}
           <div className="rd-grid">
             {visible.map((item) => {
               const inputs = showRecent
@@ -617,8 +649,9 @@ export default function Dashboard() {
                   inputs={inputs}
                   budget={profile.budget}
                   featured={visible.length === 1}
-                  marked={favorites.includes(item.id)}
-                  onMark={() => toggleFavorite(item.id)}
+                  marked={isSaved(item.id)}
+                  pending={isPending(item.id)}
+                  onMark={() => toggleSaved(item.id)}
                   onOpen={() => analyze(item, inputs)}
                   onScenario={() => {
                     setEdited(null)

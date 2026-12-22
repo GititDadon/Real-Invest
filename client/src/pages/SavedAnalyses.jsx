@@ -1,45 +1,44 @@
-import { SavedRowActions, RiskFilterDropdown } from '../components/saved/SavedUiControls'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { mockAnalyses } from '../data/mockAnalyses'
-import { mockProperties } from '../data/mockProperties'
+import { Loader2 } from 'lucide-react'
 import SavedAnalysisFilters from '../components/saved/SavedAnalysisFilters'
 import SavedAnalysisTable from '../components/saved/SavedAnalysisTable'
 import AnalysisDetailsDialog from '../components/saved/AnalysisDetailsDialog'
 import DeleteAnalysisDialog from '../components/saved/DeleteAnalysisDialog'
 import SavedEmptyState from '../components/saved/SavedEmptyState'
+import { getApiErrorMessage } from '../services/api'
+import { deleteAnalysis, listAnalyses } from '../services/analysisApi'
+import { analysisLocation, analysisTitle } from '../utils/analysisDisplay'
 import '../styles/saved.css'
-
-function buildEnrichedAnalyses(analysesList, propertiesList) {
-  const propertyMap = new Map(
-    (propertiesList || []).map((prop) => [prop._id, prop])
-  )
-
-  return (analysesList || []).map((item) => {
-    const prop = propertyMap.get(item.propertyId)
-    const propertyTitle = prop
-      ? `דירת ${prop.rooms} חדרים — ${prop.city}${prop.neighborhood ? `, ${prop.neighborhood}` : ''}`
-      : `נכס ${item.propertyId}`
-
-    const propertyLocation = prop
-      ? `${prop.city}${prop.neighborhood ? `, ${prop.neighborhood}` : ''}${prop.address ? ` · ${prop.address}` : ''}`
-      : '—'
-
-    return {
-      ...item,
-      city: prop?.city || '',
-      propertyTitle,
-      propertyLocation,
-    }
-  })
-}
 
 export default function SavedAnalyses() {
   const navigate = useNavigate()
 
-  const [analyses, setAnalyses] = useState(() =>
-    buildEnrichedAnalyses(mockAnalyses, mockProperties)
-  )
+  // The user's analyses from the server, in its structure:
+  // { propertySnapshot, inputs, results, source, createdAt, updatedAt, ... }
+  const [analyses, setAnalyses] = useState([])
+  const [status, setStatus] = useState('loading')
+  const [pageError, setPageError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    listAnalyses()
+      .then((items) => {
+        if (!active) return
+        setAnalyses(items)
+        setStatus('ready')
+      })
+      .catch((err) => {
+        if (!active) return
+        setPageError(getApiErrorMessage(err))
+        setStatus('error')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
   const [searchQuery, setSearchQuery] = useState('')
   const [riskFilter, setRiskFilter] = useState('all')
   const [sortBy, setSortBy] = useState('date')
@@ -54,17 +53,17 @@ export default function SavedAnalyses() {
 
     const matches = analyses.filter((item) => {
       const matchesRisk =
-        riskFilter === 'all' || item.riskLevel === riskFilter
+        riskFilter === 'all' || item.results?.riskLevel === riskFilter
 
       if (!matchesRisk) return false
       if (!normalizedQuery) return true
 
       const searchableText = [
-        item.propertyTitle,
-        item.propertyLocation,
-        item.city,
+        analysisTitle(item),
+        analysisLocation(item),
+        item.propertySnapshot?.title,
+        item.propertySnapshot?.adId,
         item._id,
-        item.propertyId,
       ]
         .filter(Boolean)
         .join(' ')
@@ -75,13 +74,13 @@ export default function SavedAnalyses() {
 
     const sorted = [...matches].sort((a, b) => {
       if (sortBy === 'yield') {
-        return (b.grossYield ?? -Infinity) - (a.grossYield ?? -Infinity)
+        return (b.results?.grossYield ?? -Infinity) - (a.results?.grossYield ?? -Infinity)
       }
       if (sortBy === 'cashFlow') {
-        return (b.monthlyCashFlow ?? -Infinity) - (a.monthlyCashFlow ?? -Infinity)
+        return (b.results?.monthlyCashFlow ?? -Infinity) - (a.results?.monthlyCashFlow ?? -Infinity)
       }
-      const dateA = new Date(a.createdAt || 0).getTime()
-      const dateB = new Date(b.createdAt || 0).getTime()
+      const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime()
+      const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime()
       return dateB - dateA
     })
 
@@ -90,12 +89,12 @@ export default function SavedAnalyses() {
 
   const averageYield = useMemo(() => {
     if (analyses.length === 0) return '0.00%'
-    const sum = analyses.reduce((acc, item) => acc + (item.grossYield || 0), 0)
+    const sum = analyses.reduce((acc, item) => acc + (item.results?.grossYield || 0), 0)
     return `${(sum / analyses.length).toFixed(2)}%`
   }, [analyses])
 
   const totalCashFlow = useMemo(() => {
-    return analyses.reduce((acc, item) => acc + (item.monthlyCashFlow || 0), 0)
+    return analyses.reduce((acc, item) => acc + (item.results?.monthlyCashFlow || 0), 0)
   }, [analyses])
 
   function handleResetFilters() {
@@ -113,9 +112,21 @@ export default function SavedAnalyses() {
     navigate('/analysis')
   }
 
-  function handleConfirmDelete(analysisId) {
-    setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
+  async function handleConfirmDelete(analysisId) {
     setSelectedForDelete(null)
+    setPageError('')
+
+    try {
+      await deleteAnalysis(analysisId)
+      setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
+    } catch (err) {
+      // Already gone (e.g. deleted in another tab): drop it from the list too
+      if (err.response?.status === 404) {
+        setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
+      } else {
+        setPageError(getApiErrorMessage(err))
+      }
+    }
   }
 
   return (
@@ -126,10 +137,10 @@ export default function SavedAnalyses() {
       <header className="saved-header">
         <div>
           <h1 id="saved-analyses-heading" className="saved-header__title">
-            ניתוחים שמורים
+            היסטוריית ניתוחים
           </h1>
           <p className="saved-header__subtitle">
-            צפייה, השוואה וניהול של ניתוחי ההשקעה השמורים שלך
+            כל ניתוח שעשיתם נשמר כאן אוטומטית. פתחו ניתוח כדי להמשיך לעדכן אותו.
           </p>
         </div>
 
@@ -138,13 +149,13 @@ export default function SavedAnalyses() {
           className="saved-btn saved-btn--primary btn"
           onClick={handleNewAnalysis}
         >
-          ניתוח חדש
+          לניתוח השקעה
         </button>
       </header>
 
       <div className="saved-summary-grid">
         <div className="saved-summary-card">
-          <div className="saved-summary-card__label">ניתוחים שמורים</div>
+          <div className="saved-summary-card__label">ניתוחים בהיסטוריה</div>
           <div className="saved-summary-card__value saved-num">
             {analyses.length}
           </div>
@@ -182,7 +193,18 @@ export default function SavedAnalyses() {
         hasActiveFilters={hasActiveFilters}
       />
 
-      {filteredAnalyses.length > 0 ? (
+      {pageError && (
+        <p className="saved-page-error" role="alert">
+          {pageError}
+        </p>
+      )}
+
+      {status === 'loading' ? (
+        <div className="saved-loading" role="status">
+          <Loader2 className="animate-spin" size={28} aria-hidden="true" />
+          <span>טוענים את הניתוחים…</span>
+        </div>
+      ) : status === 'error' ? null : filteredAnalyses.length > 0 ? (
         <SavedAnalysisTable
           analyses={filteredAnalyses}
           onViewDetails={(item) => setSelectedDetails(item)}

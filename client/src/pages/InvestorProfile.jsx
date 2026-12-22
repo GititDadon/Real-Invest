@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Save } from 'lucide-react'
+import { Loader2, Save } from 'lucide-react'
 
 import useAuth from '../hooks/useAuth'
+import { getApiErrorMessage } from '../services/api'
 
 import ProfileHeader from '../components/profile/ProfileHeader'
 import FinancialDetails from '../components/profile/FinancialDetails'
@@ -11,53 +12,67 @@ import PreferredCities from '../components/profile/PreferredCities'
 
 import '../styles/profile.css'
 
+// Same field names, values and defaults as the server (users.investorProfile).
+// The real values come from the database; these only fill a missing field.
 const initialProfile = {
-  budget: '',
-  equity: '',
-  monthlyIncome: '',
-  monthlyExpenses: '',
-  goal: '',
-  risk: '',
+  budget: 0,
+  equity: 0,
+  monthlyIncome: 0,
+  monthlyExpenses: 0,
+  investmentGoal: '',
+  riskTolerance: '',
   investmentYears: 10,
   preferredCities: [],
 }
 
-const isValidAmount = (value, min = 0) => {
-  return (
-    value !== '' &&
-    value !== null &&
-    value !== undefined &&
-    Number.isFinite(Number(value)) &&
-    Number(value) >= min
-  )
+const AMOUNT_FIELDS = ['budget', 'equity', 'monthlyIncome', 'monthlyExpenses']
+const MAX_PREFERRED_CITIES = 20
+
+// An amount field the user cleared counts as 0, like on the server
+const toAmount = (value) => (
+  value === '' || value === null || value === undefined ? 0 : Number(value)
+)
+
+// The server replaces the whole profile, so every amount is sent
+const toProfilePayload = (profile) => {
+  const payload = {
+    investmentYears: Number(profile.investmentYears),
+    preferredCities: profile.preferredCities,
+  }
+
+  AMOUNT_FIELDS.forEach(field => {
+    payload[field] = toAmount(profile[field])
+  })
+
+  if (profile.investmentGoal) payload.investmentGoal = profile.investmentGoal
+  if (profile.riskTolerance) payload.riskTolerance = profile.riskTolerance
+
+  return payload
+}
+
+const isValidAmount = (value) => {
+  const amount = toAmount(value)
+  return Number.isFinite(amount) && amount >= 0
 }
 
 const validateProfile = (profile) => {
-  if (
-    profile.budget !== '' &&
-    !isValidAmount(profile.budget, 1)
-  ) {
-    return 'תקציב ההשקעה חייב להיות גדול מאפס'
+  if (!isValidAmount(profile.budget)) {
+    return 'יש להזין תקציב השקעה תקין'
   }
 
-  if (
-    profile.equity !== '' &&
-    !isValidAmount(profile.equity)
-  ) {
+  if (!isValidAmount(profile.equity)) {
     return 'יש להזין סכום הון עצמי תקין'
   }
 
-  if (
-    profile.monthlyIncome !== '' &&
-    !isValidAmount(profile.monthlyIncome)
-  ) {
+  if (toAmount(profile.equity) > toAmount(profile.budget)) {
+    return 'ההון העצמי לא יכול להיות גדול מתקציב ההשקעה'
+  }
+
+  if (!isValidAmount(profile.monthlyIncome)) {
     return 'יש להזין הכנסה חודשית תקינה'
   }
 
-  if (
-    profile.monthlyExpenses !== '' &&
-    !isValidAmount(profile.monthlyExpenses)
-  ) {
+  if (!isValidAmount(profile.monthlyExpenses)) {
     return 'יש להזין הוצאות חודשיות תקינות'
   }
 
@@ -69,6 +84,10 @@ const validateProfile = (profile) => {
     years > 30
   ) {
     return 'טווח ההשקעה חייב להיות בין שנה ל־30 שנים'
+  }
+
+  if (profile.preferredCities.length > MAX_PREFERRED_CITIES) {
+    return `אפשר לבחור עד ${MAX_PREFERRED_CITIES} ערים מועדפות`
   }
 
   return ''
@@ -84,6 +103,7 @@ export default function InvestorProfile() {
 
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
 
   const updateField = (name, value) => {
     setProfile(prev => ({
@@ -96,6 +116,14 @@ export default function InvestorProfile() {
   }
 
   const toggleCity = (city) => {
+    const isAdding = !profile.preferredCities.includes(city)
+
+    if (isAdding && profile.preferredCities.length >= MAX_PREFERRED_CITIES) {
+      setSaved(false)
+      setSaveError(`אפשר לבחור עד ${MAX_PREFERRED_CITIES} ערים מועדפות`)
+      return
+    }
+
     setProfile(prev => ({
       ...prev,
       preferredCities: prev.preferredCities.includes(city)
@@ -107,13 +135,14 @@ export default function InvestorProfile() {
     setSaveError('')
   }
 
+  // An amount still at the default 0 does not count as filled in
   const completedFields = [
-    isValidAmount(profile.budget, 1),
-    isValidAmount(profile.equity),
-    isValidAmount(profile.monthlyIncome),
-    isValidAmount(profile.monthlyExpenses),
-    Boolean(profile.goal),
-    Boolean(profile.risk),
+    toAmount(profile.budget) > 0,
+    toAmount(profile.equity) > 0,
+    toAmount(profile.monthlyIncome) > 0,
+    toAmount(profile.monthlyExpenses) > 0,
+    Boolean(profile.investmentGoal),
+    Boolean(profile.riskTolerance),
     Number.isInteger(Number(profile.investmentYears)) &&
       Number(profile.investmentYears) >= 1 &&
       Number(profile.investmentYears) <= 30,
@@ -125,8 +154,10 @@ export default function InvestorProfile() {
     completedFields.length * 100
   )
 
-  const handleSave = (event) => {
+  const handleSave = async (event) => {
     event.preventDefault()
+
+    if (isSaving) return
 
     setSaved(false)
     setSaveError('')
@@ -145,9 +176,16 @@ export default function InvestorProfile() {
       return
     }
 
-    updateInvestorProfile(profile)
+    setIsSaving(true)
 
-    setSaved(true)
+    try {
+      await updateInvestorProfile(toProfilePayload(profile))
+      setSaved(true)
+    } catch (err) {
+      setSaveError(getApiErrorMessage(err))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -169,9 +207,14 @@ export default function InvestorProfile() {
           <button
             type="submit"
             className="btn btn-primary profile-save"
+            disabled={isSaving}
+            aria-busy={isSaving}
           >
-            <Save size={18} />
-            שמירת שינויים
+            {isSaving
+              ? <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+              : <Save size={18} />
+            }
+            {isSaving ? 'שומרים…' : 'שמירת שינויים'}
           </button>
 
         </div>
@@ -201,12 +244,12 @@ export default function InvestorProfile() {
           />
 
           <InvestmentGoals
-            goal={profile.goal}
+            goal={profile.investmentGoal}
             onChange={updateField}
           />
 
           <RiskPreference
-            risk={profile.risk}
+            risk={profile.riskTolerance}
             investmentYears={profile.investmentYears}
             onChange={updateField}
           />

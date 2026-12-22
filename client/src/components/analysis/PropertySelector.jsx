@@ -40,7 +40,8 @@ export default function PropertySelector({
         >
           {properties.map((property) => (
             <option key={property._id} value={property._id}>
-              {property.title.trim()}
+              {(property.title || property.city || "נכס").trim()}
+              {property.isRemoved ? " (הוסר מיד 2)" : ""}
             </option>
           ))}
         </select>

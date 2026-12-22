@@ -753,3 +753,39 @@ body:has(.rd-viewer[open]) {
   text-decoration: underline;
   font-size: 14px;
 }
+
+/* Saved properties: a listing removed from Yad2, and a failed save */
+.rd-photo .rd-removed {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.rd-photo .rd-mark:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.rd-saved-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.rd-saved-error button {
+  display: inline-flex;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}

@@ -14,13 +14,13 @@ const goals = [
     icon: Coins,
   },
   {
-    id: 'capital_growth',
+    id: 'value_appreciation',
     title: 'עליית ערך',
     description: 'הגדלת שווי הנכס לאורך זמן',
     icon: TrendingUp,
   },
   {
-    id: 'balanced',
+    id: 'both',
     title: 'שילוב מטרות',
     description: 'הכנסה שוטפת לצד עליית ערך',
     icon: ChartPie,
@@ -65,7 +65,7 @@ export default function InvestmentGoals({
                 isSelected ? 'goal-selected' : ''
               }`}
               aria-pressed={isSelected}
-              onClick={() => onChange('goal', item.id)}
+              onClick={() => onChange('investmentGoal', item.id)}
             >
 
               <div className="goal-check">

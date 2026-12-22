@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Lightbulb, Wallet } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
 
@@ -15,9 +16,10 @@ export default function ComparisonInsights({
   const lowestPriceProperty = [...properties].sort(
     (first, second) => first.price - second.price
   )[0]
-  const withinBudget = properties.filter(
-    property => property.price <= investorBudget
-  )
+  const hasBudget = investorBudget > 0
+  const withinBudget = hasBudget
+    ? properties.filter(property => property.price <= investorBudget)
+    : []
 
   return (
     <section className="compare-insights">
@@ -45,10 +47,14 @@ export default function ComparisonInsights({
         <div>
           <span>
             <Wallet size={15} aria-hidden="true" />
-            נכסים במסגרת תקציב הפרופיל ({formatCurrency(investorBudget)})
+            {hasBudget
+              ? `נכסים במסגרת תקציב הפרופיל (${formatCurrency(investorBudget)})`
+              : 'נכסים במסגרת תקציב הפרופיל'}
           </span>
           <strong>
-            {withinBudget.length
+            {!hasBudget ? (
+              <Link to="/profile">הגדירו תקציב בפרופיל המשקיע</Link>
+            ) : withinBudget.length
               ? withinBudget.map(property => property.city).join(' · ')
               : 'אף אחד מהנכסים שנבחרו'}
           </strong>

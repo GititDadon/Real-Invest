@@ -1,4 +1,5 @@
 import { SavedRowActions } from './SavedUiControls'
+import { analysisTitle } from '../../utils/analysisDisplay'
 
 const RISK_LABELS = {
   low: 'סיכון נמוך',
@@ -35,7 +36,7 @@ export default function SavedAnalysisTable({
         <thead>
           <tr>
             <th scope="col">שם נכס</th>
-            <th scope="col">תאריך</th>
+            <th scope="col">עודכן</th>
             <th scope="col">תשואה ברוטו</th>
             <th scope="col">תזרים חודשי</th>
             <th scope="col">רמת סיכון</th>
@@ -45,25 +46,25 @@ export default function SavedAnalysisTable({
         <tbody>
           {analyses.map((item) => {
             const cashFlowClass =
-              item.monthlyCashFlow >= 0
+              item.results?.monthlyCashFlow >= 0
                 ? 'saved-cashflow--positive'
                 : 'saved-cashflow--negative'
 
-            const riskClass = `saved-badge saved-badge--${item.riskLevel || 'low'}`
+            const riskClass = `saved-badge saved-badge--${item.results?.riskLevel || 'low'}`
 
             return (
               <tr key={item._id}>
                 <td>
-                  <strong>{item.propertyTitle}</strong>
+                  <strong>{analysisTitle(item)}</strong>
                 </td>
-                <td className="saved-num">{formatDate(item.createdAt)}</td>
-                <td className="saved-num">{formatYield(item.grossYield)}</td>
+                <td className="saved-num">{formatDate(item.updatedAt || item.createdAt)}</td>
+                <td className="saved-num">{formatYield(item.results?.grossYield)}</td>
                 <td className={`saved-num ${cashFlowClass}`}>
-                  {formatCurrency(item.monthlyCashFlow)}
+                  {formatCurrency(item.results?.monthlyCashFlow)}
                 </td>
                 <td>
                   <span className={riskClass}>
-                    {RISK_LABELS[item.riskLevel] || item.riskLevel || '—'}
+                    {RISK_LABELS[item.results?.riskLevel] || item.results?.riskLevel || '—'}
                   </span>
                 </td>
                 <td>

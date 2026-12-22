@@ -3,7 +3,7 @@ import {
   Building2,
   Calculator,
   ArrowLeftRight,
-  Bookmark,
+  History,
   UserRound,
 } from 'lucide-react'
 
@@ -15,7 +15,7 @@ const navigation = [
   { label: 'מאגר נכסים', path: '/properties', icon: Building2 },
   { label: 'ניתוח השקעה', path: '/analysis', icon: Calculator },
   { label: 'השוואת נכסים', path: '/compare', icon: ArrowLeftRight },
-  { label: 'ניתוחים שמורים', path: '/saved', icon: Bookmark },
+  { label: 'היסטוריית ניתוחים', path: '/saved', icon: History },
   { label: 'פרופיל משקיע', path: '/profile', icon: UserRound },
 ]
 

@@ -11,7 +11,7 @@ export default function SavedAnalysisFilters({
   hasActiveFilters,
 }) {
   return (
-    <div className="saved-filters" role="region" aria-label="סינון ומיון ניתוחים שמורים">
+    <div className="saved-filters" role="region" aria-label="סינון ומיון היסטוריית הניתוחים">
       <input
         type="search"
         className="saved-filters__input form-input"
@@ -32,7 +32,7 @@ export default function SavedAnalysisFilters({
         onChange={(e) => onSortChange(e.target.value)}
         aria-label="מיון ניתוחים"
       >
-        <option value="date">מיון: תאריך (חדש לישן)</option>
+        <option value="date">מיון: עדכון אחרון</option>
         <option value="yield">מיון: תשואה ברוטו (גבוה לנמוך)</option>
         <option value="cashFlow">מיון: תזרים חודשי (גבוה לנמוך)</option>
       </select>

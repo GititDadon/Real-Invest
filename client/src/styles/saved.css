@@ -444,3 +444,19 @@
 .risk-dropdown__item.is-selected {
   background: var(--risk-bg);
 }
+/* Loading the analyses from the server, and a failed load or delete */
+.saved-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 16px;
+  color: var(--text-muted);
+}
+.saved-page-error {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}

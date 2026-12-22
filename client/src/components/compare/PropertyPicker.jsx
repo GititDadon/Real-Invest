@@ -301,6 +301,7 @@ export default function PropertyPicker({
                             {formatCurrency(property.price)}
                           </span>
                           {property.rooms ? ` · ${property.rooms} חדרים` : ''}
+                          {property.isRemoved ? ' · הוסר מיד 2' : ''}
                         </small>
                       </span>
                     </li>

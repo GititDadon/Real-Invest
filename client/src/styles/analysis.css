@@ -47,30 +47,37 @@
   height: 18px;
 }
 
-.analysis-save-button {
+/* Every analysis is saved in the history automatically: this shows its state */
+.analysis-autosave {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 52px;
-  padding: 12px 18px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--primary);
-  font-size: 16px;
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
-.analysis-save-button svg {
-  width: 22px;
-  height: 22px;
+.analysis-autosave svg {
+  flex-shrink: 0;
 }
 
-.analysis-save-button:hover {
-  background: var(--primary-light);
-  border-color: var(--border-hover);
+.analysis-autosave.is-saved {
+  color: var(--success);
+}
+
+.analysis-autosave.is-error {
+  color: var(--danger);
+}
+
+.analysis-autosave a {
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .analysis-feedback {
@@ -872,19 +879,9 @@
     font-size: 15px;
   }
 
-  .analysis-save-button {
-    width: 48px;
-    min-width: 48px;
-    padding: 8px;
-  }
-
-  .analysis-save-button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .analysis-autosave {
+    white-space: normal;
+    font-size: 14px;
   }
 
   .analysis-property {
@@ -988,4 +985,58 @@
     height: 180px;
     flex-basis: 180px;
   }
+}
+
+/* Analysing a property from a pasted Yad2 link */
+.analysis-link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: 16px;
+}
+.analysis-link-row {
+  display: flex;
+  gap: 8px;
+}
+.analysis-link-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border, #d9dedb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  font: inherit;
+}
+.analysis-link-input:focus-visible {
+  outline: 2px solid var(--primary, currentColor);
+  outline-offset: 1px;
+}
+.analysis-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--primary, #1f4d3f);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.analysis-link-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.analysis-link-status {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.analysis-link-status.is-success {
+  color: var(--success, #2f7a52);
+}
+.analysis-link-status.is-error {
+  color: var(--danger);
 }
