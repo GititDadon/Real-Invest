@@ -337,6 +337,131 @@ describe("PATCH /api/analyses/:id", () => {
   });
 });
 
+describe("rent source and estimate", () => {
+  const comparables = {
+    method: "comparables", amount: 5916, count: 4, neighborhood: "נחלת יהודה", pricePerSqm: 65.73, sizeSqm: 90,
+  };
+  const cbs = { method: "cbs", amount: 5615, city: "ראשון לציון", roomsGroup: "מעל 3 עד 4", period: "רבעון 3, 2026" };
+  const linkBody = (extra) => ({
+    source: "link",
+    url: "nqepigtx",
+    inputs: { ...inputs, purchasePrice: 1_450_000, ...extra },
+  });
+
+  function oldAnalysis(extraInputs = {}) {
+    const analysis = Analysis.hydrate({
+      _id: oid(),
+      userId: user._id,
+      source: "link",
+      propertyId: null,
+      propertySnapshot: { adId: "nqepigtx", url: sampleListing.url, price: 1_450_000, capturedAt: new Date() },
+      snapshotSource: "live",
+      inputs: { ...inputs, purchasePrice: 1_450_000, mortgageAmount: 1_000_000, ...extraInputs },
+      results: {
+        grossYield: 3.97, netYield: 3.72, monthlyMortgagePayment: 5558, monthlyCashFlow: -1058,
+        annualCashFlow: -12700, loanToValue: 68.97, cashOnCash: -2.82, totalInterest: 667497,
+        score: 42, riskLevel: "medium",
+      },
+      calculationVersion: "1.0",
+    });
+    analysis.save = vi.fn().mockImplementation(async function () { return this; });
+    return analysis;
+  }
+
+  it("keeps the user's amount and the estimate next to it; the results use the amount", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    const res = await request(app)
+      .post("/api/analyses")
+      .set("Authorization", auth())
+      .send(linkBody({ estimatedMonthlyRent: 6000, rentSource: "user", rentEstimate: comparables }));
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.inputs).toMatchObject({ estimatedMonthlyRent: 6000, rentSource: "user", rentEstimate: comparables });
+    expect(res.body.data.results.monthlyCashFlow).toBe(6000 - 300 - 5558);
+  });
+
+  it("accepts every estimate method, and no estimate at all", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+    for (const rentEstimate of [
+      cbs,
+      { method: "yield", amount: 2630, price: 1_200_000, yieldPercent: 2.63, district: "צפון", period: "רבעון 3, 2026" },
+      { method: "national", amount: 2690, price: 1_200_000, yieldPercent: 2.69, district: null, period: "רבעון 3, 2026" },
+      null,
+    ]) {
+      const res = await request(app)
+        .post("/api/analyses")
+        .set("Authorization", auth())
+        .send(linkBody({ rentSource: "estimate", rentEstimate }));
+      expect(res.status).toBe(201);
+      expect(res.body.data.inputs.rentEstimate).toEqual(rentEstimate);
+    }
+  });
+
+  it("an analysis without them is saved as before", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listing: sampleListing } }));
+
+    const res = await request(app).post("/api/analyses").set("Authorization", auth()).send(linkBody());
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.inputs).not.toHaveProperty("rentSource");
+    expect(res.body.data.inputs).not.toHaveProperty("rentEstimate");
+  });
+
+  it.each([
+    ["an unknown rent source", { rentSource: "mine" }],
+    ["an unknown method", { rentEstimate: { ...cbs, method: "guess" } }],
+    ["fewer than 3 similar rentals", { rentEstimate: { ...comparables, count: 2 } }],
+    ["a detail of another method", { rentEstimate: { ...cbs, neighborhood: "נחלת יהודה" } }],
+    ["a missing detail", { rentEstimate: { method: "cbs", amount: 5615 } }],
+    ["a district on the national yield", {
+      rentEstimate: { method: "national", amount: 2690, price: 1_200_000, yieldPercent: 2.69, district: "צפון", period: "רבעון 3, 2026" },
+    }],
+  ])("rejects %s with 400", async (_, extra) => {
+    const res = await request(app).post("/api/analyses").set("Authorization", auth()).send(linkBody(extra));
+
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("PATCH changes them, and keeps them when other inputs change", async () => {
+    const analysis = oldAnalysis({ rentSource: "user", rentEstimate: comparables, estimatedMonthlyRent: 6000 });
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
+
+    let res = await request(app)
+      .patch(`/api/analyses/${analysis._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { equity: 500_000 } });
+    expect(res.status).toBe(200);
+    expect(res.body.data.inputs).toMatchObject({ rentSource: "user", rentEstimate: comparables, estimatedMonthlyRent: 6000 });
+
+    const other = oldAnalysis({ rentSource: "user", rentEstimate: comparables, estimatedMonthlyRent: 6000 });
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(other);
+
+    res = await request(app)
+      .patch(`/api/analyses/${other._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { estimatedMonthlyRent: 5615, rentSource: "estimate", rentEstimate: cbs } });
+    expect(res.status).toBe(200);
+    expect(res.body.data.inputs).toMatchObject({ estimatedMonthlyRent: 5615, rentSource: "estimate", rentEstimate: cbs });
+    expect(res.body.data.results.monthlyCashFlow).toBe(5615 - 300 - 5558);
+  });
+
+  it("PATCH of an analysis saved before them leaves them missing", async () => {
+    const analysis = oldAnalysis();
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
+
+    const res = await request(app)
+      .patch(`/api/analyses/${analysis._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { equity: 500_000 } });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.inputs).not.toHaveProperty("rentSource");
+    expect(res.body.data.inputs).not.toHaveProperty("rentEstimate");
+  });
+});
+
 describe("GET / DELETE", () => {
   it("lists only the user's analyses, optionally of one property", async () => {
     const find = vi.spyOn(Analysis, "find").mockReturnValue(query([]));

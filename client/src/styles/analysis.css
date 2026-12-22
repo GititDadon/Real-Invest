@@ -1040,3 +1040,13 @@
 .analysis-link-status.is-error {
   color: var(--danger);
 }
+
+/* Monthly rent: the label with its question mark */
+.analysis-field .rent-label {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.analysis-field .rent-label .analysis-field-label {
+  margin-bottom: 0;
+}

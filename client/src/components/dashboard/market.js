@@ -1,18 +1,10 @@
-import { normalizeListings } from './listings.js'
+import { normalizeListings, toRentSubject, withRent } from './listings.js'
+import { estimateFromComparables } from '../../utils/rentEstimate.js'
 
+// Similar rentals from the rent page already loaded for the city (the same
+// rule as on every page); null when there are fewer than three
 export function estimateRent(item, rows) {
-  if (!item.city || !item.area || !Number(item.rooms) || !item.type) return null
-  const seen = new Set()
-  const prices = rows.filter(row => {
-    const id = row._id ?? row.ad_id
-    if (!id || seen.has(String(id)) || row.deal_type !== 'rent' || row.price_not_published || !Number.isFinite(Number(row.price)) || Number(row.price) <= 0) return false
-    if (row.location?.city?.name !== item.city || row.location?.neighborhood?.name !== item.area || Number(row.rooms) !== Number(item.rooms) || (row.property_type ?? row.propertyType) !== item.type) return false
-    seen.add(String(id))
-    return true
-  }).map(row => Number(row.price)).sort((a,b) => a-b)
-  if (prices.length < 3) return null
-  const mid = Math.floor(prices.length / 2)
-  return { rent: prices.length % 2 ? prices[mid] : (prices[mid-1] + prices[mid])/2, rentSamples: prices.length }
+  return estimateFromComparables(toRentSubject(item), rows)
 }
 
 export async function loadMarket(get, places, signal) {
@@ -43,5 +35,12 @@ export async function loadMarket(get, places, signal) {
   }))
   if (!successes) throw new Error('Market unavailable')
   const unique = new Map(normalizeListings(sales).map(item => [item.id, item]))
-  return { partial, items: [...unique.values()].map(item => item.rent > 0 ? item : { ...item, ...estimateRent(item, rentals) }) }
+  // Similar rentals replace the CBS / yield estimate; an amount that came with the listing stays
+  return {
+    partial,
+    items: [...unique.values()].map(item => {
+      const comparable = estimateRent(item, rentals)
+      return comparable ? withRent(item, comparable) : item
+    }),
+  }
 }

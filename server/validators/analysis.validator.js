@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RENT_SOURCES } from "../config/constants.js";
 import { parseYad2AdId } from "../integrations/reefApi/reef.mapper.js";
 import {
   objectIdSchema,
@@ -7,6 +8,45 @@ import {
 } from "./common.validator.js";
 
 const amount = z.number().min(0).max(1_000_000_000);
+const positive = z.number().positive().max(1_000_000_000);
+const shortText = z.string().trim().min(1).max(100);
+const yieldPercent = z.number().positive().max(100);
+
+// The rent estimate kept with an analysis, with only the details its
+// explanation needs (each method has its own)
+const rentEstimateSchema = z.discriminatedUnion("method", [
+  z.strictObject({
+    method: z.literal("comparables"),
+    amount,
+    count: z.number().int().min(3).max(1000),
+    neighborhood: shortText,
+    pricePerSqm: positive,
+    sizeSqm: positive,
+  }),
+  z.strictObject({
+    method: z.literal("cbs"),
+    amount,
+    city: shortText,
+    roomsGroup: shortText,
+    period: shortText,
+  }),
+  z.strictObject({
+    method: z.literal("yield"),
+    amount,
+    price: positive,
+    yieldPercent,
+    district: shortText,
+    period: shortText,
+  }),
+  z.strictObject({
+    method: z.literal("national"),
+    amount,
+    price: positive,
+    yieldPercent,
+    district: z.null(),
+    period: shortText,
+  }),
+]);
 
 // Every field the user can enter. Cross-field rules (equity and mortgage
 // not above the price) are checked in analysis.service, because the price
@@ -19,14 +59,20 @@ const inputFields = {
   interestRate: z.number().min(0).max(30),
   mortgageYears: z.number().int().min(1).max(40),
   monthlyOperatingExpenses: amount,
+  // Whose rent estimatedMonthlyRent is, and the estimate next to it
+  rentSource: z.enum(RENT_SOURCES),
+  rentEstimate: rentEstimateSchema.nullable(),
 };
 
-// Creating: price defaults to the listing price, mortgage to price - equity
+// Creating: price defaults to the listing price, mortgage to price - equity.
+// The rent source and estimate are optional (analyses made before them have none).
 const createInputsSchema = z.strictObject({
   ...inputFields,
   purchasePrice: inputFields.purchasePrice.optional(),
   mortgageAmount: inputFields.mortgageAmount.optional(),
   monthlyOperatingExpenses: inputFields.monthlyOperatingExpenses.optional(),
+  rentSource: inputFields.rentSource.optional(),
+  rentEstimate: inputFields.rentEstimate.optional(),
 });
 
 // POST /api/analyses

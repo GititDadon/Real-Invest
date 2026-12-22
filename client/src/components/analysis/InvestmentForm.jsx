@@ -1,4 +1,5 @@
 import MortgageCalculator from './MortgageCalculator'
+import { RentHint, RentSuggestion } from '../common/RentHint'
 
 const fields = [
   { key: 'purchasePrice', label: 'מחיר רכישה (₪)', step: 10000 },
@@ -13,6 +14,8 @@ export default function InvestmentForm({
   interestRate,
   mortgageYears,
   loanAmount,
+  // { source, estimate, searching } for the rent's explanation
+  rent,
 }) {
   return (
     <section className="analysis-card analysis-deal-card">
@@ -26,9 +29,23 @@ export default function InvestmentForm({
       <div className="analysis-fields">
         {fields.map(({ key, label, step }) => (
           <div className="analysis-field" key={key}>
-            <label className="analysis-field-label" htmlFor={`analysis-${key}`}>
-              {label}
-            </label>
+            {key === 'monthlyRent' && rent ? (
+              <div className="rent-label">
+                <label className="analysis-field-label" htmlFor={`analysis-${key}`}>
+                  {label}
+                </label>
+                <RentHint
+                  source={rent.source}
+                  amount={values.monthlyRent}
+                  estimate={rent.estimate}
+                  searching={rent.searching}
+                />
+              </div>
+            ) : (
+              <label className="analysis-field-label" htmlFor={`analysis-${key}`}>
+                {label}
+              </label>
+            )}
             <input
               id={`analysis-${key}`}
               className="analysis-input"
@@ -39,13 +56,20 @@ export default function InvestmentForm({
               value={values[key]}
               onChange={event => onChange(key, event.target.value)}
             />
+            {key === 'monthlyRent' && rent && (
+              <RentSuggestion
+                source={rent.source}
+                amount={values.monthlyRent}
+                estimate={rent.estimate}
+                searching={rent.searching}
+                showSearching
+                showEstimate={false}
+              />
+            )}
           </div>
         ))}
       </div>
-      <p className="analysis-help">
-        קובץ הנכסים אינו כולל שכירות או הוצאות. הערכים האלה הם אומדן לדוגמה
-        וניתנים לעריכה.
-      </p>
+      
       <MortgageCalculator
         interestRate={interestRate}
         mortgageYears={mortgageYears}

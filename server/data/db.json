@@ -14,7 +14,16 @@
       "mortgageAmount": 1000000,
       "interestRate": 4.5,
       "mortgageYears": 25,
-            "monthlyOperatingExpenses": 300
+            "monthlyOperatingExpenses": 300,
+      "rentSource": "user",
+      "rentEstimate": {
+        "amount": 2719,
+        "method": "yield",
+        "price": 1450000,
+        "yieldPercent": 2.25,
+        "district": "תל אביב",
+        "period": "רבעון 3, 2026"
+      }
       },"results":{
       "grossYield": 3.97,
       "monthlyMortgagePayment": 5558,

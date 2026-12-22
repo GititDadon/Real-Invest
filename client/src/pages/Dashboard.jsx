@@ -24,6 +24,8 @@ import {
   toHistoryProperty,
 } from '../services/analysisApi'
 import { analysisTitle } from '../utils/analysisDisplay'
+import { estimateBaseRent } from '../utils/rentEstimate'
+import { RentHint } from '../components/common/RentHint'
 import money from '../utils/formatCurrency'
 import SmartRecommendations from '../components/dashboard/SmartRecommendations'
 import { recommendAlternatives } from '../components/dashboard/recommendations'
@@ -85,6 +87,36 @@ function useListings(placesKey) {
       setSource({ items: [], status: 'loading' })
       retry((n) => n + 1)
     },
+  }
+}
+
+// A listing's deal: its rent is the estimate unless it came with the listing
+function listingInputs(terms, item) {
+  return {
+    ...terms,
+    purchasePrice: item.price,
+    monthlyRent: item.rent || '',
+    rentSource: item.rentSource ?? 'estimate',
+    rentEstimate: item.rentEstimate ?? null,
+  }
+}
+
+/**
+ * The values a deal shows and calculates. With rentSource 'estimate' the rent
+ * is the estimate (for a deal with no listing, by its price); an amount the
+ * user entered stays. Inputs from before the rent source count as the user's.
+ */
+function withDealRent(inputs) {
+  const estimate = inputs.rentByPrice
+    ? estimateBaseRent({ price: Number(inputs.purchasePrice) })
+    : inputs.rentEstimate ?? null
+  const source = inputs.rentSource ??
+    (inputs.monthlyRent !== '' && inputs.monthlyRent != null ? 'user' : 'estimate')
+  return {
+    ...inputs,
+    rentSource: source,
+    rentEstimate: estimate,
+    monthlyRent: source === 'estimate' ? estimate?.amount ?? '' : inputs.monthlyRent,
   }
 }
 
@@ -203,7 +235,15 @@ function PropertyCard({
             </span>
           )}
         </div>
-        {item.rentSamples > 0 && <p>שכירות משוערת: {money(item.rent)} · חציון {item.rentSamples} מודעות דומות (מחיר מבוקש)</p>}
+        <p className="rd-rent rent-label">
+          {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
+          {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
+          <RentHint
+            source={inputs.rentSource}
+            amount={inputs.monthlyRent}
+            estimate={inputs.rentEstimate}
+          />
+        </p>
         {result ? (
           <div className="rd-values">
             <div>
@@ -234,8 +274,10 @@ function PropertyCard({
 // "Last analysis": the analysis updated last in the history on the server
 function toRecent(analysis) {
   const [listing] = normalizeListings([toHistoryProperty(analysis)])
+  const inputs = toFormInputs(analysis.inputs)
   return {
-    inputs: toFormInputs(analysis.inputs),
+    // An analysis saved before the estimate was kept shows the listing's
+    inputs: { ...inputs, rentEstimate: inputs.rentEstimate ?? listing?.rentEstimate ?? null },
     propertyId: analysis.propertySnapshot?.adId ?? null,
     propertyTitle: analysisTitle(analysis),
     listing,
@@ -258,7 +300,8 @@ export default function Dashboard() {
     }
     return null
   })
-  function analyze(item, inputs) {
+  function analyze(item, dealInputs) {
+    const inputs = withDealRent(dealInputs)
     try {
       sessionStorage.setItem(
         returnKey,
@@ -276,7 +319,8 @@ export default function Dashboard() {
       rooms: item.rooms,
       price: item.price || +inputs.purchasePrice,
       imageUrl: item.image,
-      sizeSqm: item.size,
+      // Built area first, like the rest of the app (the rent estimate uses it)
+      sizeSqm: item.sizeSqm || item.size,
       propertyType: item.type,
     }
     navigate('/analysis', { state: { dashboardDeal: { property, inputs } } })
@@ -334,10 +378,20 @@ export default function Dashboard() {
   const removedIds = new Set(
     savedProperties.filter((p) => p.isRemoved).map((p) => p.id),
   )
-  const savedListings = normalizeListings(savedProperties).map((item) => ({
-    ...item,
-    removed: removedIds.has(item.id),
-  }))
+  // A saved property that is also in the search results gets the same rent
+  // estimate (the one from similar rentals, when found there)
+  const savedListings = normalizeListings(savedProperties).map((item) => {
+    const live = items.find((listing) => listing.id === item.id)
+    return {
+      ...item,
+      ...(live && {
+        rent: live.rent,
+        rentEstimate: live.rentEstimate,
+        rentSource: live.rentSource,
+      }),
+      removed: removedIds.has(item.id),
+    }
+  })
   const [dark, setDark] = useState(() => {
     try {
       return localStorage.getItem('realvest-theme-v2') === 'dark'
@@ -387,6 +441,9 @@ export default function Dashboard() {
     ...terms,
     purchasePrice: profile.budget || '',
     monthlyRent: '',
+    rentSource: 'estimate',
+    // No listing: the rent is estimated by the price entered
+    rentByPrice: true,
   }
   const base = selection?.inputs || (showRecent ? recent.inputs : manual)
   function keepPreview(inputs) {
@@ -487,11 +544,7 @@ export default function Dashboard() {
           const inputs = showRecent
             ? recent.inputs
             : item
-              ? {
-                  ...terms,
-                  purchasePrice: item.price,
-                  monthlyRent: item.rent || '',
-                }
+              ? listingInputs(terms, item)
               : manual
           if (next === 'deal') {
             analyze(item || { id: 'manual', title: 'עסקה ידנית' }, inputs)
@@ -538,7 +591,7 @@ export default function Dashboard() {
             )
           }
           onKeep={keepPreview}
-          inputs={edited || base}
+          inputs={withDealRent(edited || base)}
           setInputs={setEdited}
           scenario={mode === 'scenario'}
           title={
@@ -618,7 +671,7 @@ export default function Dashboard() {
                 {(criteria?.positive ||
                   criteria?.minYield != null ||
                   query.includes('תזרים חיובי')) &&
-                  ' · נכללו רק נכסים עם נתוני שכירות או הערכה מבוססת מודעות'}
+                  ' · התזרים והתשואה לפי השכירות המשוערת של כל נכס'}
               </p>
             )}
             <details>
@@ -626,7 +679,7 @@ export default function Dashboard() {
               <p>
                 חיפוש מקומי ברשימה שנטענה לפי עיר, שכונה, כתובת, חדרים ומחיר
                 מרבי. סינון אזורי מכסה ערים נבחרות בדרום ובצפון. כאשר AI פעיל,
-                Groq מחלץ תנאים; נשלפים עד שני עמודי מכירה ועמוד שכירות לכל אחת מארבע כתובות חיפוש לכל היותר. הסינון והחישובים מתבצעים מקומית. הערכת שכירות מבוססת על לפחות שלוש מודעות מאותה עיר, שכונה, סוג נכס ומספר חדרים; אינה מחיר עסקה בפועל.
+                Groq מחלץ תנאים; נשלפים עד שני עמודי מכירה ועמוד שכירות לכל אחת מארבע כתובות חיפוש לכל היותר. הסינון והחישובים מתבצעים מקומית. הערכת השכירות: חציון המחיר המבוקש למ״ר של לפחות שלוש מודעות להשכרה מאותה עיר, שכונה וסוג נכס, בהפרש של עד חצי חדר, כפול שטח הנכס. בלי מספיק מודעות: ממוצע הלמ״ס לעיר ולמספר החדרים, ואם אין, מחיר הנכס כפול תשואת המחוז או התשואה הארצית. זו הערכה, לא מחיר עסקה בפועל.
               </p>
               <p>
                 בניתוח שמור מוצגות ההנחות שנשמרו במכשיר. בנכס חדש ההנחות הן הון
@@ -652,16 +705,12 @@ export default function Dashboard() {
             {visible.map((item) => {
               const inputs = showRecent
                 ? recent.inputs
-                : {
-                    ...terms,
-                    purchasePrice: item.price,
-                    monthlyRent: item.rent || '',
-                  }
+                : listingInputs(terms, item)
               return (
                 <PropertyCard
                   key={item.id}
                   item={item}
-                  inputs={inputs}
+                  inputs={withDealRent(inputs)}
                   budget={profile.budget}
                   featured={visible.length === 1}
                   marked={isSaved(item.id)}

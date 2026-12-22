@@ -1,13 +1,27 @@
 import api from './api'
+import { sameRentEstimate } from '../utils/rentEstimate'
 
 const YAD2_ITEM_URL = 'https://www.yad2.co.il/realestate/item/'
 
 // The server returns at most 50 per request
 const MAX_PAGE_SIZE = 50
 
+// The numbers the results are calculated from
+const NUMERIC_INPUTS = [
+  'purchasePrice',
+  'equity',
+  'estimatedMonthlyRent',
+  'monthlyOperatingExpenses',
+  'interestRate',
+  'mortgageYears',
+]
+
 /**
  * The analysis form's values in the server's names (the db.json structure).
  * The mortgage is left out: the server sets it to price minus equity.
+ * monthlyRent is the rent shown (the user's amount or the estimate);
+ * rentSource says whose it is, and rentEstimate is kept next to it.
+ * An analysis saved before the source was kept ('saved') counts as the user's.
  */
 export function toServerInputs(inputs) {
   return {
@@ -17,10 +31,16 @@ export function toServerInputs(inputs) {
     monthlyOperatingExpenses: Number(inputs.monthlyExpenses) || 0,
     interestRate: Number(inputs.interestRate),
     mortgageYears: Number(inputs.mortgageYears),
+    rentSource: inputs.rentSource === 'estimate' ? 'estimate' : 'user',
+    rentEstimate: inputs.rentEstimate ?? null,
   }
 }
 
-/** A saved analysis' inputs in the analysis form's names. */
+/**
+ * A saved analysis' inputs in the analysis form's names.
+ * Without a saved rent source (analyses saved before it), the amount is
+ * kept as the user's ('saved').
+ */
 export function toFormInputs(inputs = {}) {
   return {
     purchasePrice: inputs.purchasePrice ?? '',
@@ -29,6 +49,8 @@ export function toFormInputs(inputs = {}) {
     monthlyExpenses: inputs.monthlyOperatingExpenses ?? 0,
     interestRate: inputs.interestRate ?? '',
     mortgageYears: inputs.mortgageYears ?? '',
+    rentSource: inputs.rentSource ?? 'saved',
+    rentEstimate: inputs.rentEstimate ?? null,
   }
 }
 
@@ -80,10 +102,19 @@ export async function deleteAnalysis(id) {
   await api.delete(`/analyses/${encodeURIComponent(id)}`)
 }
 
-/** True when the form's values are the ones already stored in the analysis. */
+/**
+ * True when the form's values are the ones already stored in the analysis.
+ * The rent source and estimate count only in analyses that already keep them,
+ * so opening an older analysis changes nothing until the user edits it.
+ */
 export function hasSameInputs(analysis, inputs) {
+  const stored = analysis?.inputs
   const next = toServerInputs(inputs)
-  return Object.keys(next).every(key => analysis?.inputs?.[key] === next[key])
+  const sameNumbers = NUMERIC_INPUTS.every(key => stored?.[key] === next[key])
+  if (!sameNumbers || !stored?.rentSource) return sameNumbers
+
+  return stored.rentSource === next.rentSource &&
+    sameRentEstimate(stored.rentEstimate, next.rentEstimate)
 }
 
 /**

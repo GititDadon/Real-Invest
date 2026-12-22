@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { analysisLocation, analysisTitle } from '../../utils/analysisDisplay'
+import { RentHint } from '../common/RentHint'
 
 const RISK_LABELS = {
   low: 'סיכון נמוך',
@@ -94,7 +95,14 @@ export default function AnalysisDetailsDialog({
           </div>
 
           <div className="saved-dialog__cell">
-            <div className="saved-dialog__label">שכירות חודשית משוערת</div>
+            <div className="saved-dialog__label rent-label">
+              שכירות חודשית
+              <RentHint
+                source={analysis.inputs?.rentSource ?? 'saved'}
+                amount={analysis.inputs?.estimatedMonthlyRent ?? ''}
+                estimate={analysis.inputs?.rentEstimate ?? null}
+              />
+            </div>
             <div className="saved-dialog__value saved-num">
               {formatCurrency(analysis.inputs?.estimatedMonthlyRent)}
             </div>
