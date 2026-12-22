@@ -1,16 +1,37 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import {
   Eye,
   EyeOff,
   ArrowLeft,
   CheckCircle2,
+  Loader2,
 } from 'lucide-react'
 
 import GoogleLogin from '../components/auth/GoogleLogin'
+import useAuth from '../hooks/useAuth'
+import { getApiErrorMessage } from '../services/api'
 import '../styles/auth.css'
 
+// Same rules as the server: a letter (English or Hebrew) and a digit,
+// and at most 72 bytes (a Hebrew letter takes 2)
+const HAS_LETTER = /[A-Za-z֐-׿]/
+const HAS_DIGIT = /\d/
+const MAX_PASSWORD_BYTES = 72
+
+function passwordError(password) {
+  if (password.length < 8) return 'הסיסמה חייבת להכיל לפחות 8 תווים'
+  if (!HAS_LETTER.test(password)) return 'הסיסמה חייבת להכיל לפחות אות אחת'
+  if (!HAS_DIGIT.test(password)) return 'הסיסמה חייבת להכיל לפחות ספרה אחת'
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+    return 'הסיסמה ארוכה מדי'
+  }
+  return ''
+}
+
 export default function Register() {
+  const { register, isAuthenticated } = useAuth()
+
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -21,7 +42,8 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [errors, setErrors] = useState({})
-  const [success, setSuccess] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const passwordChecks = [
     form.password.length >= 8,
@@ -54,7 +76,7 @@ export default function Register() {
       ...(name === 'password' ? { confirmPassword: '' } : {}),
     }))
 
-    setSuccess(false)
+    setFormError('')
   }
 
   const validate = () => {
@@ -68,8 +90,9 @@ export default function Register() {
       newErrors.email = 'כתובת דוא״ל אינה תקינה'
     }
 
-    if (form.password.length < 8) {
-      newErrors.password = 'הסיסמה חייבת להכיל לפחות 8 תווים'
+    const passwordProblem = passwordError(form.password)
+    if (passwordProblem) {
+      newErrors.password = passwordProblem
     }
 
     if (
@@ -82,20 +105,43 @@ export default function Register() {
     return newErrors
   }
 
-  const handleSubmit = (event) => {
+  // A new account goes to fill in the investor profile;
+  // someone already logged in goes to the dashboard
+  if (isAuthenticated) {
+    return <Navigate to={isSubmitting ? '/profile' : '/dashboard'} replace />
+  }
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (isSubmitting) return
 
     const validationErrors = validate()
 
     setErrors(validationErrors)
-    setSuccess(false)
+    setFormError('')
 
     if (Object.keys(validationErrors).length > 0) {
       return
     }
 
-    // Backend integration will be added later
-    setSuccess(true)
+    setIsSubmitting(true)
+
+    try {
+      await register({
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      })
+      // Logged in now: the redirect above takes over
+    } catch (err) {
+      if (err.response?.data?.code === 'CONFLICT') {
+        setErrors({ email: 'כתובת הדוא״ל כבר רשומה. אפשר להתחבר.' })
+      } else {
+        setFormError(getApiErrorMessage(err))
+      }
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -185,7 +231,7 @@ export default function Register() {
               className={`form-input ${errors.password ? 'input-invalid' : ''}`}
               value={form.password}
               onChange={handleChange}
-              placeholder="לפחות 8 תווים"
+              placeholder="לפחות 8 תווים, אות וספרה"
               autoComplete="new-password"
               aria-invalid={!!errors.password}
               required
@@ -303,18 +349,23 @@ export default function Register() {
           )}
         </div>
 
-        {success && (
-          <div className="auth-success" role="status">
-            פרטי ההרשמה תקינים. החיבור לשרת יתווסף בהמשך.
+        {formError && (
+          <div className="auth-error" role="alert">
+            {formError}
           </div>
         )}
 
         <button
           type="submit"
           className="btn btn-primary auth-submit"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
         >
-          יצירת חשבון
-          <ArrowLeft size={18} />
+          {isSubmitting ? 'יוצרים חשבון…' : 'יצירת חשבון'}
+          {isSubmitting
+            ? <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+            : <ArrowLeft size={18} />
+          }
         </button>
 
       </form>

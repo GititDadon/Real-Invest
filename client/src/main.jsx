@@ -11,13 +11,16 @@ import './styles/animations.css'
 import './styles/layout.css'
 
 import AuthProvider from './context/AuthProvider'
+import SavedPropertiesProvider from './context/SavedPropertiesProvider'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <SavedPropertiesProvider>
+          <App />
+        </SavedPropertiesProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>

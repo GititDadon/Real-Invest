@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react'
 
 import GoogleLogin from '../components/auth/GoogleLogin'
 import useAuth from '../hooks/useAuth'
+import { getApiErrorMessage } from '../services/api'
 
 import '../styles/auth.css'
 
@@ -12,12 +13,22 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const { login } = useAuth()
-  const navigate = useNavigate()
+  const { login, isAuthenticated } = useAuth()
+  const location = useLocation()
 
-  const handleSubmit = (event) => {
+  // Back to the page that sent the user here, or to the dashboard
+  const redirectTo = location.state?.from?.pathname || '/dashboard'
+
+  if (isAuthenticated) {
+    return <Navigate to={redirectTo} replace />
+  }
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (isSubmitting) return
 
     setError('')
 
@@ -31,9 +42,18 @@ export default function Login() {
       return
     }
 
-    // Mock authentication
-    login(email)
-    navigate('/dashboard', { replace: true })
+    setIsSubmitting(true)
+
+    try {
+      // Logged in now: the redirect above takes over
+      await login({ email: email.trim(), password })
+    } catch (err) {
+      setError(getApiErrorMessage(err, {
+        UNAUTHORIZED: 'כתובת הדוא״ל או הסיסמה שגויים',
+        VALIDATION_ERROR: 'כתובת הדוא״ל או הסיסמה שגויים',
+      }))
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -120,9 +140,14 @@ export default function Login() {
         <button
           type="submit"
           className="btn btn-primary auth-submit"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
         >
-          התחברות
-          <ArrowLeft size={18} />
+          {isSubmitting ? 'מתחברים…' : 'התחברות'}
+          {isSubmitting
+            ? <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+            : <ArrowLeft size={18} />
+          }
         </button>
 
       </form>
