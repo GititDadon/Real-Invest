@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeftRight, BarChart3, Calculator, Loader2 } from 'lucide-react'
+import { ArrowLeftRight, BarChart3, Calculator, Loader2, Plus, X } from 'lucide-react'
 import ComparisonChart from '../components/charts/ComparisonChart'
 import ComparisonInsights from '../components/compare/ComparisonInsights'
 import ComparisonTable from '../components/compare/ComparisonTable'
@@ -45,6 +45,13 @@ export default function Compare() {
 
 function CompareContent({ savedProperties, loadFailed }) {
   const { user } = useAuth()
+  const {
+    isSaved,
+    isPending,
+    toggleSaved,
+    error: savedError,
+    clearError: clearSavedError,
+  } = useSavedProperties()
   // Starts with up to three saved properties
   const [selectedIds, setSelectedIds] = useState(() =>
     savedProperties.slice(0, MAX_PROPERTIES).map(property => property.id)
@@ -59,8 +66,13 @@ function CompareContent({ savedProperties, loadFailed }) {
 
   useRevealOnScroll(pageRef, selectedIds.join('|'))
 
-  // Saved properties, plus any added from a Yad2 link during this visit (not saved)
-  const allProperties = [...savedProperties, ...importedProperties]
+  // Saved properties, plus those kept for this visit only: added from a Yad2
+  // link, or removed from the saved list here. A saved copy comes first.
+  const savedIds = new Set(savedProperties.map(property => property.id))
+  const allProperties = [
+    ...savedProperties,
+    ...importedProperties.filter(property => !savedIds.has(property.id)),
+  ]
 
   const properties = selectedIds
     .map(id => allProperties.find(property => property.id === id))
@@ -164,6 +176,23 @@ function CompareContent({ savedProperties, loadFailed }) {
     return { ok: true, message: successMessage(property.city) }
   }
 
+  /**
+   * Saves a property to the user's saved properties, or removes it from them.
+   * A property removed here stays in the comparison for the rest of the visit.
+   */
+  function toggleSave(propertyId) {
+    const property = allProperties.find(item => item.id === propertyId)
+    if (!property || isPending(propertyId)) return
+
+    if (isSaved(propertyId)) {
+      setImportedProperties(current => [
+        ...current.filter(item => item.id !== propertyId),
+        { ...property, savedPropertyId: undefined, dataType: 'yad2' },
+      ])
+    }
+    toggleSaved(propertyId)
+  }
+
   function removeProperty(propertyId) {
     setSelectedIds(current => current.filter(id => id !== propertyId))
     setActiveId(current => current === propertyId ? null : current)
@@ -213,6 +242,19 @@ function CompareContent({ savedProperties, loadFailed }) {
         onLimitReached={() => setLimitPulse(count => count + 1)}
       />
 
+      {savedError && (
+        <p className="compare-saved-error" role="alert">
+          {savedError}
+          <button
+            type="button"
+            aria-label="סגירת ההודעה"
+            onClick={clearSavedError}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </p>
+      )}
+
       {properties.length ? (
         <>
           <section className="compare-property-grid" aria-label="נכסים להשוואה">
@@ -225,8 +267,29 @@ function CompareContent({ savedProperties, loadFailed }) {
                 onActivate={setActiveId}
                 onRemove={removeProperty}
                 onMonthlyInputChange={updateMonthlyInput}
+                isSaved={isSaved(property.id)}
+                isSavePending={isPending(property.id)}
+                onToggleSave={toggleSave}
               />
             ))}
+            {properties.length === 1 && (
+              // Fills the room of the two missing cards; the notice sits in its middle
+              <div className="compare-add-more-slot">
+                <div className="compare-add-more" role="status">
+                  <span className="compare-add-more-icon" aria-hidden="true">
+                    <Plus size={18} />
+                  </span>
+                  <div>
+                    <h3>הוסיפו נכס נוסף כדי להשוות</h3>
+                    <p>
+                      {savedProperties.some(property => !selectedIds.includes(property.id))
+                        ? 'בחרו מהנכסים השמורים או הדביקו קישור מיד 2'
+                        : 'שמרו נכסים בדשבורד או הדביקו קישור מיד 2'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="compare-panel" data-reveal>

@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   Building,
   Building2,
   House,
@@ -25,6 +26,9 @@ export default function ComparePropertyCard({
   onActivate = () => {},
   onRemove,
   onMonthlyInputChange,
+  isSaved = false,
+  isSavePending = false,
+  onToggleSave,
 }) {
   return (
     <article
@@ -40,12 +44,35 @@ export default function ComparePropertyCard({
         }
       }}
     >
-      <PropertyImageGallery
-        images={property.images?.length
-          ? property.images
-          : [property.imageUrl].filter(Boolean)}
-        city={property.city}
-      />
+      <div className="compare-property-media">
+        <PropertyImageGallery
+          images={property.images?.length
+            ? property.images
+            : [property.imageUrl].filter(Boolean)}
+          city={property.city}
+          onViewerClose={() => onActivate(null)}
+        />
+        {onToggleSave && (
+          <button
+            className={`compare-save-button${isSaved ? ' is-saved' : ''}`}
+            type="button"
+            aria-pressed={isSaved}
+            aria-busy={isSavePending}
+            aria-label={isSaved
+              ? `הסרת ${property.city} מהנכסים השמורים`
+              : `שמירת ${property.city} בנכסים השמורים`}
+            title={isSaved ? 'שמור · לחיצה מסירה מהשמורים' : 'שמירה בנכסים השמורים'}
+            disabled={isSavePending}
+            onClick={() => onToggleSave(property.id)}
+          >
+            <Bookmark
+              size={18}
+              fill={isSaved ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+      </div>
       <div className="compare-property-body">
         <div className="compare-property-title-row">
           <div className="compare-property-info">
