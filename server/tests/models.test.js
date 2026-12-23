@@ -167,16 +167,17 @@ describe("Analysis", () => {
     results: {
       grossYield: 3.97,
       netYield: 3.72,
+      capRate: 3.72,
       monthlyMortgagePayment: 5558,
       monthlyCashFlow: -1058,
       annualCashFlow: -12696,
       loanToValue: 68.97,
       cashOnCash: -2.82,
       totalInterest: 667500,
-      score: 42,
+      score: 27,
       riskLevel: "medium",
     },
-    calculationVersion: "1.0",
+    calculationVersion: "2.1",
   };
 
   it("source 'saved' requires propertyId", async () => {

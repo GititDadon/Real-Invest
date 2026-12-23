@@ -41,6 +41,12 @@ function toNumber(value) {
   return Number.isFinite(number) && number > 0 ? number : null
 }
 
+function toNonNegativeNumber(value) {
+  if (value === null || value === undefined || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) && number >= 0 ? number : null
+}
+
 function imageUrls(images) {
   return (Array.isArray(images) ? images : [])
     .map(image => typeof image === 'string' ? image : image?.url || image?.src)
@@ -81,6 +87,18 @@ export function normalizeYad2Property(listing, dataType = 'mock') {
     sizeSqm: builtSize || toNumber(listing.size_m2 ?? listing.size),
     isBuiltSize: Boolean(builtSize),
     floor: location.floor,
+    estimatedMonthlyRent: toNonNegativeNumber(
+      listing.estimatedMonthlyRent ??
+      listing.estimated_monthly_rent ??
+      listing.monthlyRent ??
+      listing.monthly_rent
+    ),
+    monthlyOperatingExpenses: toNonNegativeNumber(
+      listing.monthlyOperatingExpenses ??
+      listing.monthly_operating_expenses ??
+      listing.monthlyExpenses ??
+      listing.monthly_expenses
+    ),
     imageUrl: images[0] || '',
     images,
     url: listing.url,

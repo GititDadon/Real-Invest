@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Calculator, CheckCircle2, History, Info, Loader2 } from 'lucide-react'
+import { AlertCircle, Calculator, History, Info, Loader2 } from 'lucide-react'
 import PropertySelector from '../components/analysis/PropertySelector'
 import PropertyLinkForm from '../components/analysis/PropertyLinkForm'
 import InvestmentForm from '../components/analysis/InvestmentForm'
 import InvestmentMetrics from '../components/analysis/InvestmentMetrics'
-import CashFlowChart from '../components/charts/CashFlowChart'
 import GrowthProjection from '../components/analysis/GrowthProjection'
 import InvestmentScore from '../components/analysis/InvestmentScore'
+import ScenarioChecker from '../components/analysis/ScenarioChecker'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
 import {
@@ -26,10 +26,6 @@ import {
   calculateInvestment,
 } from '../utils/investmentCalculations'
 import '../styles/analysis.css'
-
-// Max financing for an investment apartment in Israel is 50%,
-// so without equity in the profile the analysis starts from half the price
-const DEFAULT_EQUITY_SHARE = 0.5
 
 // The history is saved once the values stay unchanged this long,
 // so a quick look through the property list does not fill it up
@@ -62,17 +58,23 @@ function pickDefaultProperty(properties, budget) {
   ), properties[0])
 }
 
+function equityFromProfile(profileEquity, price) {
+  const equity = Number(profileEquity) || 0
+  return equity > 0 ? Math.min(equity, price || 0) : 0
+}
+
 function buildInitialInputs(property, profileEquity) {
   const price = property?.price || 0
 
   return {
     purchasePrice: price,
-    // The profile starts at 0, which means "not set yet"
-    equity: profileEquity > 0
-      ? Math.min(profileEquity, price)
-      : Math.round(price * DEFAULT_EQUITY_SHARE),
-    monthlyRent: 5200,
-    monthlyExpenses: 450,
+    equity: equityFromProfile(profileEquity, price),
+    monthlyRent: property?.estimatedMonthlyRent
+      ?? property?.monthlyRent
+      ?? 5200,
+    monthlyExpenses: property?.monthlyOperatingExpenses
+      ?? property?.monthlyExpenses
+      ?? 450,
     interestRate: 4.5,
     mortgageYears: 25,
   }
@@ -158,6 +160,13 @@ function DealAnalyzerPage() {
 
 function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   const { user } = useAuth()
+  const {
+    isSaved,
+    isPending,
+    toggleSaved,
+    error: savedPropertyError,
+    clearError: clearSavedPropertyError,
+  } = useSavedProperties()
   const profile = user?.investorProfile ?? {}
   const deal = useLocation().state?.dashboardDeal
 
@@ -172,7 +181,13 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     const savedItem = id => savedProperties.find(property => property._id === id)
     const fromHistory = analysis => ({
       property: savedItem(analysis.propertySnapshot.adId) || toHistoryProperty(analysis),
-      inputs: toFormInputs(analysis.inputs),
+      inputs: {
+        ...toFormInputs(analysis.inputs),
+        equity: equityFromProfile(
+          profile.equity,
+          analysis.propertySnapshot?.price || analysis.inputs?.purchasePrice || 0,
+        ),
+      },
       edited: false,
     })
 
@@ -181,11 +196,20 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
       opening = fromHistory(history.opened)
     } else if (deal) {
       const incoming = deal.property
+      const dealInputs = incoming
+        ? {
+            ...deal.inputs,
+            equity: equityFromProfile(
+              profile.equity,
+              incoming.price || +deal.inputs.purchasePrice,
+            ),
+          }
+        : deal.inputs
       opening = {
         property: incoming
           ? savedItem(incoming._id) || incoming
           : pickDefaultProperty(savedProperties, profile.budget),
-        inputs: deal.inputs,
+        inputs: dealInputs,
         // The deal was set up on the dashboard, so it is kept like an edit
         edited: true,
       }
@@ -205,10 +229,11 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
   // A property from a pasted link: for this analysis only, not saved
   const [linkedProperty, setLinkedProperty] = useState(null)
+  const [selectedPropertySnapshot, setSelectedPropertySnapshot] = useState(start.property)
 
   // The list: a property that is not saved (from a link, the dashboard or the
   // history) first, then the saved ones
-  const extraProperties = [linkedProperty, start.property]
+  const extraProperties = [linkedProperty, start.property, selectedPropertySnapshot]
     .filter(Boolean)
     .filter((property, index, list) =>
       list.findIndex(item => item._id === property._id) === index &&
@@ -240,6 +265,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     () => calculateInvestment(inputs),
     [inputs]
   )
+  const [annualGrowthRate, setAnnualGrowthRate] = useState(3)
 
   const currentAnalysis = selectedProperty && historyByProperty.get(selectedProperty._id)
   const hasChanges = Boolean(selectedProperty) && ready &&
@@ -328,9 +354,13 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
     const existing = historyRef.current.get(property._id)
     editedRef.current = false
+    setSelectedPropertySnapshot(property)
     setSelectedPropertyId(property._id)
     setInputs(existing
-      ? toFormInputs(existing.inputs)
+      ? {
+          ...toFormInputs(existing.inputs),
+          equity: equityFromProfile(profile.equity, property.price || property.purchasePrice),
+        }
       : buildInitialInputs(property, profile.equity))
   }
 
@@ -347,7 +377,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     const known = properties.find(property => property._id === adId)
     if (known) {
       selectProperty(known)
-      return { ok: true, message: 'הנכס כבר ברשימה, ובחרנו אותו לניתוח.' }
+      return { ok: true, message: 'הנכס נבחר' }
     }
 
     // Analyzed before: open it from the history, with no call to Yad2
@@ -356,7 +386,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
       const property = toHistoryProperty(analyzed)
       setLinkedProperty(property)
       selectProperty(property)
-      return { ok: true, message: 'הנכס כבר נותח, ופתחנו את הניתוח שלו מההיסטוריה.' }
+      return { ok: true, message: 'הנכס נבחר' }
     }
 
     const result = await loadYad2Property(adId)
@@ -364,10 +394,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
     setLinkedProperty(result.property)
     selectProperty(result.property)
-    return {
-      ok: true,
-      message: `${result.property.city} נטען לניתוח ויישמר בהיסטוריה. הנכס לא נוסף לנכסים השמורים.`,
-    }
+    return { ok: true }
   }
 
   const saveForProperty = save.propertyId === selectedProperty?._id ? save : null
@@ -390,12 +417,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
       icon: <History size={18} aria-hidden="true" />,
       text: 'יישמר בהיסטוריה אוטומטית',
     }
-  } else if (currentAnalysis) {
-    saveStatus = {
-      tone: 'saved',
-      icon: <CheckCircle2 size={18} aria-hidden="true" />,
-      text: 'נשמר בהיסטוריה',
-    }
   }
 
   return (
@@ -409,6 +430,9 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
           <h1>ניתוח כדאיות השקעה</h1>
           <p>קבלו החלטות על בסיס נתונים, לא תחושות. כל ניתוח נשמר אוטומטית בהיסטוריה.</p>
         </div>
+        {currentAnalysis && (
+          <Link className="analysis-history-link" to="/saved">היסטוריה</Link>
+        )}
         {saveStatus && (
           <div
             className={`analysis-autosave is-${saveStatus.tone}`}
@@ -417,7 +441,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
           >
             {saveStatus.icon}
             <span>{saveStatus.text}</span>
-            {saveStatus.tone === 'saved' && <Link to="/saved">להיסטוריה</Link>}
           </div>
         )}
       </header>
@@ -441,13 +464,28 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
       {selectedProperty ? (
         <>
           <PropertySelector
-            properties={properties}
+            properties={savedProperties}
             selectedProperty={selectedProperty}
             purchasePrice={metrics.purchasePrice}
             onSelect={selectProperty}
+            onAddFromLink={addPropertyFromLink}
+            isSaved={isSaved}
+            isPending={isPending}
+            onToggleSaved={toggleSaved}
           />
 
-          <PropertyLinkForm onSubmit={addPropertyFromLink} />
+          {savedPropertyError && (
+            <p className="analysis-feedback is-error" role="alert">
+              {savedPropertyError}
+              <button
+                type="button"
+                aria-label="סגירת הודעת השמירה"
+                onClick={clearSavedPropertyError}
+              >
+                ×
+              </button>
+            </p>
+          )}
 
           {ready ? <InvestmentMetrics metrics={metrics} /> : (
             <p className="analysis-feedback" role="status">
@@ -463,20 +501,31 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
             interestRate={inputs.interestRate}
             mortgageYears={inputs.mortgageYears}
             loanAmount={metrics.loanAmount}
+            equityLocked
           />
 
           {ready && <div className="analysis-two-column">
-            <CashFlowChart metrics={metrics} />
-            <InvestmentScore metrics={metrics} />
+            <GrowthProjection
+              purchasePrice={metrics.purchasePrice}
+              annualGrowthRate={annualGrowthRate}
+              onAnnualGrowthRateChange={setAnnualGrowthRate}
+            />
+            <InvestmentScore
+              metrics={metrics}
+              annualGrowthRate={annualGrowthRate}
+            />
           </div>}
-
-          <GrowthProjection purchasePrice={metrics.purchasePrice} />
 
           <p className="analysis-disclaimer">
             <Info size={15} aria-hidden="true" />
-            החישובים להמחשה בלבד, ללא מסים ועלויות רכישה. התחזית אינה הבטחת
+            החישובים להמחשה בלבד ואינם כוללים מסים. התחזית אינה הבטחת
             תשואה.
           </p>
+          <ScenarioChecker
+            inputs={inputs}
+            disabled={!ready}
+            annualGrowthRate={annualGrowthRate}
+          />
         </>
       ) : (
         <section className="analysis-empty-state" role="status">

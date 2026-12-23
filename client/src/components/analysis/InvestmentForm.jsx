@@ -1,10 +1,11 @@
+import { Calculator } from 'lucide-react'
 import MortgageCalculator from './MortgageCalculator'
 
 const fields = [
-  { key: 'purchasePrice', label: 'מחיר רכישה (₪)', step: 10000 },
-  { key: 'equity', label: 'הון עצמי (₪)', step: 10000 },
-  { key: 'monthlyRent', label: 'שכירות חודשית צפויה (₪)', step: 100 },
-  { key: 'monthlyExpenses', label: 'הוצאות חודשיות (₪)', step: 100 },
+  { key: 'purchasePrice', label: 'מחיר רכישה', step: 10000 },
+  { key: 'equity', label: 'הון עצמי', step: 10000 },
+  { key: 'monthlyRent', label: 'שכירות חודשית צפויה', step: 100 },
+  { key: 'monthlyExpenses', label: 'הוצאות חודשיות', step: 100 },
 ]
 
 export default function InvestmentForm({
@@ -13,11 +14,14 @@ export default function InvestmentForm({
   interestRate,
   mortgageYears,
   loanAmount,
+  equityLocked = false,
 }) {
   return (
     <section className="analysis-card analysis-deal-card">
       <div className="analysis-card-heading">
-        <span className="analysis-card-icon" aria-hidden="true">₪</span>
+        <span className="analysis-card-icon" aria-hidden="true">
+          <Calculator size={20} />
+        </span>
         <div>
           <h2>נתוני העסקה</h2>
           <p>אפשר לעדכן את ההערכות בכל שלב</p>
@@ -37,14 +41,14 @@ export default function InvestmentForm({
               step={step}
               inputMode="decimal"
               value={values[key]}
+              readOnly={equityLocked && key === 'equity'}
               onChange={event => onChange(key, event.target.value)}
             />
           </div>
         ))}
       </div>
       <p className="analysis-help">
-        קובץ הנכסים אינו כולל שכירות או הוצאות. הערכים האלה הם אומדן לדוגמה
-        וניתנים לעריכה.
+        ההון העצמי נלקח מהפרופיל האישי. שכירות והוצאות הן הערכות הניתנות לעריכה ונשמרות בנתוני הניתוח.
       </p>
       <MortgageCalculator
         interestRate={interestRate}

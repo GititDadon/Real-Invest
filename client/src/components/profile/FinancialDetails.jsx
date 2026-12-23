@@ -20,6 +20,7 @@ const financialFields = [
     name: 'equity',
     label: 'הון עצמי זמין',
     placeholder: '450000',
+    required: true,
   },
   {
     name: 'monthlyIncome',
@@ -103,6 +104,7 @@ export default function FinancialDetails({
                 className="form-input"
                 type="number"
                 min="0"
+                required={field.required}
                 step="1"
                 dir="ltr"
                 placeholder={field.placeholder}

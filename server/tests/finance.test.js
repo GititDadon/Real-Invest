@@ -19,6 +19,7 @@ describe("calculateFinancials", () => {
 
     expect(metrics.grossYield).toBeCloseTo(3.97, 2);
     expect(metrics.netYield).toBeCloseTo(3.72, 2);
+    expect(metrics.capRate).toBeCloseTo(3.72, 2);
     expect(metrics.monthlyCashFlow).toBeCloseTo(-1058.32, 1);
     expect(metrics.annualCashFlow).toBeCloseTo(-12699.9, 0);
     expect(metrics.loanToValue).toBeCloseTo(68.97, 2);
@@ -45,13 +46,14 @@ describe("calculateResults", () => {
     expect(calculateResults(sample)).toEqual({
       grossYield: 3.97,
       netYield: 3.72,
+      capRate: 3.72,
       monthlyMortgagePayment: 5558,
       monthlyCashFlow: -1058,
       annualCashFlow: -12700,
       loanToValue: 68.97,
       cashOnCash: -2.82,
       totalInterest: 667497,
-      score: 42,
+      score: 27,
       riskLevel: "medium",
     });
   });
@@ -66,13 +68,26 @@ describe("resolveInputs", () => {
     expect(inputs.mortgageAmount).toBe(1_000_000);
   });
 
+  it("uses the purchase price and equity as the investment basis", () => {
+    const metrics = calculateFinancials(sample);
+
+    expect(metrics.capRate).toBeCloseTo((4500 * 12) / 1_450_000 * 100, 5);
+    expect(metrics.cashOnCash).toBeCloseTo((-1058.32 * 12) / 450_000 * 100, 2);
+  });
+
   it("an entered price wins over the listing price", () => {
     expect(resolveInputs({ ...entered, purchasePrice: 1_300_000 }, 1_450_000).purchasePrice).toBe(1_300_000);
   });
 
-  it("operating expenses default to 0", () => {
+  it("uses database property defaults when rent and expenses are omitted", () => {
     const { monthlyOperatingExpenses, ...withoutExpenses } = entered;
-    expect(resolveInputs(withoutExpenses, 1_450_000).monthlyOperatingExpenses).toBe(0);
+    const { estimatedMonthlyRent, ...withoutRent } = withoutExpenses;
+    const inputs = resolveInputs(withoutRent, 1_450_000, {
+      estimatedMonthlyRent: 5200,
+      monthlyOperatingExpenses: 450,
+    });
+    expect(inputs.estimatedMonthlyRent).toBe(5200);
+    expect(inputs.monthlyOperatingExpenses).toBe(450);
   });
 
   it.each([

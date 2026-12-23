@@ -71,6 +71,8 @@ describe("reef.mapper", () => {
       isBuiltSize: true,
       floor: 0,
       dealType: "sale",
+      estimatedMonthlyRent: null,
+      monthlyOperatingExpenses: null,
     });
     expect(snapshot.images.length).toBeLessThanOrEqual(10);
     expect(snapshot.imageUrl).toBe(snapshot.images[0]);

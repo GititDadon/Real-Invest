@@ -94,7 +94,14 @@ async function seedSavedProperties(savedProperties, userIds, listingsByAdId) {
     if (savedProperty) {
       console.log(`saved property exists: ${adId}`);
     } else {
-      const snapshot = { ...toSnapshot(listing, adId), capturedAt: new Date() };
+      const listingSnapshot = toSnapshot(listing, adId);
+      const snapshot = {
+        ...listingSnapshot,
+        estimatedMonthlyRent: sample.estimatedMonthlyRent ?? listingSnapshot.estimatedMonthlyRent,
+        monthlyOperatingExpenses:
+          sample.monthlyOperatingExpenses ?? listingSnapshot.monthlyOperatingExpenses,
+        capturedAt: new Date(),
+      };
       savedProperty = await SavedProperty.create({
         userId,
         adId,
@@ -207,7 +214,7 @@ async function main() {
       userIds,
       listingsByAdId
     );
-    await seedAnalyses(sample.analysis_properties, userIds, savedProperties);
+    await seedAnalyses(sample.analysis ?? sample.analysis_properties, userIds, savedProperties);
 
     console.log("seed finished");
   } finally {

@@ -2,31 +2,36 @@ import { describe, expect, it } from "vitest";
 import { calculateScore } from "../services/scoring.service.js";
 
 describe("calculateScore", () => {
-  it("scores the sample analysis 42 (same as the client formula)", () => {
-    expect(calculateScore({ grossYield: 3.972, monthlyCashFlow: -1058.32, loanToValue: 68.97 })).toBe(42);
+  it("scores the sample analysis using normalized metrics", () => {
+    expect(calculateScore({
+      capRate: 3.72,
+      debtCoverageRatio: 0.81,
+      cashOnCash: -2.82,
+    })).toBe(27);
   });
 
   it("gives 100 to a great deal", () => {
-    expect(calculateScore({ grossYield: 7, monthlyCashFlow: 2500, loanToValue: 25 })).toBe(100);
+    expect(calculateScore({ capRate: 5.5, debtCoverageRatio: 1.3, cashOnCash: 4 })).toBe(100);
   });
 
   it("gives 0 to a terrible deal", () => {
-    expect(calculateScore({ grossYield: 0, monthlyCashFlow: -3000, loanToValue: 90 })).toBe(0);
+    expect(calculateScore({ capRate: 0, debtCoverageRatio: 0.75, cashOnCash: -3 })).toBe(0);
   });
 
-  it("weights yield 40%, cash flow 40%, leverage 20%", () => {
-    // Only the yield is perfect -> 40
-    expect(calculateScore({ grossYield: 6, monthlyCashFlow: -2000, loanToValue: 85 })).toBe(40);
-    // Only the cash flow is perfect -> 40
-    expect(calculateScore({ grossYield: 0, monthlyCashFlow: 2000, loanToValue: 85 })).toBe(40);
-    // Only the leverage is perfect -> 20
-    expect(calculateScore({ grossYield: 0, monthlyCashFlow: -2000, loanToValue: 30 })).toBe(20);
+  it("weights Cap Rate 45%, DSCR 35%, and cash-on-cash 20%", () => {
+    expect(calculateScore({ capRate: 5.5, debtCoverageRatio: 0.75, cashOnCash: -3 })).toBe(45);
+    expect(calculateScore({ capRate: 2, debtCoverageRatio: 1.3, cashOnCash: -3 })).toBe(35);
+    expect(calculateScore({ capRate: 2, debtCoverageRatio: 0.75, cashOnCash: 4 })).toBe(20);
+  });
+
+  it("awards full DSCR points when there is no mortgage", () => {
+    expect(calculateScore({ capRate: 2, debtCoverageRatio: Infinity, cashOnCash: -3 })).toBe(35);
   });
 
   it("always stays between 0 and 100", () => {
     for (const metrics of [
-      { grossYield: 50, monthlyCashFlow: 1e6, loanToValue: -10 },
-      { grossYield: -50, monthlyCashFlow: -1e6, loanToValue: 500 },
+      { capRate: 50, debtCoverageRatio: Infinity, cashOnCash: 1e6 },
+      { capRate: -50, debtCoverageRatio: -10, cashOnCash: -1e6 },
     ]) {
       const score = calculateScore(metrics);
       expect(score).toBeGreaterThanOrEqual(0);

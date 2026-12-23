@@ -15,6 +15,8 @@ const snapshotFields = {
   sizeSqm: { type: Number, min: 0, default: null },
   isBuiltSize: { type: Boolean, default: false },
   floor: { type: Number, default: null },
+  estimatedMonthlyRent: { type: Number, min: 0, default: null },
+  monthlyOperatingExpenses: { type: Number, min: 0, default: null },
   imageUrl: { type: String, trim: true, maxlength: 500, default: null },
   images: {
     type: [{ type: String, trim: true, maxlength: 500 }],
