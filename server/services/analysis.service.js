@@ -14,7 +14,7 @@ import { calculateRiskLevel } from "./risk.service.js";
 import { calculateScore } from "./scoring.service.js";
 
 // Bump when a formula changes, so old results can be told apart
-export const CALCULATION_VERSION = "1.0";
+export const CALCULATION_VERSION = "2.1";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -37,7 +37,7 @@ function validationError(path, message) {
  * - mortgageAmount defaults to purchasePrice - equity
  * - equity and mortgage may not be above the price
  */
-export function resolveInputs(inputs, listingPrice = null) {
+export function resolveInputs(inputs, listingPrice = null, propertyDefaults = null) {
   const purchasePrice = inputs.purchasePrice ?? listingPrice;
   if (!purchasePrice) {
     throw validationError(
@@ -61,11 +61,17 @@ export function resolveInputs(inputs, listingPrice = null) {
   return {
     purchasePrice,
     equity: inputs.equity,
-    estimatedMonthlyRent: inputs.estimatedMonthlyRent,
+    estimatedMonthlyRent:
+      inputs.estimatedMonthlyRent ??
+      propertyDefaults?.estimatedMonthlyRent ??
+      5200,
     mortgageAmount,
     interestRate: inputs.interestRate,
     mortgageYears: inputs.mortgageYears,
-    monthlyOperatingExpenses: inputs.monthlyOperatingExpenses ?? 0,
+    monthlyOperatingExpenses:
+      inputs.monthlyOperatingExpenses ??
+      propertyDefaults?.monthlyOperatingExpenses ??
+      450,
     // Kept as sent; the results do not use them
     ...(inputs.rentSource !== undefined && { rentSource: inputs.rentSource }),
     ...(inputs.rentEstimate !== undefined && { rentEstimate: inputs.rentEstimate }),
@@ -79,6 +85,7 @@ export function calculateResults(inputs) {
   return {
     grossYield: round(metrics.grossYield, 2),
     netYield: round(metrics.netYield, 2),
+    capRate: round(metrics.capRate, 2),
     monthlyMortgagePayment: round(metrics.monthlyMortgagePayment),
     monthlyCashFlow: round(metrics.monthlyCashFlow),
     annualCashFlow: round(metrics.annualCashFlow),
@@ -145,7 +152,11 @@ export async function createAnalysis(userId, body) {
     property = await snapshotForLink(body.adId);
   }
 
-  const inputs = resolveInputs(body.inputs, property.snapshot.price);
+  const inputs = resolveInputs(
+    body.inputs,
+    property.snapshot.price,
+    property.snapshot
+  );
 
   return Analysis.create({
     userId,

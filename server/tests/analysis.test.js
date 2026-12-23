@@ -105,8 +105,8 @@ describe("POST /api/analyses (source: saved)", () => {
       propertyId: saved._id.toString(),
       snapshotSource: "cache",
       inputs: { purchasePrice: 1_450_000, mortgageAmount: 1_000_000 },
-      results: { monthlyMortgagePayment: 5558, score: 42, riskLevel: "medium" },
-      calculationVersion: "1.0",
+      results: { monthlyMortgagePayment: 5558, score: 27, riskLevel: "medium" },
+      calculationVersion: "2.1",
     });
     expect(create.mock.calls[0][0].userId).toBe(user._id);
   });
@@ -271,11 +271,11 @@ describe("PATCH /api/analyses/:id", () => {
       snapshotSource: "live",
       inputs: { ...inputs, purchasePrice: 1_450_000, mortgageAmount: 1_000_000 },
       results: {
-        grossYield: 3.97, netYield: 3.72, monthlyMortgagePayment: 5558, monthlyCashFlow: -1058,
+        grossYield: 3.97, netYield: 3.72, capRate: 3.72, monthlyMortgagePayment: 5558, monthlyCashFlow: -1058,
         annualCashFlow: -12700, loanToValue: 68.97, cashOnCash: -2.82, totalInterest: 667497,
-        score: 42, riskLevel: "medium",
+        score: 27, riskLevel: "medium",
       },
-      calculationVersion: "1.0",
+      calculationVersion: "2.1",
     });
     analysis.save = vi.fn().mockImplementation(async function () { return this; });
     return analysis;
@@ -294,7 +294,7 @@ describe("PATCH /api/analyses/:id", () => {
     expect(findOne.mock.calls[0][0]).toEqual({ _id: analysis._id.toString(), userId: user._id });
     expect(res.body.data.inputs.estimatedMonthlyRent).toBe(7000);
     expect(res.body.data.results.monthlyCashFlow).toBe(7000 - 300 - 5558);
-    expect(res.body.data.results.score).toBeGreaterThan(42);
+    expect(res.body.data.results.score).toBeGreaterThan(27);
     expect(analysis.save).toHaveBeenCalled();
   });
 
@@ -495,7 +495,7 @@ describe("POST /api/finance/calculate", () => {
       .send({ ...inputs, purchasePrice: 1_450_000, mortgageAmount: 1_000_000 });
 
     expect(res.status).toBe(200);
-    expect(res.body.data.results).toMatchObject({ monthlyMortgagePayment: 5558, score: 42, riskLevel: "medium" });
+    expect(res.body.data.results).toMatchObject({ monthlyMortgagePayment: 5558, score: 27, riskLevel: "medium" });
     expect(create).not.toHaveBeenCalled();
   });
 

@@ -1,67 +1,157 @@
 {
-  "analysis_properties": [
+  "analysis": [
     {
-      "_id": "a001",
-      "userId": "u001",
-      "propertyId": "p001",
-      "propertySnapshot": {
-      "title": "ארבל 14",
-      "city": "הרצליה",
-      "askingPrice": 7390000
-    },"inputs":{
-      "purchasePrice": 1450000,
-      "estimatedMonthlyRent": 4800,
-      "mortgageAmount": 1000000,
-      "interestRate": 4.5,
-      "mortgageYears": 25,
-            "monthlyOperatingExpenses": 300,
-      "rentSource": "user",
-      "rentEstimate": {
-        "amount": 2719,
-        "method": "yield",
-        "price": 1450000,
-        "yieldPercent": 2.25,
-        "district": "תל אביב",
-        "period": "רבעון 3, 2026"
-      }
-      },"results":{
-      "grossYield": 3.97,
-      "monthlyMortgagePayment": 5558,
-      "monthlyCashFlow": -1058,
-      "score": 72,
-      "riskLevel": "medium"
-    },
-    "createdAt": "2026-12-15T10:00:00Z",
-    "updatedAt": "2026-12-15T10:00:00Z"
-
-
+  "_id": {
+    "$oid": "6b27c5ab9882f7d9a6808423"
+  },
+  "userId": {
+    "$oid": "6b27b6fc6cc5e02c618add1d"
+  },
+  "source": "link",
+  "propertyId": null,
+  "propertySnapshot": {
+    "adId": "5fnduw4x",
+    "url": "https://www.yad2.co.il/realestate/item/5fnduw4x",
+    "estimatedMonthlyRent": 5200,
+    "monthlyOperatingExpenses": 450,
+    "title": "דירה, דהומיי, קרית מנחם, ירושלים",
+    "city": "ירושלים",
+    "neighborhood": "קרית מנחם",
+    "address": "דהומיי 12",
+    "propertyType": "דירה",
+    "dealType": "sale",
+    "price": 2680000,
+    "rooms": 4,
+    "sizeSqm": 110,
+    "isBuiltSize": false,
+    "floor": 2,
+    "imageUrl": "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_999431_20251112215559.jpeg",
+    "images": [
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_999431_20251112215559.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_998193_20251112215559.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_995300_20251112215559.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_998887_20251112215558.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_998715_20251112215558.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_995483_20251112215558.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_997030_20251112215559.jpeg"
+    ],
+    "capturedAt": {
+      "$date": "2026-12-20T12:10:19.920Z"
     }
+  },
+  "snapshotSource": "cache",
+  "inputs": {
+    "purchasePrice": 2680000,
+    "equity": 500000,
+    "estimatedMonthlyRent": 5200,
+    "mortgageAmount": 2180000,
+    "interestRate": 4.5,
+    "mortgageYears": 25,
+    "monthlyOperatingExpenses": 450
+  },
+  "results": {
+    "grossYield": 2.33,
+    "netYield": 2.13,
+    "monthlyMortgagePayment": 12117,
+    "monthlyCashFlow": -7367,
+    "annualCashFlow": -88406,
+    "loanToValue": 81.34,
+    "cashOnCash": -17.68,
+    "totalInterest": 1455144,
+    "score": 17,
+    "riskLevel": "high"
+  },
+  "calculationVersion": "1.0",
+  "createdAt": {
+    "$date": "2026-12-20T12:10:19.957Z"
+  },
+  "updatedAt": {
+    "$date": "2026-12-20T12:10:19.957Z"
+  },
+  "__v": 0
+}
   ],
   "users": [
     {
-      "_id": "u001",
-      "fullName": "משקיע לדוגמה",
-      "email": "investor@example.com",
-      "investorProfile": {
-        "budget": 1500000,
-        "equity": 450000,
-        "monthlyIncome": 18000,
-        "monthlyExpenses": 8500,
-        "investmentGoal": "rental_income", 
-        "riskTolerance": "medium", 
-        "investmentYears": 10,
-        "preferredCities": [
-          "אשקלון",
-          "באר שבע",
-          "דימונה"
-        ]
-      }
-    }
+  "fullName": "רעות ג'ולי אביטן",
+  "email": "r9822501@gmail.com",
+  "passwordHash": "$2b$12$IQYxv5la9bl5PMlnVkzYLOBW9IwgXiimldhglbEapigvIf9AIh.bm",
+  "authProvider": "local",
+  "role": "user",
+  "lastLoginAt": "ISODate('2026-12-20T11:38:19.296Z')",
+  "investorProfile": {
+    "budget": "NumberInt('1000000')",
+    "equity": "NumberInt('500000')",
+    "monthlyIncome": "NumberInt('550')",
+    "monthlyExpenses": "NumberInt('240')",
+    "investmentGoal": "rental_income",
+    "riskTolerance": "low",
+    "investmentYears": "NumberInt('13')",
+    "preferredCities": [
+     "אשקלון",
+     "באר שבע"
+    ]
+  },
+  "createdAt": "ISODate('2026-12-20T11:07:40.344Z')",
+  "updatedAt": "ISODate('2026-12-20T11:38:19.298Z')",
+  "__v": "NumberInt('0')"
+}
   ],
   "saved_properties": [
-    {
-      "_id": "p001",
-      "userId": "u001",
-      "url": "https://www.yad2.co.il/realestate/item/nqepigtx"}  
-    ]
+   {
+  "_id": {
+    "$oid": "6b27c9ef1be63aa5fcb45b06"
+  },
+  "userId": {
+    "$oid": "6b27b6fc6cc5e02c618add1d"
+  },
+  "adId": "5fnduw4x",
+  "url": "https://www.yad2.co.il/realestate/item/5fnduw4x",
+  "snapshot": {
+    "adId": "5fnduw4x",
+    "url": "https://www.yad2.co.il/realestate/item/5fnduw4x",
+    "title": "דירה, דהומיי, קרית מנחם, ירושלים",
+    "city": "ירושלים",
+    "neighborhood": "קרית מנחם",
+    "address": "דהומיי 12",
+    "propertyType": "דירה",
+    "dealType": "sale",
+    "price": 2680000,
+    "rooms": 4,
+    "sizeSqm": 110,
+    "isBuiltSize": false,
+    "floor": 2,
+    "estimatedMonthlyRent": 5200,
+    "monthlyOperatingExpenses": 450,
+    "imageUrl": "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_999431_20251112215559.jpeg",
+    "images": [
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_999431_20251112215559.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_998193_20251112215559.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_995300_20251112215559.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_998887_20251112215558.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_998715_20251112215558.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_995483_20251112215558.jpeg",
+      "https://img.yad2.co.il/Pic/202511/12/2_5/o/y2_1pa_997030_20251112215559.jpeg"
+    ],
+    "capturedAt": {
+      "$date": "2026-12-20T12:28:30.940Z"
+    }
+  },
+  "priceAtSave": 2680000,
+  "availability": {
+    "status": "active",
+    "lastCheckedAt": {
+      "$date": "2026-12-20T12:28:30.940Z"
+    },
+    "removedAt": null
+  },
+  "note": "",
+  "createdAt": {
+    "$date": "2026-12-20T12:28:31.727Z"
+  },
+  "updatedAt": {
+    "$date": "2026-12-20T12:28:31.727Z"
+  },
+  "__v": 0
+}    ]
 }

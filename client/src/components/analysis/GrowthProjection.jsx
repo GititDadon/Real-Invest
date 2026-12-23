@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import formatCurrency from '../../utils/formatCurrency'
 import { projectPropertyValue } from '../../utils/investmentCalculations'
 
 const YEARS = [0, 5, 10, 15]
 
-export default function GrowthProjection({ purchasePrice }) {
-  const [annualGrowthRate, setAnnualGrowthRate] = useState(3)
+export default function GrowthProjection({ purchasePrice, annualGrowthRate, onAnnualGrowthRateChange }) {
   const values = YEARS.map(year => ({
     year,
     value: projectPropertyValue(purchasePrice, annualGrowthRate, year),
@@ -50,7 +48,7 @@ export default function GrowthProjection({ purchasePrice }) {
             max="10"
             step="0.5"
             value={annualGrowthRate}
-            onChange={event => setAnnualGrowthRate(Number(event.target.value))}
+            onChange={event => onAnnualGrowthRateChange(Number(event.target.value))}
           />
           <div className="analysis-growth-rate-limits" aria-hidden="true">
             <span>0%</span>

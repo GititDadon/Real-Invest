@@ -64,6 +64,10 @@ const validateProfile = (profile) => {
     return 'יש להזין סכום הון עצמי תקין'
   }
 
+  if (toAmount(profile.equity) <= 0) {
+    return 'יש להזין סכום הון עצמי גדול מאפס'
+  }
+
   if (toAmount(profile.equity) > toAmount(profile.budget)) {
     return 'ההון העצמי לא יכול להיות גדול מתקציב ההשקעה'
   }

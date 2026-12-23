@@ -55,6 +55,7 @@ const resultsSchema = new mongoose.Schema(
   {
     grossYield: { type: Number, required: true },
     netYield: { type: Number, required: true },
+    capRate: { type: Number, required: true },
     monthlyMortgagePayment: { type: Number, required: true, min: 0 },
     monthlyCashFlow: { type: Number, required: true },
     annualCashFlow: { type: Number, required: true },

@@ -261,6 +261,7 @@ describe("PUT /api/users/me/investor-profile", () => {
 
   it.each([
     ["equity greater than the budget", { equity: 2000000 }],
+    ["zero equity", { equity: 0 }],
     ["equity without a budget (a missing budget is 0)", { budget: undefined }],
     ["an unknown risk level", { riskTolerance: "minmum" }],
     ["a negative amount", { monthlyIncome: -1 }],

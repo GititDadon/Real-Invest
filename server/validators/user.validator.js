@@ -17,7 +17,7 @@ const amount = z.number().min(0).max(1_000_000_000);
 export const investorProfileSchema = z
   .strictObject({
     budget: amount.optional(),
-    equity: amount.optional(),
+    equity: amount.min(1).optional(),
     monthlyIncome: amount.optional(),
     monthlyExpenses: amount.optional(),
     investmentGoal: z.enum(INVESTMENT_GOALS).optional(),

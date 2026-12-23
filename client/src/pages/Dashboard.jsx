@@ -40,7 +40,11 @@ import {
 } from '../components/dashboard/listings'
 import '../styles/dashboard-premium.css'
 
-const defaults = { monthlyExpenses: 450, interestRate: 4.5, mortgageYears: 25 }
+const defaults = {
+  monthlyExpenses: 450,
+  interestRate: 4.5,
+  mortgageYears: 25,
+}
 const filters = [
   ['all', 'כל הנכסים'],
   ['budget', 'בתקציב שלי'],

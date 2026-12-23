@@ -70,6 +70,7 @@ const createInputsSchema = z.strictObject({
   ...inputFields,
   purchasePrice: inputFields.purchasePrice.optional(),
   mortgageAmount: inputFields.mortgageAmount.optional(),
+  estimatedMonthlyRent: inputFields.estimatedMonthlyRent.optional(),
   monthlyOperatingExpenses: inputFields.monthlyOperatingExpenses.optional(),
   rentSource: inputFields.rentSource.optional(),
   rentEstimate: inputFields.rentEstimate.optional(),

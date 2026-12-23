@@ -95,6 +95,20 @@ export function toSnapshot(listing, requestedAdId = "") {
     sizeSqm: builtSize || toPositiveNumber(listing?.size_m2 ?? listing?.size),
     isBuiltSize: Boolean(builtSize),
     floor: toNumberOrNull(location.floor),
+    estimatedMonthlyRent:
+      toNumberOrNull(
+        listing?.estimatedMonthlyRent ??
+        listing?.estimated_monthly_rent ??
+        listing?.monthlyRent ??
+        listing?.monthly_rent
+      ),
+    monthlyOperatingExpenses:
+      toNumberOrNull(
+        listing?.monthlyOperatingExpenses ??
+        listing?.monthly_operating_expenses ??
+        listing?.monthlyExpenses ??
+        listing?.monthly_expenses
+      ),
     imageUrl: images[0] || null,
     images,
   };
