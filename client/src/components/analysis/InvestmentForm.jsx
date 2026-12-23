@@ -73,10 +73,6 @@ export default function InvestmentForm({
           </div>
         ))}
       </div>
-      <p className="analysis-help">
-        קובץ הנכסים אינו כולל שכירות או הוצאות. הערכים האלה הם אומדן לדוגמה
-        וניתנים לעריכה.
-      </p>
       <MortgageCalculator
         interestRate={interestRate}
         mortgageYears={mortgageYears}

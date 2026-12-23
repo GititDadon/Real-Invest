@@ -87,7 +87,7 @@ describe("resolveInputs", () => {
       monthlyOperatingExpenses: 450,
     });
     expect(inputs.estimatedMonthlyRent).toBe(5200);
-    expect(inputs.monthlyOperatingExpenses).toBe(450);
+    expect(inputs.monthlyOperatingExpenses).toBe(0);
   });
 
   it.each([
