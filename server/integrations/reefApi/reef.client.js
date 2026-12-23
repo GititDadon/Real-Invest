@@ -2,7 +2,11 @@
 // translates its failures into errors - no business rules here.
 import { env } from "../../config/env.js";
 import { AppError } from "../../utils/AppError.js";
-import { ListingNotFoundError, ReefApiError } from "./reef.errors.js";
+import {
+  ListingNotFoundError,
+  LocationNotFoundError,
+  ReefApiError,
+} from "./reef.errors.js";
 import { AD_ID_PATTERN } from "./reef.mapper.js";
 
 const REEF_BASE_URL = "https://api.reefapi.com/yad2/v1";
@@ -46,6 +50,13 @@ function failureReason(response, result) {
   );
 }
 
+// ReefAPI's answer to a location Yad2 does not know, e.g. "yad2's address
+// search knows no place called '…'". Matched by its wording: if ReefAPI
+// changes it, the search fails as a general ReefAPI error.
+function isUnknownLocation(result) {
+  return /knows no place/i.test(String(result?.error?.message || ""));
+}
+
 /**
  * Searches Yad2 real-estate listings.
  * filters: ReefAPI search fields (region, location, city_id, deal_type...).
@@ -66,9 +77,11 @@ export async function searchListings(filters = {}, page = 1) {
   const { response, result } = await post(url, payload, failureMessage);
 
   if (!response.ok || !result?.ok) {
-    throw new ReefApiError(failureMessage, {
-      cause: failureReason(response, result),
-    });
+    const cause = failureReason(response, result);
+    if (isUnknownLocation(result)) {
+      throw new LocationNotFoundError(undefined, { cause });
+    }
+    throw new ReefApiError(failureMessage, { cause });
   }
 
   return result.data?.listings || [];

@@ -1,4 +1,5 @@
 import { searchListings } from "../integrations/reefApi/reef.client.js";
+import { LocationNotFoundError } from "../integrations/reefApi/reef.errors.js";
 import { AppError } from "../utils/AppError.js";
 import { getListingCached } from "./listingCache.service.js";
 import { dailyBudget, memoRequests } from "./requestBudget.js";
@@ -12,6 +13,10 @@ const DEFAULT_DEAL_TYPE = "sale";
 const SEARCH_CACHE_MS = 30 * 60 * 1000;
 // Searches sent to ReefAPI per day in this process (REEF_DAILY_LIMIT in .env)
 const DEFAULT_DAILY_SEARCHES = 40;
+
+// Remembered in place of the listings when Yad2 knows no such location,
+// so searching the same name again costs no credit either
+const UNKNOWN_LOCATION = Symbol("unknown location");
 
 let searchMemo = memoRequests(SEARCH_CACHE_MS);
 let reserveSearch = dailyBudget("REEF_DAILY_LIMIT", DEFAULT_DAILY_SEARCHES);
@@ -47,8 +52,15 @@ export async function searchProperties(filters = {}, page = 1) {
         cause: error,
       });
     }
-    return searchListings(query, page);
+    return searchListings(query, page).catch((error) => {
+      if (error instanceof LocationNotFoundError) return UNKNOWN_LOCATION;
+      throw error;
+    });
   });
+
+  if (properties === UNKNOWN_LOCATION) {
+    throw new LocationNotFoundError();
+  }
 
   const value = {
     properties,
