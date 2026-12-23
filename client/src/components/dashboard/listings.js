@@ -28,6 +28,19 @@ export function withRent(item, rentEstimate = estimateBaseRent(toRentSubject(ite
   }
 }
 
+/**
+ * A listing's photo addresses, the main photo first and without repeats.
+ * Yad2 sends each photo as text or as { url } / { src }.
+ */
+export function imageUrls(row) {
+  const photos = [row.imageUrl, ...(Array.isArray(row.images) ? row.images : [])]
+    .map((image) =>
+      typeof image === 'string' ? image : image?.url || image?.src,
+    )
+    .filter(Boolean)
+  return [...new Set(photos)]
+}
+
 export function normalizeListings(rows) {
   return rows
     .filter(
@@ -38,7 +51,8 @@ export function normalizeListings(rows) {
         Number(row.price) > 0 &&
         (row._id || row.ad_id),
     )
-    .map((row) => ({
+    .map((row) => ({ row, images: imageUrls(row) }))
+    .map(({ row, images }) => ({
       id: String(row._id ?? row.ad_id),
       city: row.location?.city?.name ?? row.city ?? '',
       area: row.location?.neighborhood?.name ?? row.neighborhood ?? '',
@@ -53,9 +67,13 @@ export function normalizeListings(rows) {
       size: Number(row.sizeSqm ?? row.size_m2 ?? row.built_size_m2) || null,
       // For the rent estimate: built area first, like the rest of the app
       sizeSqm: Number(row.built_size_m2) || Number(row.sizeSqm ?? row.size_m2) || null,
+      // sizeSqm is the built area (the opportunity map says so)
+      isBuiltSize: Number(row.built_size_m2) > 0,
       floor: row.location?.floor ?? row.floor,
       title: row.title || row.city || 'נכס למכירה',
-      image: row.imageUrl || row.images?.[0],
+      image: images[0],
+      // Every photo, for the card's gallery
+      images,
       rent: Number(row.monthlyRent ?? row.estimatedMonthlyRent) || 0,
     }))
     .map((item) => withRent({

@@ -1,16 +1,4 @@
-import {
-  ArrowLeft,
-  Search,
-  Calculator,
-  SlidersHorizontal,
-  Sparkle,
-} from 'lucide-react'
-
-const modes = [
-  ['search', 'מציאת השקעה', Search],
-  ['deal', 'ניתוח עסקה', Calculator],
-  ['scenario', 'בדיקת תרחיש', SlidersHorizontal],
-]
+import { ArrowLeft, Sparkle } from 'lucide-react'
 
 export default function DashboardHero({
   enabled,
@@ -18,8 +6,6 @@ export default function DashboardHero({
   busy,
   draft,
   onDraft,
-  mode,
-  onMode,
   onSearch,
 }) {
   return (
@@ -45,29 +31,14 @@ export default function DashboardHero({
           <ArrowLeft />
         </button>
       </form>
-      {mode === 'search' && (
-        <div className="rd-ai-option">
-          <label>
-            <input type="checkbox" checked={enabled} onChange={onToggle} />{' '}
-            חיפוש AI
-          </label>
-          <small>
-            בהפעלה, טקסט החיפוש יישלח ל־Groq. השתמשו בנתוני דוגמה בלבד.
-          </small>
-        </div>
-      )}
-      <div className="rd-modes">
-        {modes.map(([id, label, Icon]) => (
-          <button
-            disabled={busy}
-            key={id}
-            aria-pressed={mode === id}
-            onClick={() => onMode(id)}
-          >
-            <Icon size={20} />
-            {label}
-          </button>
-        ))}
+      <div className="rd-ai-option">
+        <label>
+          <input type="checkbox" checked={enabled} onChange={onToggle} />{' '}
+          חיפוש AI
+        </label>
+        <small>
+          בהפעלה, טקסט החיפוש יישלח ל־Groq. השתמשו בנתוני דוגמה בלבד.
+        </small>
       </div>
     </section>
   )
