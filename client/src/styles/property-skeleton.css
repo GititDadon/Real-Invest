@@ -1,0 +1,84 @@
+/* Loading card (PropertyCardSkeleton): the card's frame, the no-image
+   picture and grey bars, with a light passing over them right to left.
+   The frame and picture come from compare.css. */
+.property-skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.property-skeleton-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px;
+}
+
+.property-skeleton-bar {
+  display: block;
+  height: 18px;
+  border-radius: 6px;
+  background: #e6eae7;
+}
+
+.property-skeleton-bar.is-city {
+  width: 45%;
+  height: 25px;
+}
+
+.property-skeleton-bar.is-type {
+  width: 30%;
+}
+
+.property-skeleton-bar.is-address {
+  width: 70%;
+}
+
+.property-skeleton-bar.is-size {
+  width: 45%;
+}
+
+.property-skeleton-bar.is-price {
+  width: 55%;
+  height: 29px;
+}
+
+.property-skeleton-bar.is-action {
+  height: 44px;
+  margin-top: auto;
+  border-radius: 10px;
+}
+
+.property-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.property-skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0)
+  );
+  transform: translateX(100%);
+  animation: property-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes property-skeleton-shimmer {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-skeleton-shimmer::after {
+    display: none;
+  }
+}

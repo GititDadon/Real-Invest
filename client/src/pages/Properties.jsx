@@ -1,22 +1,307 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useNavigate } from 'react-router-dom'
-import { mockProperties } from '../data/mockProperties'
+import { RefreshCcw, Search, X } from 'lucide-react'
+import FilterSelect from '../components/common/FilterSelect'
+import PropertyCard from '../components/common/PropertyCard'
+import PropertyCardSkeleton from '../components/common/PropertyCardSkeleton'
+import { cityRegions } from '../data/cities'
+import useAuth from '../hooks/useAuth'
+import useSavedProperties from '../hooks/useSavedProperties'
+import api from '../services/api'
+import { getToken } from '../services/tokenStorage'
+import {
+  createFeed,
+  feedSnapshot,
+  fillFeed,
+  hasMorePages,
+  restoreFeed,
+} from '../utils/propertyFeed'
+import {
+  propertiesSessionKey,
+  readPropertiesSession,
+  writePropertiesSession,
+} from '../utils/propertiesSession'
 import '../styles/properties.css'
 
-const formatPrice = (price) =>
-  new Intl.NumberFormat('he-IL', {
-    style: 'currency',
-    currency: 'ILS',
-    maximumFractionDigits: 0,
-  }).format(price)
+// Properties shown at first and added by each "load more"
+const SHOW_STEP = 12
+// Loading cards under the grid while "load more" waits for a new page
+const SKELETONS_ON_MORE = 4
+// Without preferred cities (or none with properties) the list is region 1
+const DEFAULT_REGION = 1
+// The server's search address field accepts up to 100 characters
+const SEARCH_MAX_LENGTH = 100
+const LOADING_VIEW = {
+  items: [],
+  visible: 0,
+  status: 'loading',
+  failure: '',
+  hasMore: false,
+  loadingMore: false,
+}
+const SORT_OPTIONS = ['default', 'price_asc', 'price_desc']
+// The city menu: "כל הערים" is the usual list (the preferred cities, else
+// region 1), then the cities by region, as on the profile page
+const CITY_MENU = [
+  { value: '', label: 'כל הערים' },
+  ...cityRegions.map((region) => ({
+    group: region.name,
+    options: region.cities.map((city) => ({ value: city, label: city })),
+  })),
+]
+// Grouped like the city menu; closed, a price choice shows in full
+const SORT_MENU = [
+  { value: 'default', label: 'מיון ברירת מחדל' },
+  {
+    group: 'לפי מחיר',
+    options: [
+      { value: 'price_asc', label: 'מהנמוך לגבוה', display: 'מחיר: מהנמוך לגבוה' },
+      { value: 'price_desc', label: 'מהגבוה לנמוך', display: 'מחיר: מהגבוה לנמוך' },
+    ],
+  },
+]
+// A kept list is shown again for this long; after it only the filters return
+const KEPT_LIST_MAX_AGE_MS = 30 * 60 * 1000
+
+const LIMIT_MESSAGE =
+  'הגענו למגבלת החיפושים להיום. אפשר להמשיך עם הנכסים שכבר נטענו, או לנסות שוב מחר.'
+const FAILED_MESSAGE = 'הבקשה נכשלה. נסו שוב.'
+
+/**
+ * Why a request has nothing to show: 'unknownPlace' (Yad2 knows no such
+ * place), 'limit' (the day's searches are used up) or 'failed' (any other
+ * failure, a lost connection too). A list with no properties is 'empty'.
+ */
+function failureOf(error) {
+  if (error?.response?.data?.code === 'LOCATION_NOT_FOUND') return 'unknownPlace'
+  if (error?.response?.status === 429) return 'limit'
+  return 'failed'
+}
+
+function failureMessage(failure, place) {
+  if (failure === 'unknownPlace') {
+    return `״${place}״ לא מוכר לנו כמקום. נסו שם של עיר, שכונה או רחוב.`
+  }
+  if (failure === 'empty') {
+    return place
+      ? `לא נמצאו נכסים למכירה ב״${place}״.`
+      : 'לא נמצאו נכסים למכירה כרגע.'
+  }
+  return failure === 'limit' ? LIMIT_MESSAGE : FAILED_MESSAGE
+}
+
+const keptText = (value) => (typeof value === 'string' ? value : '')
+
+/**
+ * What a return to the page starts from: the kept filters, and the kept
+ * list and place while they are recent. Null when nothing was kept.
+ */
+function readKeptPage(sessionKey) {
+  const kept = readPropertiesSession(sessionKey)
+  if (!kept) return null
+  const saved = kept.filters ?? {}
+  const filters = {
+    submittedSearch: keptText(saved.submittedSearch),
+    selectedCity: keptText(saved.selectedCity),
+    emptyPreferred: keptText(saved.emptyPreferred),
+  }
+  const recent =
+    Number.isFinite(kept.savedAt) &&
+    Date.now() - kept.savedAt < KEPT_LIST_MAX_AGE_MS
+  const feed =
+    recent && typeof kept.list?.sourcesKey === 'string'
+      ? restoreFeed(kept.list.feed)
+      : null
+  if (feed) {
+    feed.key = kept.list.sourcesKey
+    feed.meta = filters
+    feed.visible = Math.min(
+      Number(kept.list.visible) || SHOW_STEP,
+      feed.items.length,
+    )
+  }
+  return {
+    ...filters,
+    searchTerm: keptText(saved.searchTerm),
+    sortBy: SORT_OPTIONS.includes(saved.sortBy) ? saved.sortBy : 'default',
+    list: feed?.items.length
+      ? { feed, scrollY: Number(kept.list.scrollY) || 0 }
+      : null,
+  }
+}
+
+// What the page shows of a feed (its key, meta and visible are set on it)
+function viewOf(feed, failure = '') {
+  return {
+    key: feed.key,
+    items: [...feed.items],
+    visible: feed.visible,
+    status: 'ready',
+    failure,
+    hasMore: hasMorePages(feed),
+    loadingMore: false,
+  }
+}
+
+/**
+ * The properties of the searches in `sourcesKey` (a JSON array of
+ * GET /api/properties params), SHOW_STEP at a time. showMore() shows the
+ * next SHOW_STEP and, when the loaded ones run out, asks for the next page.
+ *
+ * `meta` (the page's filters for this search) travels with its list. The
+ * last list that had properties is remembered (at first `keptFeed`, from a
+ * return to the page): going back to its search shows it with no request.
+ * When a new search has nothing to show, onFirstPageFailed({ failure,
+ * meta }) is told; 'handled' means the page asks for another search,
+ * anything else shows the failure in place of a list.
+ */
+function usePropertyPages(sourcesKey, { keptFeed, meta, onFirstPageFailed }) {
+  const feedRef = useRef(null)
+  // Cancels the shown search's requests when the search changes
+  const signalRef = useRef(null)
+  const lastGoodRef = useRef(keptFeed?.key === sourcesKey ? keptFeed : null)
+  const metaRef = useRef(meta)
+  const failedRef = useRef(onFirstPageFailed)
+  const [view, setView] = useState(() =>
+    keptFeed?.key === sourcesKey
+      ? viewOf(keptFeed)
+      : { key: null, ...LOADING_VIEW },
+  )
+
+  // Runs before the feed effect below, so a new feed gets this render's meta
+  useEffect(() => {
+    metaRef.current = meta
+    failedRef.current = onFirstPageFailed
+  })
+
+  const load = useCallback(async (feed, target, signal) => {
+    const first = feed.items.length === 0
+    feed.loading = true
+    let failure = ''
+    try {
+      await fillFeed(feed, target, api.get.bind(api), signal)
+    } catch (error) {
+      if (signal.aborted) return
+      failure = failureOf(error)
+    } finally {
+      feed.loading = false
+    }
+    if (feedRef.current !== feed) return
+
+    if (first && (failure || !feed.items.length)) {
+      const answer = failedRef.current?.({
+        failure: failure || 'empty',
+        meta: feed.meta,
+      })
+      if (answer !== 'handled') {
+        setView({ ...viewOf(feed, failure || 'empty'), status: 'error' })
+      }
+      return
+    }
+
+    feed.visible = Math.min(target, feed.items.length)
+    if (feed.items.length) lastGoodRef.current = feed
+    setView(viewOf(feed, failure))
+  }, [])
+
+  // A new search starts a new list from page 1; the old request is canceled.
+  // The remembered list comes back as it was, with no request.
+  useEffect(() => {
+    const good = lastGoodRef.current
+    const reuse = good?.key === sourcesKey
+    const feed = reuse
+      ? good
+      : Object.assign(createFeed(JSON.parse(sourcesKey)), {
+          key: sourcesKey,
+          meta: metaRef.current,
+          visible: 0,
+        })
+    const controller = new AbortController()
+    feedRef.current = feed
+    signalRef.current = controller.signal
+    if (!reuse) load(feed, SHOW_STEP, controller.signal)
+    return () => controller.abort()
+  }, [sourcesKey, load])
+
+  const current =
+    view.key === sourcesKey ? view : { key: sourcesKey, ...LOADING_VIEW }
+
+  const showMore = () => {
+    const feed = feedRef.current
+    if (!feed || feed.loading || feed.key !== sourcesKey) return
+    const target = feed.visible + SHOW_STEP
+    if (target <= feed.items.length || !hasMorePages(feed)) {
+      feed.visible = Math.min(target, feed.items.length)
+      setView(viewOf(feed))
+      return
+    }
+    setView({ ...viewOf(feed), loadingMore: true })
+    load(feed, target, signalRef.current)
+  }
+
+  // After a failed first page: the same page again
+  const retry = () => {
+    const feed = feedRef.current
+    if (!feed || feed.loading) return
+    setView({ key: feed.key, ...LOADING_VIEW })
+    load(feed, SHOW_STEP, signalRef.current)
+  }
+
+  // The list to keep for a return to the page; null while none is shown
+  const keptListNow = () => {
+    const feed = feedRef.current
+    if (!feed || current.status !== 'ready' || !feed.items.length) return null
+    return {
+      sourcesKey: feed.key,
+      feed: feedSnapshot(feed),
+      visible: feed.visible,
+    }
+  }
+
+  return { ...current, showMore, retry, keptListNow }
+}
+
+function skeletonCards(count) {
+  return Array.from({ length: count }, (_, index) => (
+    <PropertyCardSkeleton key={`skeleton-${index}`} />
+  ))
+}
 
 export default function Properties() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const toastTimerRef = useRef(null)
+  const {
+    isSaved,
+    isPending,
+    toggleSaved,
+    error: savedError,
+    clearError: clearSavedError,
+  } = useSavedProperties()
 
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCity, setSelectedCity] = useState('')
-  const [sortBy, setSortBy] = useState('default')
+  // The filters, list and place this tab kept when the page was last left
+  const sessionKey = propertiesSessionKey(user)
+  const [kept] = useState(() => readKeptPage(sessionKey))
+
+  // searchTerm is the text in the box; submittedSearch was sent to the API
+  const [searchTerm, setSearchTerm] = useState(kept?.searchTerm ?? '')
+  const [submittedSearch, setSubmittedSearch] = useState(
+    kept?.submittedSearch ?? '',
+  )
+  const [selectedCity, setSelectedCity] = useState(kept?.selectedCity ?? '')
+  // The preferred cities (as JSON) found with no properties for sale: while
+  // they are the profile's, the usual list is region 1
+  const [emptyPreferred, setEmptyPreferred] = useState(
+    kept?.emptyPreferred ?? '',
+  )
+  const [sortBy, setSortBy] = useState(kept?.sortBy ?? 'default')
   const [toastMessage, setToastMessage] = useState('')
 
   const showToast = (message) => {
@@ -37,54 +322,191 @@ export default function Properties() {
     }
   }, [])
 
-  const cities = useMemo(() => {
-    const unique = new Set(mockProperties.map((p) => p.city).filter(Boolean))
-    return Array.from(unique).sort((a, b) => a.localeCompare(b, 'he'))
-  }, [])
+  const preferredCities = [
+    ...new Set(
+      (user?.investorProfile?.preferredCities ?? [])
+        .map((city) => String(city).trim())
+        .filter(Boolean),
+    ),
+  ]
+  const preferredKey = JSON.stringify(preferredCities)
+  const preferredEmpty =
+    preferredCities.length > 0 && emptyPreferred === preferredKey
+
+  // What the API is asked for: the search, else the chosen city, else the
+  // preferred cities in turn, else region 1
+  const sources = submittedSearch
+    ? [{ location: submittedSearch }]
+    : selectedCity
+      ? [{ location: selectedCity }]
+      : preferredCities.length && !preferredEmpty
+        ? preferredCities.map((city) => ({ location: city }))
+        : [{ region: DEFAULT_REGION }]
+  const sourcesKey = JSON.stringify(sources)
+
+  // A new search with nothing to show. No properties in any preferred city:
+  // region 1 instead. Otherwise only the red message is shown, and a search
+  // goes back in the box, to fix or send again.
+  const handleFirstPageFailed = ({ failure, meta }) => {
+    const usualList = !meta.submittedSearch && !meta.selectedCity
+    if (
+      failure === 'empty' &&
+      usualList &&
+      preferredCities.length &&
+      meta.emptyPreferred !== preferredKey
+    ) {
+      setEmptyPreferred(preferredKey)
+      return 'handled'
+    }
+    if (meta.submittedSearch) {
+      setSearchTerm((typed) => typed || meta.submittedSearch)
+    }
+    return 'show'
+  }
+
+  const {
+    items,
+    status,
+    failure,
+    hasMore,
+    loadingMore,
+    showMore,
+    retry,
+    keptListNow,
+    visible,
+  } = usePropertyPages(sourcesKey, {
+    keptFeed: kept?.list?.feed,
+    meta: { submittedSearch, selectedCity, emptyPreferred },
+    onFirstPageFailed: handleFirstPageFailed,
+  })
+
+  // Back to the kept place, when the kept list is the one shown (not when,
+  // say, the preferred cities changed in the profile meanwhile)
+  const [keptScrollY] = useState(() =>
+    kept?.list?.feed.key === sourcesKey ? kept.list.scrollY : null,
+  )
+  const scrollRef = useRef(keptScrollY ?? 0)
+  useLayoutEffect(() => {
+    if (keptScrollY) window.scrollTo(0, keptScrollY)
+  }, [keptScrollY])
+
+  // Kept on leaving the page (another page, a refresh): the filters, the
+  // list and the place. Not after logout, which clears what was kept.
+  const keepRef = useRef(null)
+  useEffect(() => {
+    keepRef.current = {
+      filters: {
+        searchTerm,
+        submittedSearch,
+        selectedCity,
+        emptyPreferred,
+        sortBy,
+      },
+      list: keptListNow(),
+    }
+  })
+  useEffect(() => {
+    const trackScroll = () => {
+      scrollRef.current = window.scrollY
+    }
+    const keepPage = () => {
+      if (!getToken() || !keepRef.current) return
+      const { filters, list } = keepRef.current
+      writePropertiesSession(sessionKey, {
+        savedAt: Date.now(),
+        filters,
+        list: list && { ...list, scrollY: scrollRef.current },
+      })
+    }
+    window.addEventListener('scroll', trackScroll, { passive: true })
+    window.addEventListener('pagehide', keepPage)
+    return () => {
+      window.removeEventListener('scroll', trackScroll)
+      window.removeEventListener('pagehide', keepPage)
+      keepPage()
+    }
+  }, [sessionKey])
+
+  const searchedPlace = submittedSearch || selectedCity
+  const sourceLabel = submittedSearch
+    ? `תוצאות חיפוש עבור ״${submittedSearch}״`
+    : selectedCity
+      ? `נכסים בעיר ${selectedCity}`
+      : preferredEmpty
+        ? 'אין כרגע נכסים למכירה בערים המועדפות שלך · מוצגים נכסים באזור מרכז והשרון'
+        : preferredCities.length
+          ? `נכסים בערים המועדפות שלך: ${preferredCities.join(', ')}`
+          : 'נכסים באזור מרכז והשרון'
 
   const hasActiveFilter =
-    searchTerm.trim() !== '' || selectedCity !== '' || sortBy !== 'default'
+    searchTerm.trim() !== '' ||
+    searchedPlace !== '' ||
+    sortBy !== 'default'
 
-  const filteredProperties = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase()
-
-    const list = mockProperties.filter((property) => {
-      const matchesCity = !selectedCity || property.city === selectedCity
-      const matchesSearch =
-        !query ||
-        property.title?.toLowerCase().includes(query) ||
-        property.city?.toLowerCase().includes(query) ||
-        property.neighborhood?.toLowerCase().includes(query) ||
-        property.address?.toLowerCase().includes(query)
-
-      return matchesCity && matchesSearch
-    })
-
+  // The sort applies to the properties loaded so far
+  const sortedProperties = useMemo(() => {
     if (sortBy === 'price_asc') {
-      return [...list].sort((a, b) => a.price - b.price)
+      return [...items].sort((a, b) => a.price - b.price)
     }
     if (sortBy === 'price_desc') {
-      return [...list].sort((a, b) => b.price - a.price)
+      return [...items].sort((a, b) => b.price - a.price)
     }
+    return items
+  }, [items, sortBy])
 
-    return list
-  }, [searchTerm, selectedCity, sortBy])
+  const shownProperties = sortedProperties.slice(0, visible)
+  const canShowMore = visible < items.length || hasMore
 
-  const handleClearSearch = () => {
+  // The search goes to the API on Enter or the search button, not while
+  // typing. The box empties at once: the line above the results says what
+  // was searched. An empty box does nothing, so a second Enter keeps them.
+  const handleSearchSubmit = (event) => {
+    event.preventDefault()
+    const value = searchTerm.trim()
+    if (!value) return
     setSearchTerm('')
-    showToast('חיפוש הנכסים נוקה')
+    if (value === submittedSearch) {
+      // The same search after it failed: ask again
+      if (status === 'error') retry()
+      return
+    }
+    setSubmittedSearch(value)
+    setSelectedCity('')
+  }
+
+  // The ✕ in the box clears only what is typed there
+  const handleClearTyped = () => {
+    setSearchTerm('')
+  }
+
+  const handleCityChange = (city) => {
+    setSelectedCity(city)
+    setSearchTerm('')
+    setSubmittedSearch('')
+  }
+
+  const handleSortChange = (sort) => {
+    setSortBy(sort)
+    if (sort === 'price_asc') showToast('מוין לפי מחיר: מהנמוך לגבוה')
+    else if (sort === 'price_desc') showToast('מוין לפי מחיר: מהגבוה לנמוך')
   }
 
   const handleResetFilters = () => {
     setSearchTerm('')
+    setSubmittedSearch('')
     setSelectedCity('')
     setSortBy('default')
     showToast('כל הסינונים אופסו')
   }
 
+  // Opens the analysis page on this property; the place here is kept first
   const handleAnalyze = (property) => {
-    navigate('/deal-analyzer', { state: { property } })
+    scrollRef.current = window.scrollY
+    navigate('/analysis', { state: { property } })
+    window.scrollTo(0, 0)
   }
+
+  const nothingToShow = status === 'error' || (status === 'ready' && !items.length)
 
   return (
     <section className="properties-page" dir="rtl">
@@ -110,139 +532,146 @@ export default function Properties() {
       </header>
 
       <div className="properties-controls">
-        <div className="properties-search-wrapper">
-          <input
-            type="text"
-            className="properties-input"
-            placeholder="חיפוש לפי כותרת, עיר, שכונה או רחוב..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            aria-label="חיפוש נכסים"
-          />
-          {searchTerm && (
+        <form
+          className="properties-search-form"
+          role="search"
+          onSubmit={handleSearchSubmit}
+        >
+          <div className="properties-search-wrapper">
             <button
-              type="button"
-              className="properties-clear-btn"
-              onClick={handleClearSearch}
-              aria-label="נקה חיפוש"
-              title="נקה חיפוש"
+              type="submit"
+              className="properties-search-icon"
+              aria-label="חיפוש"
+              title="חיפוש"
             >
-              ✕
+              <Search size={18} aria-hidden="true" />
             </button>
-          )}
-        </div>
+            <input
+              type="text"
+              className="properties-input"
+              placeholder="חיפוש לפי כותרת, עיר, שכונה או רחוב..."
+              value={searchTerm}
+              maxLength={SEARCH_MAX_LENGTH}
+              enterKeyHint="search"
+              onChange={(e) => setSearchTerm(e.target.value)}
+              aria-label="חיפוש נכסים"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                className="properties-clear-btn"
+                onClick={handleClearTyped}
+                aria-label="ניקוי הטקסט בתיבה"
+                title="ניקוי הטקסט בתיבה"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </form>
 
-        <select
-          className="properties-select"
+        <FilterSelect
+          className="properties-select-wrap"
+          label="סינון לפי עיר"
           value={selectedCity}
-          onChange={(e) => {
-            setSelectedCity(e.target.value)
-            if (e.target.value) {
-              showToast(`מציג נכסים בעיר ${e.target.value}`)
-            }
-          }}
-          aria-label="סינון לפי עיר"
-        >
-          <option value="">כל הערים</option>
-          {cities.map((city) => (
-            <option key={city} value={city}>
-              {city}
-            </option>
-          ))}
-        </select>
+          items={CITY_MENU}
+          onChange={handleCityChange}
+        />
 
-        <select
-          className="properties-select"
+        <FilterSelect
+          className="properties-select-wrap"
+          label="מיון לפי מחיר"
           value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value)
-            if (e.target.value === 'price_asc') {
-              showToast('מוין לפי מחיר: מהנמוך לגבוה')
-            } else if (e.target.value === 'price_desc') {
-              showToast('מוין לפי מחיר: מהגבוה לנמוך')
-            }
-          }}
-          aria-label="מיון לפי מחיר"
-        >
-          <option value="default">מיון ברירת מחדל</option>
-          <option value="price_asc">מחיר: מהנמוך לגבוה</option>
-          <option value="price_desc">מחיר: מהגבוה לנמוך</option>
-        </select>
+          items={SORT_MENU}
+          onChange={handleSortChange}
+        />
 
         {hasActiveFilter && (
           <button
             type="button"
             className="properties-reset-btn"
             onClick={handleResetFilters}
+            aria-label="איפוס סינונים"
+            title="איפוס סינונים"
           >
-            איפוס סינונים
+            <RefreshCcw size={18} aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {hasActiveFilter && (
-        <div className="properties-results-count">
-          {filteredProperties.length} נכסים נמצאו
-        </div>
-      )}
+      <div className="properties-results-count">
+        <span role="status">{sourceLabel}</span>
+      </div>
 
-      {filteredProperties.length === 0 ? (
-        <div className="properties-empty">
-          <p>לא נמצאו נכסים התואמים לחיפוש שלך.</p>
+      {savedError && (
+        <p className="compare-saved-error" role="alert">
+          {savedError}
           <button
             type="button"
-            className="properties-reset-btn"
-            onClick={handleResetFilters}
+            aria-label="סגירת ההודעה"
+            onClick={clearSavedError}
           >
-            הצג את כל הנכסים
+            <X size={16} aria-hidden="true" />
           </button>
+        </p>
+      )}
+
+      {status === 'loading' ? (
+        <>
+          <p className="properties-sr-only" role="status">
+            טוען נכסים…
+          </p>
+          <div className="properties-grid">{skeletonCards(SHOW_STEP)}</div>
+        </>
+      ) : nothingToShow ? (
+        <div className="properties-empty properties-empty-error" role="alert">
+          <p>{failureMessage(failure || 'empty', searchedPlace)}</p>
         </div>
       ) : (
-        <div className="properties-grid">
-          {filteredProperties.map((property) => (
-            <article key={property._id} className="property-card">
-              <div className="property-image-wrap">
-                {property.imageUrl ? (
-                  <img
-                    src={property.imageUrl}
-                    alt={property.title}
-                    className="property-image"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="property-image-placeholder">אין תמונה זמינה</div>
-                )}
-                <span className="property-badge">למכירה</span>
-              </div>
+        <>
+          <div className="properties-grid">
+            {shownProperties.map((property) => (
+              <PropertyCard
+                key={property._id}
+                property={property}
+                className="properties-card"
+                isSaved={isSaved(property.id)}
+                isSavePending={isPending(property.id)}
+                onToggleSave={toggleSaved}
+              >
+                <button
+                  type="button"
+                  className="property-analyze-btn"
+                  onClick={() => handleAnalyze(property)}
+                >
+                  ניתוח השקעה
+                </button>
+              </PropertyCard>
+            ))}
+            {loadingMore && skeletonCards(SKELETONS_ON_MORE)}
+          </div>
 
-              <div className="property-content">
-                <div className="property-price">{formatPrice(property.price)}</div>
-                <h2 className="property-title">{property.title}</h2>
-                <p className="property-location">
-                  {[property.city, property.neighborhood, property.address]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-
-                <div className="property-meta">
-                  {property.rooms != null && <span>{property.rooms} חדרים</span>}
-                  {property.sizeSqm != null && <span>{property.sizeSqm} מ״ר</span>}
-                  {property.floor != null && <span>קומה {property.floor}</span>}
-                </div>
-
-                <div className="property-actions">
-                  <button
-                    type="button"
-                    className="property-analyze-btn"
-                    onClick={() => handleAnalyze(property)}
-                  >
-                    ניתוח השקעה
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+          <div className="properties-load-more">
+            {failure && (
+              <p className="properties-load-error" role="alert">
+                {failure === 'limit' ? LIMIT_MESSAGE : FAILED_MESSAGE}
+              </p>
+            )}
+            {canShowMore ? (
+              <button
+                type="button"
+                className="properties-more-btn"
+                onClick={showMore}
+                disabled={loadingMore}
+                aria-busy={loadingMore}
+              >
+                {loadingMore ? 'טוען…' : 'טען עוד נכסים'}
+              </button>
+            ) : (
+              <p className="properties-end">אין נכסים נוספים</p>
+            )}
+          </div>
+        </>
       )}
     </section>
   )

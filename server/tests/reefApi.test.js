@@ -7,6 +7,7 @@ import app from "../app.js";
 import { getListing, searchListings } from "../integrations/reefApi/reef.client.js";
 import {
   ListingNotFoundError,
+  LocationNotFoundError,
   ReefApiError,
 } from "../integrations/reefApi/reef.errors.js";
 import { parseYad2AdId, toSnapshot } from "../integrations/reefApi/reef.mapper.js";
@@ -104,6 +105,18 @@ describe("reef.client", () => {
     await expect(searchListings({}, 1)).rejects.toBeInstanceOf(ReefApiError);
   });
 
+  it("searchListings throws LocationNotFoundError for an unknown place", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        { ok: false, error: { message: "yad2's address search knows no place called 'xyz'." } },
+        400
+      )
+    );
+    await expect(searchListings({ location: "xyz" }, 1)).rejects.toBeInstanceOf(
+      LocationNotFoundError
+    );
+  });
+
   it("getListing returns the listing", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ ok: true, data: { listing: sampleListing } })
@@ -198,6 +211,32 @@ describe("GET /api/properties", () => {
     const res = await request(app).get(`/api/properties?location=${encodeURIComponent("באר שבע")}&deal_type=rent`);
 
     expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns 404 LOCATION_NOT_FOUND for a place Yad2 does not know, and remembers it", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        {
+          ok: false,
+          error: { message: "yad2's address search knows no place called 'כעיחלך'." },
+        },
+        400
+      )
+    );
+    const url = `/api/properties?location=${encodeURIComponent("כעיחלך")}`;
+
+    const res = await request(app).get(url);
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({
+      success: false,
+      code: "LOCATION_NOT_FOUND",
+      message: "Unknown location",
+    });
+
+    // The same name again: answered from memory, no ReefAPI call or credit
+    const again = await request(app).get(url);
+    expect(again.status).toBe(404);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

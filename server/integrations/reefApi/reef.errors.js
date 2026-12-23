@@ -7,6 +7,13 @@ export class ReefApiError extends AppError {
   }
 }
 
+/** Yad2's address search knows no place by the searched name. */
+export class LocationNotFoundError extends AppError {
+  constructor(message = "Unknown location", { cause } = {}) {
+    super(message, { statusCode: 404, code: "LOCATION_NOT_FOUND", cause });
+  }
+}
+
 /** The Yad2 listing does not exist (any more). */
 export class ListingNotFoundError extends AppError {
   constructor(message = "Listing not found") {
