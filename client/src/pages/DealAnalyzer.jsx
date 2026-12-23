@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Calculator, CheckCircle2, History, Info, Loader2 } from 'lucide-react'
 import PropertySelector from '../components/analysis/PropertySelector'
@@ -10,6 +10,7 @@ import GrowthProjection from '../components/analysis/GrowthProjection'
 import InvestmentScore from '../components/analysis/InvestmentScore'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
+import useRentEstimates from '../hooks/useRentEstimates'
 import {
   createAnalysis,
   getAnalysis,
@@ -62,6 +63,11 @@ function pickDefaultProperty(properties, budget) {
   ), properties[0])
 }
 
+// No property selected: no rent estimate
+const NO_RENT = { estimate: null, searching: false, failed: false }
+
+// A new analysis: the rent is the estimate (rentSource 'estimate'), which the
+// page fills in from the property; a typed amount makes it the user's
 function buildInitialInputs(property, profileEquity) {
   const price = property?.price || 0
 
@@ -71,11 +77,38 @@ function buildInitialInputs(property, profileEquity) {
     equity: profileEquity > 0
       ? Math.min(profileEquity, price)
       : Math.round(price * DEFAULT_EQUITY_SHARE),
-    monthlyRent: 5200,
+    monthlyRent: '',
+    rentSource: 'estimate',
     monthlyExpenses: 450,
     interestRate: 4.5,
     mortgageYears: 25,
   }
+}
+
+/**
+ * The values the page shows, calculates and saves: the form's inputs with the
+ * rent filled in. With rentSource 'estimate' the rent is the estimate; while
+ * Yad2 is looked up (or could not be asked), an analysis from the history
+ * keeps the estimate saved in it.
+ */
+function withRent(inputs, { estimate, searching, failed }, savedEstimate) {
+  const rentEstimate = (searching || failed) && savedEstimate ? savedEstimate : estimate
+  return {
+    ...inputs,
+    monthlyRent: inputs.rentSource === 'estimate'
+      ? rentEstimate?.amount ?? ''
+      : inputs.monthlyRent,
+    rentEstimate,
+  }
+}
+
+// A rent from the dashboard stays when the user entered it there;
+// an estimate (or no rent) is estimated again here
+function fromDashboardInputs(inputs = {}) {
+  const typed = inputs.rentSource
+    ? inputs.rentSource !== 'estimate'
+    : inputs.monthlyRent !== '' && inputs.monthlyRent != null
+  return { ...inputs, rentSource: typed ? 'user' : 'estimate' }
 }
 
 // The same limits as the server, so only values it accepts are saved
@@ -185,7 +218,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
         property: incoming
           ? savedItem(incoming._id) || incoming
           : pickDefaultProperty(savedProperties, profile.budget),
-        inputs: deal.inputs,
+        inputs: fromDashboardInputs(deal.inputs),
         // The deal was set up on the dashboard, so it is kept like an edit
         edited: true,
       }
@@ -235,15 +268,21 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   const selectedProperty = properties.find(
     property => property._id === selectedPropertyId
   )
-  const ready = isValidInputs(inputs)
-  const metrics = useMemo(
-    () => calculateInvestment(inputs),
-    [inputs]
-  )
-
   const currentAnalysis = selectedProperty && historyByProperty.get(selectedProperty._id)
+
+  // The rent: the user's amount, or the estimate (the default). Similar
+  // rentals are looked up for the selected property only, once per visit.
+  const estimateFor = useRentEstimates(selectedProperty ? [selectedProperty] : [])
+  const rent = selectedProperty ? estimateFor(selectedProperty) : NO_RENT
+  const { estimate: liveEstimate, searching: rentSearching, failed: rentFailed } = rent
+  const savedEstimate = currentAnalysis?.inputs?.rentEstimate ?? null
+  const values = withRent(inputs, rent, savedEstimate)
+
+  const ready = isValidInputs(values)
+  const metrics = calculateInvestment(values)
+
   const hasChanges = Boolean(selectedProperty) && ready &&
-    !(currentAnalysis && hasSameInputs(currentAnalysis, inputs))
+    !(currentAnalysis && hasSameInputs(currentAnalysis, values))
 
   // A new property is added to the history; a property already there has its
   // analysis updated, and only when the values changed
@@ -289,18 +328,26 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     }
 
     if (!selectedProperty || !ready) return undefined
+    const values = withRent(
+      inputs,
+      { estimate: liveEstimate, searching: rentSearching, failed: rentFailed },
+      savedEstimate
+    )
     const existing = historyRef.current.get(selectedProperty._id)
-    if (existing && hasSameInputs(existing, inputs)) {
+    if (existing && hasSameInputs(existing, values)) {
       pendingRef.current = null
       return undefined
     }
 
     const pending = {
       property: selectedProperty,
-      inputs,
+      inputs: values,
       edited: editedRef.current,
     }
     pendingRef.current = pending
+    // While similar rentals are looked up, wait for them, so the history
+    // gets the final estimate in one save (leaving still saves a change)
+    if (rentSearching) return undefined
     const timer = setTimeout(() => {
       if (pendingRef.current !== pending) return
       pendingRef.current = null
@@ -308,7 +355,16 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     }, AUTOSAVE_DELAY_MS)
 
     return () => clearTimeout(timer)
-  }, [selectedProperty, inputs, ready, enqueueSave])
+  }, [
+    selectedProperty,
+    inputs,
+    liveEstimate,
+    rentSearching,
+    rentFailed,
+    savedEstimate,
+    ready,
+    enqueueSave,
+  ])
 
   // Leaving the page right after a change still saves it
   useEffect(() => () => {
@@ -317,9 +373,14 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     if (pending?.edited) enqueueSave(pending)
   }, [enqueueSave])
 
+  // Typing a rent makes it the user's: it is kept and never replaced
   function updateInput(key, value) {
     editedRef.current = true
-    setInputs(current => ({ ...current, [key]: value }))
+    setInputs(current => ({
+      ...current,
+      [key]: value,
+      ...(key === 'monthlyRent' && { rentSource: 'user' }),
+    }))
   }
 
   // A property with an analysis in the history opens it; a new one starts fresh
@@ -451,15 +512,20 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
           {ready ? <InvestmentMetrics metrics={metrics} /> : (
             <p className="analysis-feedback" role="status">
-              {inputs.monthlyRent === ''
+              {values.monthlyRent === ''
                 ? 'השלימו שכירות חודשית צפויה כדי לחשב תזרים, תשואה וציון לנכס.'
                 : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
             </p>
           )}
 
           <InvestmentForm
-            values={inputs}
+            values={values}
             onChange={updateInput}
+            rent={{
+              source: inputs.rentSource,
+              estimate: values.rentEstimate,
+              searching: rentSearching,
+            }}
             interestRate={inputs.interestRate}
             mortgageYears={inputs.mortgageYears}
             loanAmount={metrics.loanAmount}

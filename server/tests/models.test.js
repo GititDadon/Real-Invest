@@ -202,6 +202,28 @@ describe("Analysis", () => {
     );
   });
 
+  it("keeps the rent source and estimate, and checks their allowed values", async () => {
+    const rentEstimate = { amount: 5615, method: "cbs", city: "ראשון לציון", roomsGroup: "מעל 3 עד 4", period: "רבעון 3, 2026" };
+    const valid = new Analysis({ ...base, source: "link", inputs: { ...base.inputs, rentSource: "estimate", rentEstimate } });
+    expect(await errorPaths(valid)).toEqual([]);
+    expect(valid.inputs.rentEstimate.toObject()).toEqual(rentEstimate);
+
+    const invalid = new Analysis({
+      ...base,
+      source: "link",
+      inputs: { ...base.inputs, rentSource: "mine", rentEstimate: { ...rentEstimate, method: "guess" } },
+    });
+    expect(await errorPaths(invalid)).toEqual(
+      expect.arrayContaining(["inputs.rentSource", "inputs.rentEstimate.method"])
+    );
+  });
+
+  it("an analysis saved before the rent source has none", () => {
+    const old = Analysis.hydrate({ _id: objectId(), ...base, source: "link", propertyId: null });
+    expect(old.inputs.rentSource).toBeUndefined();
+    expect(old.toJSON().inputs).not.toHaveProperty("rentEstimate");
+  });
+
   it("an existing analysis: inputs and results can change, the property cannot", async () => {
     // hydrate() builds a document as if it was loaded from the database
     const existing = Analysis.hydrate({

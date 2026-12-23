@@ -235,6 +235,72 @@
   color: var(--danger);
 }
 
+/* Save mark on the photo, as on the dashboard cards */
+.compare-property-media {
+  position: relative;
+}
+
+.compare-save-button {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  z-index: 2;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-save-button.is-saved {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-save-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.compare-save-button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.compare-save-button:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.compare-saved-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.compare-saved-error button {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
 .compare-property-price {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
@@ -807,6 +873,11 @@
     transform: rotate(90deg);
   }
 
+  .compare-save-button:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: var(--primary-light);
+  }
+
   .compare-chart-tabs button:hover:not(.is-active) {
     border-color: var(--border-hover);
   }
@@ -851,6 +922,11 @@
     width: 40px;
     height: 40px;
     flex-basis: 40px;
+  }
+
+  .compare-save-button {
+    width: 40px;
+    height: 40px;
   }
 
   .compare-section-heading {
@@ -916,6 +992,7 @@
   .compare-property-card:hover .compare-property-art img,
   .compare-add-button,
   .compare-remove-button,
+  .compare-save-button,
   .compare-chart-tabs button,
   .compare-bar-fill,
   .compare-bar-column.is-linked .compare-bar-fill {
@@ -1008,7 +1085,9 @@
 .compare-gallery-counter {
   position: absolute;
   top: 10px;
-  inset-inline-end: 10px;
+  /* A physical side: with direction: ltr below, inset-inline-end would put it
+     on the right, under the save button */
+  left: 10px;
   padding: 2px 8px;
   border-radius: 20px;
   background: rgba(20, 37, 35, 0.6); /* --primary-dark, translucent */
@@ -1050,6 +1129,153 @@
   opacity: 1;
 }
 
+/* Expand button: bottom right, as on the dashboard cards */
+.compare-gallery-expand {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 1;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: zoom-in;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-gallery-expand:hover {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-gallery-expand:active {
+  transform: scale(0.92);
+}
+
+.compare-gallery-expand:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+/* Full-size viewer */
+.compare-viewer {
+  display: none;
+  min-width: min(320px, 95vw);
+  min-height: 200px;
+  max-width: 95vw;
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  background: var(--primary-dark, #142523);
+}
+
+.compare-viewer[open] {
+  display: grid;
+  place-items: center;
+}
+
+.compare-viewer::backdrop {
+  background: rgb(7 26 22 / 80%);
+}
+
+.compare-viewer img {
+  display: block;
+  width: auto;
+  max-width: 95vw;
+  max-height: 90dvh;
+  object-fit: contain;
+  user-select: none;
+  animation: compareGalleryFade 200ms ease;
+}
+
+body:has(.compare-viewer[open]) {
+  overflow: hidden;
+}
+
+.compare-viewer-close,
+.compare-viewer-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-viewer-close {
+  top: 12px;
+  left: 12px;
+  width: 40px;
+  height: 40px;
+}
+
+.compare-viewer-arrow {
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translateY(-50%);
+}
+
+/* RTL: "previous" sits on the right, "next" on the left */
+.compare-viewer-arrow.is-prev {
+  right: 12px;
+}
+
+.compare-viewer-arrow.is-next {
+  left: 12px;
+}
+
+.compare-viewer-close:hover,
+.compare-viewer-arrow:hover {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-viewer-close:active {
+  transform: scale(0.92);
+}
+
+.compare-viewer-arrow:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.compare-viewer-close:focus-visible,
+.compare-viewer-arrow:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.compare-viewer-counter {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 11px;
+  border-radius: 20px;
+  background: rgba(20, 37, 35, 0.7); /* --primary-dark, translucent */
+  color: white;
+  font-size: 14px;
+  direction: ltr;
+}
+
 /* Touch screens have no hover: keep the controls softly visible */
 @media (hover: none) {
   .compare-gallery-arrow,
@@ -1058,14 +1284,37 @@
   }
 }
 
+@media (max-width: 640px) {
+  .compare-gallery-expand {
+    width: 40px;
+    height: 40px;
+  }
+
+  .compare-viewer-arrow {
+    width: 42px;
+    height: 42px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .compare-gallery img {
+  .compare-gallery img,
+  .compare-viewer img {
     animation: none;
   }
 
   .compare-gallery-arrow,
-  .compare-gallery-arrow:active {
+  .compare-gallery-arrow:active,
+  .compare-viewer-arrow,
+  .compare-viewer-arrow:active {
     transform: translateY(-50%);
+    transition: none;
+  }
+
+  .compare-gallery-expand,
+  .compare-gallery-expand:active,
+  .compare-viewer-close,
+  .compare-viewer-close:active {
+    transform: none;
     transition: none;
   }
 
@@ -1350,6 +1599,75 @@
   .compare-limit-option:active:not(:disabled) {
     transform: none;
     transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Only one property: a notice in the room of the missing cards,
+   built like the "comparison is full" notice, dashed and in info colours
+   ------------------------------------------------------------------ */
+
+/* The room of the two missing cards, as tall as the card beside it */
+.compare-add-more-slot {
+  grid-column: span 2;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  scroll-snap-align: start;
+}
+
+/* The notice keeps its own size in the middle of that room */
+.compare-add-more {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  padding: 14px;
+  border: 1.5px dashed var(--border-hover);
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  animation: compareNoticeIn 220ms ease both;
+}
+
+.compare-add-more > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-add-more-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.compare-add-more h3 {
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.compare-add-more p {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* On phones the row scrolls sideways: the room is one card wide */
+@media (max-width: 640px) {
+  .compare-add-more-slot {
+    grid-column: span 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-add-more {
+    animation: none;
   }
 }
 
@@ -1689,4 +2007,18 @@
   .compare-picker-form .compare-picker-controls {
     flex-direction: row;
   }
+}
+
+/* Monthly rent: the label with its question mark */
+.compare-property-inputs .rent-label {
+  display: flex;
+  align-items: flex-start;
+  min-height: 36px;
+  margin-bottom: 5px;
+}
+
+.compare-property-inputs .rent-label label {
+  min-height: 0;
+  margin-bottom: 0;
+  padding-top: 4px;
 }

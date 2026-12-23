@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   Building,
   Building2,
   House,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
 import PropertyImageGallery from './PropertyImageGallery'
+import { RentHint, RentSuggestion } from '../common/RentHint'
 
 // Icon per Yad2 property type (matched by keyword, apartment as fallback)
 function PropertyTypeIcon({ type = '', ...props }) {
@@ -25,6 +27,10 @@ export default function ComparePropertyCard({
   onActivate = () => {},
   onRemove,
   onMonthlyInputChange,
+  onUseRentEstimate,
+  isSaved = false,
+  isSavePending = false,
+  onToggleSave,
 }) {
   return (
     <article
@@ -40,12 +46,35 @@ export default function ComparePropertyCard({
         }
       }}
     >
-      <PropertyImageGallery
-        images={property.images?.length
-          ? property.images
-          : [property.imageUrl].filter(Boolean)}
-        city={property.city}
-      />
+      <div className="compare-property-media">
+        <PropertyImageGallery
+          images={property.images?.length
+            ? property.images
+            : [property.imageUrl].filter(Boolean)}
+          city={property.city}
+          onViewerClose={() => onActivate(null)}
+        />
+        {onToggleSave && (
+          <button
+            className={`compare-save-button${isSaved ? ' is-saved' : ''}`}
+            type="button"
+            aria-pressed={isSaved}
+            aria-busy={isSavePending}
+            aria-label={isSaved
+              ? `הסרת ${property.city} מהנכסים השמורים`
+              : `שמירת ${property.city} בנכסים השמורים`}
+            title={isSaved ? 'שמור · לחיצה מסירה מהשמורים' : 'שמירה בנכסים השמורים'}
+            disabled={isSavePending}
+            onClick={() => onToggleSave(property.id)}
+          >
+            <Bookmark
+              size={18}
+              fill={isSaved ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+      </div>
       <div className="compare-property-body">
         <div className="compare-property-title-row">
           <div className="compare-property-info">
@@ -88,9 +117,17 @@ export default function ComparePropertyCard({
         </strong>
         <div className="compare-property-inputs">
           <div>
-            <label htmlFor={`rent-${property.id}`}>
-              שכירות חודשית 
-            </label>
+            <div className="rent-label">
+              <label htmlFor={`rent-${property.id}`}>
+                שכירות חודשית
+              </label>
+              <RentHint
+                source={property.rentSource}
+                amount={property.monthlyRentInput}
+                estimate={property.rentEstimate}
+                searching={property.rentSearching}
+              />
+            </div>
             <input
               id={`rent-${property.id}`}
               type="number"
@@ -104,6 +141,12 @@ export default function ComparePropertyCard({
                 'monthlyRent',
                 event.target.value
               )}
+            />
+            <RentSuggestion
+              source={property.rentSource}
+              amount={property.monthlyRentInput}
+              estimate={property.rentEstimate}
+              onUse={() => onUseRentEstimate?.(property.id)}
             />
           </div>
           <div>

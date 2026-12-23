@@ -66,6 +66,9 @@ export function resolveInputs(inputs, listingPrice = null) {
     interestRate: inputs.interestRate,
     mortgageYears: inputs.mortgageYears,
     monthlyOperatingExpenses: inputs.monthlyOperatingExpenses ?? 0,
+    // Kept as sent; the results do not use them
+    ...(inputs.rentSource !== undefined && { rentSource: inputs.rentSource }),
+    ...(inputs.rentEstimate !== undefined && { rentEstimate: inputs.rentEstimate }),
   };
 }
 

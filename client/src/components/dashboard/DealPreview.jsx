@@ -5,6 +5,7 @@ import {
   calculateInvestmentScore,
 } from '../../utils/investmentCalculations'
 import money from '../../utils/formatCurrency'
+import { RentHint, RentSuggestion } from '../common/RentHint'
 
 const fields = [
   ['purchasePrice', 'מחיר רכישה (₪)', 1],
@@ -84,10 +85,21 @@ export default function DealPreview({
         {fields.map(([key, label]) => {
           const raw = inputs[key]
           const format = focused !== key && raw !== '' && Number.isFinite(+raw)
+          const isRent = key === 'monthlyRent'
           return (
             <label key={key}>
-              {label}
+              {isRent ? (
+                <span className="rent-label">
+                  {label}
+                  <RentHint
+                    source={inputs.rentSource}
+                    amount={inputs.monthlyRent}
+                    estimate={inputs.rentEstimate}
+                  />
+                </span>
+              ) : label}
               <input
+                aria-label={isRent ? label : undefined}
                 dir="ltr"
                 type="text"
                 inputMode="decimal"
@@ -104,9 +116,22 @@ export default function DealPreview({
                 onChange={(event) => {
                   const value = event.target.value.replaceAll(',', '')
                   if (/^\d*\.?\d*$/.test(value))
-                    setInputs({ ...inputs, [key]: value })
+                    setInputs({
+                      ...inputs,
+                      [key]: value,
+                      // A typed rent is the user's and is kept
+                      ...(isRent && { rentSource: 'user' }),
+                    })
                 }}
               />
+              {isRent && (
+                <RentSuggestion
+                  source={inputs.rentSource}
+                  amount={inputs.monthlyRent}
+                  estimate={inputs.rentEstimate}
+                  onUse={() => setInputs({ ...inputs, rentSource: 'estimate' })}
+                />
+              )}
             </label>
           )
         })}

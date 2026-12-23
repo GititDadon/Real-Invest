@@ -1,21 +1,51 @@
 import mongoose from "mongoose";
 import {
   ANALYSIS_SOURCES,
+  RENT_ESTIMATE_METHODS,
+  RENT_SOURCES,
   RISK_LEVELS,
   SNAPSHOT_SOURCES,
 } from "../config/constants.js";
 import { frozenPropertySnapshotSchema } from "./schemas/propertySnapshot.schema.js";
+
+// The automatic rent estimate, with the details its explanation needs
+// (which ones depends on the method; the validator checks them)
+const rentEstimateSchema = new mongoose.Schema(
+  {
+    amount: { type: Number, required: true, min: 0 },
+    method: { type: String, required: true, enum: RENT_ESTIMATE_METHODS },
+    // comparables: similar Yad2 rentals
+    count: Number,
+    neighborhood: String,
+    pricePerSqm: Number,
+    sizeSqm: Number,
+    // cbs: the CBS average rent
+    city: String,
+    roomsGroup: String,
+    // yield / national: price × gross yield ÷ 12
+    price: Number,
+    yieldPercent: Number,
+    district: String,
+    period: String,
+  },
+  { _id: false }
+);
 
 // The simulation data the user entered
 const inputsSchema = new mongoose.Schema(
   {
     purchasePrice: { type: Number, required: true, min: 1 },
     equity: { type: Number, required: true, min: 0 },
+    // The rent the results use: the user's amount, or the estimate
     estimatedMonthlyRent: { type: Number, required: true, min: 0 },
     mortgageAmount: { type: Number, required: true, min: 0 },
     interestRate: { type: Number, required: true, min: 0, max: 30 },
     mortgageYears: { type: Number, required: true, min: 1, max: 40 },
     monthlyOperatingExpenses: { type: Number, min: 0, default: 0 },
+    // Whose rent it is; missing in analyses saved before it existed
+    rentSource: { type: String, enum: RENT_SOURCES },
+    // The estimate, kept also when the user entered another amount
+    rentEstimate: { type: rentEstimateSchema, default: undefined },
   },
   { _id: false }
 );

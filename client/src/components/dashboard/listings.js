@@ -1,4 +1,32 @@
 import { calculateInvestment } from '../../utils/investmentCalculations.js'
+import { estimateBaseRent } from '../../utils/rentEstimate.js'
+
+// A dashboard listing in the field names of the rent estimate
+export function toRentSubject(item) {
+  return {
+    city: item.city,
+    neighborhood: item.area,
+    propertyType: item.type,
+    rooms: item.rooms,
+    sizeSqm: item.sizeSqm,
+    price: item.price,
+  }
+}
+
+/**
+ * The rent of a listing: an amount that came with it is kept ('user');
+ * otherwise the estimate is the default ('estimate'). The estimate is kept
+ * in both cases, so it can be shown next to the amount.
+ */
+export function withRent(item, rentEstimate = estimateBaseRent(toRentSubject(item))) {
+  if (item.rentSource === 'user') return { ...item, rentEstimate }
+  return {
+    ...item,
+    rent: rentEstimate?.amount ?? 0,
+    rentEstimate,
+    rentSource: rentEstimate ? 'estimate' : null,
+  }
+}
 
 export function normalizeListings(rows) {
   return rows
@@ -23,10 +51,16 @@ export function normalizeListings(rows) {
       rooms: row.rooms,
       type: row.property_type ?? row.propertyType,
       size: Number(row.sizeSqm ?? row.size_m2 ?? row.built_size_m2) || null,
+      // For the rent estimate: built area first, like the rest of the app
+      sizeSqm: Number(row.built_size_m2) || Number(row.sizeSqm ?? row.size_m2) || null,
       floor: row.location?.floor ?? row.floor,
       title: row.title || row.city || 'נכס למכירה',
       image: row.imageUrl || row.images?.[0],
       rent: Number(row.monthlyRent ?? row.estimatedMonthlyRent) || 0,
+    }))
+    .map((item) => withRent({
+      ...item,
+      rentSource: item.rent > 0 ? 'user' : null,
     }))
 }
 

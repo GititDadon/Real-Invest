@@ -460,3 +460,8 @@
   background: var(--danger-bg);
   color: var(--danger);
 }
+
+/* Monthly rent: the label with its question mark */
+.saved-dialog__label.rent-label {
+  display: flex;
+}
