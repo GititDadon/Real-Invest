@@ -43,6 +43,37 @@ export default function AnalysisDetailsDialog({
 
   if (!analysis) return null
 
+  const purchasePrice =
+    analysis.purchasePrice ??
+    analysis.inputs?.purchasePrice ??
+    analysis.propertyPrice ??
+    null
+
+  const estimatedMonthlyRent =
+    analysis.estimatedMonthlyRent ??
+    analysis.inputs?.estimatedMonthlyRent ??
+    analysis.inputs?.monthlyRent ??
+    analysis.monthlyRent ??
+    null
+
+  const grossYield = analysis.grossYield ?? analysis.results?.grossYield ?? null
+
+  const rawCashFlow =
+    analysis.monthlyCashFlow ?? analysis.results?.monthlyCashFlow
+  const hasCashFlow =
+    typeof rawCashFlow === 'number' && !Number.isNaN(rawCashFlow)
+  const cashFlowClass = hasCashFlow
+    ? rawCashFlow >= 0
+      ? 'saved-cashflow--positive'
+      : 'saved-cashflow--negative'
+    : ''
+
+  const propertyTitle =
+    analysis.propertyTitle ||
+    analysis.propertySnapshot?.title ||
+    analysis.title ||
+    'ניתוח נכס'
+
   return (
     <div
       className="saved-dialog-backdrop"
@@ -58,7 +89,7 @@ export default function AnalysisDetailsDialog({
       >
         <div className="saved-dialog__header">
           <h2 id="analysis-details-title" className="saved-dialog__title">
-            פרטי ניתוח שמור — {analysis.propertyTitle}
+            פרטי ניתוח שמור — {propertyTitle}
           </h2>
           <button
             type="button"
@@ -74,7 +105,7 @@ export default function AnalysisDetailsDialog({
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">עיר וכתובת</div>
             <div className="saved-dialog__value">
-              {analysis.propertyLocation || '—'}
+              {analysis.propertyLocation || analysis.city || '—'}
             </div>
           </div>
 
@@ -88,48 +119,47 @@ export default function AnalysisDetailsDialog({
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">מחיר רכישה</div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(analysis.purchasePrice)}
+              {formatCurrency(purchasePrice)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">שכירות חודשית משוערת</div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(analysis.estimatedMonthlyRent)}
+              {formatCurrency(estimatedMonthlyRent)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">הון עצמי / משכנתא</div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(analysis.equity)} / {formatCurrency(analysis.mortgageAmount)}
+              {formatCurrency(analysis.equity)} /{' '}
+              {formatCurrency(analysis.mortgageAmount)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">תשואה ברוטו</div>
             <div className="saved-dialog__value saved-num">
-              {formatYield(analysis.grossYield)}
+              {formatYield(grossYield)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">תזרים חודשי</div>
             <div
-              className={`saved-dialog__value saved-num ${
-                analysis.monthlyCashFlow >= 0
-                  ? 'saved-cashflow--positive'
-                  : 'saved-cashflow--negative'
-              }`}
+              className={`saved-dialog__value saved-num ${cashFlowClass}`}
             >
-              {formatCurrency(analysis.monthlyCashFlow)}
+              {formatCurrency(rawCashFlow)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">ציון ורמת סיכון</div>
             <div className="saved-dialog__value saved-num">
-              {typeof analysis.score === 'number' ? `${analysis.score}/100 · ` : ''}
+              {typeof analysis.score === 'number'
+                ? `${analysis.score}/100 · `
+                : ''}
               {RISK_LABELS[analysis.riskLevel] || analysis.riskLevel || '—'}
             </div>
           </div>
@@ -146,7 +176,7 @@ export default function AnalysisDetailsDialog({
           <button
             type="button"
             className="saved-btn saved-btn--primary btn"
-            onClick={() => onOpenFullAnalysis(analysis)}
+            onClick={() => onOpenFullAnalysis?.(analysis)}
           >
             פתיחת ניתוח מלא
           </button>

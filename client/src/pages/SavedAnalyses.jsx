@@ -1,4 +1,4 @@
-import { SavedRowActions, RiskFilterDropdown } from '../components/saved/SavedUiControls'
+import { deleteAnalysis } from '../services/analysisApi'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { mockAnalyses } from '../data/mockAnalyses'
@@ -45,6 +45,8 @@ export default function SavedAnalyses() {
   const [sortBy, setSortBy] = useState('date')
   const [selectedDetails, setSelectedDetails] = useState(null)
   const [selectedForDelete, setSelectedForDelete] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || riskFilter !== 'all' || sortBy !== 'date'
@@ -113,9 +115,23 @@ export default function SavedAnalyses() {
     navigate('/analysis')
   }
 
-  function handleConfirmDelete(analysisId) {
-    setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
-    setSelectedForDelete(null)
+  async function handleConfirmDelete(analysisId) {
+    if (!analysisId || isDeleting) return
+
+    setIsDeleting(true)
+    setDeleteError('')
+
+    try {
+      await deleteAnalysis(analysisId)
+      setAnalyses((prev) =>
+        prev.filter((item) => (item._id || item.id) !== analysisId)
+      )
+      setSelectedForDelete(null)
+    } catch (err) {
+      setDeleteError(err?.message || 'שגיאה במחיקת הניתוח')
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   return (
@@ -182,12 +198,21 @@ export default function SavedAnalyses() {
         hasActiveFilters={hasActiveFilters}
       />
 
+      {deleteError && (
+        <p className="saved-error" role="alert">
+          {deleteError}
+        </p>
+      )}
+
       {filteredAnalyses.length > 0 ? (
         <SavedAnalysisTable
           analyses={filteredAnalyses}
           onViewDetails={(item) => setSelectedDetails(item)}
           onOpenFullAnalysis={handleOpenFullAnalysis}
-          onRequestDelete={(item) => setSelectedForDelete(item)}
+          onRequestDelete={(item) => {
+            setDeleteError('')
+            setSelectedForDelete(item)
+          }}
         />
       ) : (
         <SavedEmptyState
@@ -205,7 +230,13 @@ export default function SavedAnalyses() {
 
       <DeleteAnalysisDialog
         analysis={selectedForDelete}
-        onCancel={() => setSelectedForDelete(null)}
+        isDeleting={isDeleting}
+        onCancel={() => {
+          if (!isDeleting) {
+            setDeleteError('')
+            setSelectedForDelete(null)
+          }
+        }}
         onConfirm={handleConfirmDelete}
       />
     </section>

@@ -20,3 +20,16 @@ export function saveAnalysis(analysis) {
 
   return newAnalysis
 }
+
+export async function deleteAnalysis(analysisId) {
+  const response = await fetch(
+    `/api/analyses/${encodeURIComponent(analysisId)}`,
+    { method: 'DELETE' }
+  )
+
+  if (!response.ok) {
+    throw new Error('מחיקת הניתוח נכשלה')
+  }
+
+  return response.json().catch(() => ({ ok: true }))
+}

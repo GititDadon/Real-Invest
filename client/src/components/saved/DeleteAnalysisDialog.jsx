@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { getPropertyDisplayName } from '../../utils/savedHelpers'
 
 export default function DeleteAnalysisDialog({
   analysis,
+  isDeleting = false,
   onCancel,
   onConfirm,
 }) {
@@ -9,22 +11,25 @@ export default function DeleteAnalysisDialog({
     if (!analysis) return undefined
 
     function handleKeyDown(event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isDeleting) {
         onCancel()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [analysis, onCancel])
+  }, [analysis, isDeleting, onCancel])
 
   if (!analysis) return null
+
+  const propertyName = getPropertyDisplayName(analysis)
+  const analysisId = analysis._id || analysis.id
 
   return (
     <div
       className="saved-dialog-backdrop"
       role="presentation"
-      onClick={onCancel}
+      onClick={isDeleting ? undefined : onCancel}
     >
       <div
         className="saved-dialog"
@@ -39,16 +44,17 @@ export default function DeleteAnalysisDialog({
           </h2>
           <button
             type="button"
-            className="saved-btn btn"
+            className="saved-modal__close"
             onClick={onCancel}
-            aria-label="ביטול מחיקה"
+            disabled={isDeleting}
+            aria-label="סגירת חלון"
           >
-            סגירה
+            ×
           </button>
         </div>
 
         <p className="saved-empty__desc">
-          למחוק את הניתוח עבור <strong>{analysis.propertyTitle}</strong>? הפעולה תסיר אותו מהרשימה המקומית.
+          למחוק את הניתוח עבור <strong>{propertyName}</strong>? הפעולה תסיר אותו מהניתוחים השמורים.
         </p>
 
         <div className="saved-dialog__footer">
@@ -56,15 +62,17 @@ export default function DeleteAnalysisDialog({
             type="button"
             className="saved-btn btn"
             onClick={onCancel}
+            disabled={isDeleting}
           >
             ביטול
           </button>
           <button
             type="button"
             className="saved-btn saved-btn--danger btn"
-            onClick={() => onConfirm(analysis._id)}
+            disabled={isDeleting}
+            onClick={() => onConfirm(analysisId)}
           >
-            מחיקה
+            {isDeleting ? 'מוחק...' : 'מחיקה'}
           </button>
         </div>
       </div>

@@ -1,8 +1,11 @@
-
+import "dotenv/config";
+import connectDB from "./config/db.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import propertyRoutes from "./routes/property.routes.js";
+import analysisRoutes from "./routes/analysis.routes.js";
+
 const app = express();
 
 app.use(helmet());
@@ -23,5 +26,8 @@ app.get("/api/health", (req, res) => {
 
 // נתיבי הנכסים
 app.use("/api/properties", propertyRoutes);
+
+// נתיבי הניתוחים
+app.use("/api/analyses", analysisRoutes);
 
 export default app;
