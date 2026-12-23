@@ -197,11 +197,11 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     clearError: clearSavedPropertyError,
   } = useSavedProperties()
   const profile = user?.investorProfile ?? {}
-  const deal = useLocation().state?.dashboardDeal
+  const { dashboardDeal: deal, property: chosenProperty } = useLocation().state ?? {}
 
   // What opens first: an analysis from the history page, a deal from the
-  // dashboard, the last analysis in the history, or a new one for the saved
-  // property closest to the budget
+  // dashboard, a property from the property pool, the last analysis in the
+  // history, or a new one for the saved property closest to the budget
   const [start] = useState(() => {
     const byProperty = latestByProperty(history.analyses)
     if (history.opened) {
@@ -242,6 +242,17 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
         // The deal was set up on the dashboard, so it is kept like an edit
         edited: true,
       }
+    } else if (chosenProperty) {
+      // Like choosing it in the list: its analysis from the history, or a new one
+      const property = savedItem(chosenProperty._id) || chosenProperty
+      const existing = byProperty.get(property._id)
+      opening = existing
+        ? { ...fromHistory(existing), property }
+        : {
+          property,
+          inputs: buildInitialInputs(property, profile.equity),
+          edited: false,
+        }
     } else if (history.analyses[0]) {
       opening = fromHistory(history.analyses[0])
     } else {

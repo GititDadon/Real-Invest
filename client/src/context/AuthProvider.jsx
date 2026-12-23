@@ -4,6 +4,7 @@ import { UNAUTHORIZED_EVENT } from '../services/api'
 import * as authApi from '../services/authApi'
 import * as userApi from '../services/userApi'
 import { getToken } from '../services/tokenStorage'
+import { clearPropertiesSessions } from '../utils/propertiesSession'
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -55,8 +56,11 @@ export default function AuthProvider({ children }) {
     return newUser
   }
 
+  // The properties page's kept filters go too: after a new login it starts
+  // from its defaults
   const logout = () => {
     authApi.logout()
+    clearPropertiesSessions()
     setUser(null)
   }
 
