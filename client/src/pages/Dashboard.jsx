@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Bookmark,
@@ -25,10 +25,14 @@ import DashboardCardSkeleton from '../components/dashboard/DashboardCardSkeleton
 import DashboardCardGallery from '../components/dashboard/DashboardCardGallery'
 import OpportunityMap from '../components/dashboard/OpportunityMap'
 import {
+  isResidential,
+  isPlot,
   normalizeListings,
   searchListings,
 } from '../components/dashboard/listings'
 import '../styles/dashboard-premium.css'
+
+const InvestmentAdvisor = lazy(() => import('../components/dashboard/InvestmentAdvisor'))
 
 const defaults = {
   monthlyExpenses: 450,
@@ -134,6 +138,7 @@ function PropertyCard({
   pending,
   onMark,
   onOpen,
+  onAdvisor,
 }) {
   const result =
     inputs.monthlyRent !== '' && +inputs.equity <= +inputs.purchasePrice
@@ -206,36 +211,47 @@ function PropertyCard({
             </span>
           )}
         </div>
-        <p className="rd-rent rent-label">
-          {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
-          {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
-          <RentHint
-            source={inputs.rentSource}
-            amount={inputs.monthlyRent}
-            estimate={inputs.rentEstimate}
-          />
-        </p>
-        {result ? (
-          <div className="rd-values">
-            <div>
-              תזרים חודשי<b>{money(result.monthlyCashFlow)}</b>
-            </div>
-            <div>
-              תשואה ברוטו<b>{result.grossYield.toFixed(2)}%</b>
-            </div>
-          </div>
+        {isPlot(item) ? (
+          <p className="rd-rent">מגרש · ניתוח שכירות למגורים אינו חל על נכס זה.</p>
         ) : (
-          <p>
-            {+inputs.equity > +inputs.purchasePrice
-              ? 'יש לעדכן את סכום ההון העצמי לעסקה'
-              : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
-          </p>
+          <>
+            <p className="rd-rent rent-label">
+              {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
+              {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
+              <RentHint
+                source={inputs.rentSource}
+                amount={inputs.monthlyRent}
+                estimate={inputs.rentEstimate}
+              />
+            </p>
+            {result ? (
+              <div className="rd-values">
+                <div>
+                  תזרים חודשי<b>{money(result.monthlyCashFlow)}</b>
+                </div>
+                <div>
+                  תשואה ברוטו<b>{result.grossYield.toFixed(2)}%</b>
+                </div>
+              </div>
+            ) : (
+              <p>
+                {+inputs.equity > +inputs.purchasePrice
+                  ? 'יש לעדכן את סכום ההון העצמי לעסקה'
+                  : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
+              </p>
+            )}
+            <div className="rd-card-actions">
+              {onAdvisor && (
+                <button className="rd-advisor-open" aria-haspopup="dialog" onClick={onAdvisor}>
+                  לייעוץ השקעות חכם
+                </button>
+              )}
+              <button className="rd-primary" onClick={onOpen}>
+                לבדיקת העסקה <ArrowLeft size={18} />
+              </button>
+            </div>
+          </>
         )}
-        <div className="rd-card-actions">
-          <button className="rd-primary" onClick={onOpen}>
-            לבדיקת העסקה <ArrowLeft size={18} />
-          </button>
-        </div>
       </div>
     </article>
   )
@@ -244,6 +260,8 @@ function PropertyCard({
 export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [advisor, setAdvisor] = useState(null)
+  const [rentDrafts, setRentDrafts] = useState(() => new Map())
   const navigation = useNavigationType()
   const returnKey =
     'realvest.dashboard.return.' + (user?.email || user?._id || 'guest')
@@ -425,6 +443,21 @@ export default function Dashboard() {
   }
   return (
     <div className={'rd' + (query ? ' rd-searching' : '')}>
+      {advisor && (
+        <Suspense fallback={<p role="status">טוענים את היועץ…</p>}>
+          <InvestmentAdvisor
+            {...advisor}
+            profile={profile}
+            searchEquity={criteria?.equity}
+            saved={rentDrafts.get(advisor.item.id)}
+            onClose={changes => {
+              setRentDrafts(old => new Map(old).set(advisor.item.id, changes))
+              setAdvisor(null)
+            }}
+            onAnalyze={(inputs, item) => analyze(item, inputs)}
+          />
+        </Suspense>
+      )}
       <DashboardHero
         draft={draft}
         inputRef={input}
@@ -574,6 +607,9 @@ export default function Dashboard() {
                   marked={isSaved(item.id)}
                   pending={isPending(item.id)}
                   onMark={() => toggleSaved(item.id)}
+                  onAdvisor={isResidential(item)
+                    ? () => setAdvisor({ item, inputs: withDealRent(inputs) })
+                    : undefined}
                   onOpen={() => analyze(item, inputs)}
                 />
               )

@@ -20,7 +20,9 @@ export function toRentSubject(item) {
  * otherwise the estimate is the default ('estimate'). The estimate is kept
  * in both cases, so it can be shown next to the amount.
  */
-export function withRent(item, rentEstimate = estimateBaseRent(toRentSubject(item))) {
+export function withRent(item, rentEstimate) {
+  if (isPlot(item)) return { ...item, rent: 0, rentSource: null, rentEstimate: null }
+  if (rentEstimate === undefined) rentEstimate = estimateBaseRent(toRentSubject(item))
   if (item.rentSource === 'user') return { ...item, rentEstimate }
   return {
     ...item,
@@ -156,4 +158,27 @@ export function matchCriteria(item, f, terms, budget) {
     if (f.minYield !== null && metrics.grossYield < f.minYield) return false
   }
   return true
+}
+export function isPlot(item) {
+  return item.sizeLabel === 'שטח קרקע' ||
+    /מגרש|קרקע|חלקה|\b(?:land|plot)\b/i.test(item.type ?? item.title)
+}
+
+const homes = new Set([
+  'דירה', 'דירת מגורים', 'דירת גן', 'דירת גג', 'גג/פנטהאוז', 'פנטהאוז',
+  'מיני פנטהאוז', 'דופלקס', 'טריפלקס', 'בית פרטי', 'בית פרטי/קוטג',
+  'קוטג', 'וילה', 'דו משפחתי', 'בית דו משפחתי', 'יחידת דיור', 'דירת סטודיו',
+  'apartment', 'flat', 'garden apartment', 'penthouse', 'duplex', 'triplex',
+  'house', 'private house', 'detached house', 'semi detached', 'semi detached house',
+  'villa', 'cottage', 'townhouse', 'studio apartment',
+])
+
+export function isResidential(row) {
+  if (!row || isPlot(row)) return false
+  const type = [row?.property_type, row?.propertyType, row?.type]
+    .find(value => typeof value === 'string' && value.trim())
+  if (!type) return false
+  const key = type.toLowerCase().replace(/['’׳]/g, '').replace(/[-־_–]/g, ' ')
+    .replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim()
+  return homes.has(key)
 }
