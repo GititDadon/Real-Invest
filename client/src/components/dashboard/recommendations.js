@@ -1,5 +1,4 @@
-import { matchCriteria } from './listings.js'
-import { calculateInvestment } from '../../utils/investmentCalculations.js'
+import { grossYield, matchCriteria } from './listings.js'
 
 // Relax exactly one bound; never invent listings or missing rent.
 export function recommendAlternatives(items, criteria, terms, budget) {
@@ -22,6 +21,6 @@ export function recommendAlternatives(items, criteria, terms, budget) {
   add('minPrice', item => item.price, -1)
   add('maxRooms', item => Number(item.rooms) || NaN, 1)
   add('minRooms', item => Number(item.rooms) || NaN, -1)
-  add('minYield', item => item.rent > 0 ? Math.floor(calculateInvestment({ ...terms, purchasePrice: item.price, monthlyRent: item.rent }).grossYield * 100) / 100 : NaN, -1)
+  add('minYield', item => item.rent > 0 ? Math.floor(grossYield(item.rent, item.price) * 100) / 100 : NaN, -1)
   return results
 }
