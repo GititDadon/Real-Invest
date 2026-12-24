@@ -34,6 +34,8 @@ const initialInputs = {
   mortgageYears: 25,
 }
 
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/
+
 export default function DealAnalyzer() {
   const [selectedPropertyId, setSelectedPropertyId] = useState(
     defaultProperty?._id || ''
@@ -41,6 +43,8 @@ export default function DealAnalyzer() {
   const [inputs, setInputs] = useState(initialInputs)
   const [savedMessage, setSavedMessage] = useState('')
   const [saveError, setSaveError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
 
   const selectedProperty = mockProperties.find(
     property => property._id === selectedPropertyId
@@ -54,6 +58,7 @@ export default function DealAnalyzer() {
     setInputs(current => ({ ...current, [key]: value }))
     setSavedMessage('')
     setSaveError('')
+    setIsSaved(false)
   }
 
   function selectProperty(property) {
@@ -61,24 +66,40 @@ export default function DealAnalyzer() {
     updateInput('purchasePrice', property.price)
   }
 
-  function handleSave() {
+  async function handleSave() {
+    if (isSaving) return
+
     setSavedMessage('')
     setSaveError('')
+    setIsSaving(true)
+
+    const rawPropertyId = selectedProperty?._id ? String(selectedProperty._id) : ''
+    const hasValidObjectId = OBJECT_ID_REGEX.test(rawPropertyId)
 
     try {
-      saveAnalysis({
-        propertyId: selectedProperty?._id || null,
+      await saveAnalysis({
+        propertyId: hasValidObjectId ? rawPropertyId : null,
+        externalPropertyId: rawPropertyId || null,
+        propertyName: selectedProperty?.title || 'ניתוח ידני',
         propertyTitle: selectedProperty?.title || 'ניתוח ידני',
+        purchasePrice: inputs.purchasePrice,
+        monthlyRent: inputs.monthlyRent,
+        capRate: metrics.grossYield ?? metrics.capRate ?? null,
+        cashFlow: metrics.monthlyCashFlow ?? metrics.cashFlow ?? null,
         inputs,
         metrics,
       })
-      setSavedMessage('הניתוח נשמר במכשיר הזה בלבד.')
+      setIsSaved(true)
+      setSavedMessage('הניתוח נשמר בהצלחה להיסטוריה.')
     } catch (error) {
+      setIsSaved(false)
       setSaveError(
         error instanceof Error
           ? `לא ניתן לשמור את הניתוח: ${error.message}`
-          : 'לא ניתן לשמור את הניתוח בדפדפן.'
+          : 'לא ניתן לשמור את הניתוח לשרת.'
       )
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -97,12 +118,15 @@ export default function DealAnalyzer() {
           className="analysis-save-button"
           type="button"
           onClick={handleSave}
-          aria-label="שמירת הניתוח במכשיר"
+          disabled={isSaving}
+          aria-label="שמירת הניתוח להיסטוריה"
         >
-          {savedMessage
+          {isSaved
             ? <BookmarkCheck size={19} aria-hidden="true" />
             : <Bookmark size={19} aria-hidden="true" />}
-          <span>{savedMessage ? 'נשמר מקומית' : 'שמירת ניתוח'}</span>
+          <span>
+            {isSaving ? 'שומר...' : isSaved ? 'נשמר' : 'שמירת ניתוח'}
+          </span>
         </button>
       </header>
 

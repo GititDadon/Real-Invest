@@ -6,6 +6,12 @@ const analysisSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Property",
       required: false,
+      default: null,
+    },
+    externalPropertyId: {
+      type: String,
+      trim: true,
+      default: null,
     },
     propertyName: {
       type: String,

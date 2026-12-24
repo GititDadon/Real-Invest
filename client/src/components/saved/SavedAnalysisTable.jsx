@@ -1,34 +1,44 @@
-import { SavedRowActions } from './SavedUiControls'
+import { getPropertyDisplayName } from "../../utils/savedHelpers";
 
 const RISK_LABELS = {
-  low: 'סיכון נמוך',
-  medium: 'סיכון בינוני',
-  high: 'סיכון גבוה',
+  low: "סיכון נמוך",
+  medium: "סיכון בינוני",
+  high: "סיכון גבוה",
+};
+
+function toFiniteNumber(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const cleaned = Number(value.replace(/[^\d.-]/g, ""));
+    return Number.isFinite(cleaned) ? cleaned : null;
+  }
+  return null;
+}
+
+function pickFirstNumber(...values) {
+  for (const value of values) {
+    const parsed = toFiniteNumber(value);
+    if (parsed !== null) return parsed;
+  }
+  return null;
 }
 
 function formatCurrency(amount) {
-  if (typeof amount !== 'number' || Number.isNaN(amount)) return '—'
-  return `${Math.round(amount).toLocaleString('he-IL')} ₪`
+  const parsed = toFiniteNumber(amount);
+  if (parsed === null) return "—";
+  return `${Math.round(parsed).toLocaleString("he-IL")} ₪`;
 }
 
 function formatYield(grossYield) {
-  if (typeof grossYield !== 'number' || Number.isNaN(grossYield)) return '—'
-  return `${grossYield.toFixed(2)}%`
-}
-
-function getPropertyTitle(item) {
-  return (
-    item.propertyTitle ||
-    item.propertySnapshot?.title ||
-    item.title ||
-    item.name ||
-    item.city ||
-    'ניתוח נכס'
-  )
+  const parsed = toFiniteNumber(grossYield);
+  if (parsed === null) return "—";
+  return `${parsed.toFixed(2)}%`;
 }
 
 function SparklinePlaceholder({ isPositive, gradientId }) {
-  const strokeColor = isPositive ? '#1b6b4b' : '#2b5946'
+  const strokeColor = isPositive ? "#1b6b4b" : "#2b5946";
   return (
     <div className="saved-card__chart" aria-hidden="true">
       <svg viewBox="0 0 320 96" className="saved-card__sparkline">
@@ -51,95 +61,128 @@ function SparklinePlaceholder({ isPositive, gradientId }) {
         />
       </svg>
     </div>
-  )
+  );
 }
 
 export default function SavedAnalysisTable({
   analyses,
-  onViewDetails,
   onOpenFullAnalysis,
   onRequestDelete,
 }) {
   return (
     <div className="saved-grid">
       {analyses.map((item, index) => {
-        const cashFlow = Number(
-          item.monthlyCashFlow ?? item.results?.monthlyCashFlow
-        )
-        const hasCashFlow = !Number.isNaN(cashFlow)
-        const isPositive = hasCashFlow ? cashFlow >= 0 : false
+        const inputs = item.inputs || {};
+        const results = item.results || item.metrics || {};
+        const prop = item.property || item.propertySnapshot || {};
+
+        const cashFlow = pickFirstNumber(
+          item.monthlyCashFlow,
+          results.monthlyCashFlow,
+          item.cashFlow,
+          results.cashFlow
+        );
+        const hasCashFlow = cashFlow !== null;
+        const isPositive = hasCashFlow ? cashFlow >= 0 : false;
 
         const badgeClass = isPositive
-          ? 'saved-badge saved-badge--positive'
-          : 'saved-badge saved-badge--negative'
-        const badgeText = isPositive ? 'תזרים חיובי' : 'תזרים שלילי'
+          ? "saved-badge saved-badge--positive"
+          : "saved-badge saved-badge--negative";
+        const badgeText = isPositive ? "תזרים חיובי" : "תזרים שלילי";
 
-        const price =
-          item.inputs?.purchasePrice ??
-          item.propertyPrice ??
-          item.price ??
-          item.purchasePrice ??
-          null
+        const price = pickFirstNumber(
+          inputs.purchasePrice,
+          item.propertyPrice,
+          item.price,
+          item.purchasePrice,
+          prop.purchasePrice,
+          prop.price
+        );
 
-        const rent =
-          item.inputs?.estimatedMonthlyRent ??
-          item.inputs?.monthlyRent ??
-          item.estimatedMonthlyRent ??
-          item.monthlyRent ??
-          item.rent ??
-          item.expectedRent ??
-          null
+        const rent = pickFirstNumber(
+          inputs.estimatedMonthlyRent,
+          inputs.monthlyRent,
+          inputs.rent,
+          item.estimatedMonthlyRent,
+          item.monthlyRent,
+          item.rent,
+          item.expectedRent,
+          prop.estimatedMonthlyRent,
+          prop.monthlyRent,
+          prop.rent
+        );
 
-        const grossYield = item.grossYield ?? item.results?.grossYield ?? null
+        const grossYield = pickFirstNumber(
+          item.grossYield,
+          results.grossYield,
+          item.capRate,
+          results.capRate,
+          item.yield,
+          results.yield
+        );
 
-        const score =
-          item.score ?? item.investmentScore ?? item.riskScore ?? '—'
+        const scoreNum = pickFirstNumber(
+          item.score,
+          item.investmentScore,
+          item.riskScore,
+          results.score
+        );
+        const score = scoreNum !== null ? scoreNum : "—";
 
-        const cashFlowLabel = isPositive
-          ? 'יישאר בכל חודש'
-          : 'תוסיפו בכל חודש'
+        const riskLevel =
+          item.riskLevel ?? item.risk ?? results.riskLevel ?? results.risk ?? "";
+
+        const cashFlowLabel = isPositive ? "יישאר בכל חודש" : "תוסיפו בכל חודש";
         const cashFlowDisplay = hasCashFlow
-          ? `${Math.abs(Math.round(cashFlow)).toLocaleString('he-IL')} ₪`
-          : '—'
+          ? formatCurrency(Math.abs(cashFlow))
+          : "—";
 
-        const rawId = item._id ?? item.id ?? index
-        const gradientId = `savedSparkFill-${String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_')}`
+        const cardTitle =
+          item.propertyTitle ||
+          item.propertyName ||
+          prop.title ||
+          prop.name ||
+          item.title ||
+          getPropertyDisplayName(item);
+
+        const rawId = item._id ?? item.id ?? index;
+        const gradientId = `savedSparkFill-${String(rawId).replace(
+          /[^a-zA-Z0-9_-]/g,
+          "_"
+        )}`;
 
         return (
           <article key={item._id || item.id || index} className="saved-card">
             <div className="saved-card__header">
               <div>
-                <h3 className="saved-card__title">{getPropertyTitle(item)}</h3>
-                {typeof price === 'number' && !Number.isNaN(price) && (
+                <h3 className="saved-card__title">{cardTitle}</h3>
+                {price !== null && (
                   <div className="saved-card__price">
-                    <span className="ltr-num">
-                      {Math.round(price).toLocaleString('he-IL')} ₪
-                    </span>
+                    <span className="ltr-num">{formatCurrency(price)}</span>
                   </div>
                 )}
               </div>
               <span className={badgeClass}>{badgeText}</span>
             </div>
 
-            <SparklinePlaceholder isPositive={isPositive} gradientId={gradientId} />
+            <SparklinePlaceholder
+              isPositive={isPositive}
+              gradientId={gradientId}
+            />
 
             <div className="saved-card__rows">
               <div className="saved-card__row">
                 <span>שכירות צפויה</span>
-                <span className="ltr-num">
-                  {typeof rent === 'number' && !Number.isNaN(rent)
-                    ? formatCurrency(rent)
-                    : '—'}
-                </span>
+                <span className="ltr-num">{formatCurrency(rent)}</span>
               </div>
               <div className="saved-card__row">
                 <span>תשואה ברוטו</span>
                 <span className="ltr-num">{formatYield(grossYield)}</span>
               </div>
-              {item.riskLevel && (
+              {riskLevel && (
                 <div className="saved-card__row">
                   <span>רמת סיכון</span>
-                  <span>{RISK_LABELS[item.riskLevel] || item.riskLevel}</span>
+                  <span>{RISK_LABELS[riskLevel] || riskLevel}</span>
                 </div>
               )}
             </div>
@@ -156,15 +199,43 @@ export default function SavedAnalysisTable({
             </div>
 
             <div className="saved-card__actions">
-              <SavedRowActions
-                onView={() => onViewDetails(item)}
-                onFullAnalysis={() => onOpenFullAnalysis(item)}
-                onDelete={() => onRequestDelete(item)}
-              />
+              <button
+                type="button"
+                className="saved-card__delete-btn"
+                onClick={() => onRequestDelete(item)}
+                aria-label="מחיקת ניתוח"
+                title="מחיקה"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                className="saved-card__open-btn"
+                onClick={() => onOpenFullAnalysis(item)}
+              >
+                ניתוח מלא
+              </button>
             </div>
           </article>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

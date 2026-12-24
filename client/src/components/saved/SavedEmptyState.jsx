@@ -6,7 +6,7 @@ export default function SaveEmptyState({
   return (
     <div className="saved-empty" role="status">
       <h2 className="saved-empty__title">
-        {hasActiveFilters ? 'לא נמצאו ניתוחים מתאימים' : 'אין עדיין ניתוחים שמורים'}
+        {hasActiveFilters ? 'לא נמצאו ניתוחים מתאימים' : 'אין עדיין היסטוריית ניתוחים'}
       </h2>
       <p className="saved-empty__desc">
         {hasActiveFilters

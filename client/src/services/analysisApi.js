@@ -1,35 +1,76 @@
-const STORAGE_KEY = 'realvest.saved-analyses'
+const API_BASE_URL = (import.meta.env?.VITE_API_URL || "").replace(/\/$/, "");
+const ANALYSES_ENDPOINT = `${API_BASE_URL}/api/analyses`;
 
-export function getSavedAnalyses() {
-  const storedAnalyses = window.localStorage.getItem(STORAGE_KEY)
-  return storedAnalyses ? JSON.parse(storedAnalyses) : []
+function normalizeAnalysis(item) {
+  if (!item || typeof item !== "object") return item;
+
+  const id = item.id ?? item._id ?? "";
+  const propertyTitle =
+    item.propertyName ||
+    item.propertyTitle ||
+    item.property?.title ||
+    item.title ||
+    "ניתוח השקעה";
+  const grossYield = item.grossYield ?? item.capRate ?? item.yield ?? null;
+  const monthlyCashFlow =
+    item.monthlyCashFlow ?? item.cashFlow ?? item.metrics?.monthlyCashFlow ?? null;
+  const purchasePrice =
+    item.purchasePrice ?? item.inputs?.purchasePrice ?? null;
+
+  return {
+    ...item,
+    id,
+    propertyName: propertyTitle,
+    propertyTitle,
+    purchasePrice,
+    grossYield,
+    monthlyCashFlow,
+  };
 }
 
-export function saveAnalysis(analysis) {
-  const savedAnalyses = getSavedAnalyses()
-  const newAnalysis = {
-    ...analysis,
-    id: globalThis.crypto?.randomUUID?.() || `${Date.now()}`,
-    createdAt: new Date().toISOString(),
+export async function getSavedAnalyses() {
+  const response = await fetch(ANALYSES_ENDPOINT);
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.message || "טעינת היסטוריית הניתוחים נכשלה");
   }
 
-  window.localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify([newAnalysis, ...savedAnalyses])
-  )
+  const data = await response.json();
+  const list = Array.isArray(data)
+    ? data
+    : data?.analyses || data?.data || [];
 
-  return newAnalysis
+  return list.map(normalizeAnalysis);
+}
+
+export async function saveAnalysis(analysis) {
+  const response = await fetch(ANALYSES_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(analysis),
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.message || "שמירת הניתוח נכשלה");
+  }
+
+  const data = await response.json();
+  const created = data?.analysis || data?.data || data;
+  return normalizeAnalysis(created);
 }
 
 export async function deleteAnalysis(analysisId) {
   const response = await fetch(
-    `/api/analyses/${encodeURIComponent(analysisId)}`,
-    { method: 'DELETE' }
-  )
+    `${ANALYSES_ENDPOINT}/${encodeURIComponent(analysisId)}`,
+    { method: "DELETE" }
+  );
 
   if (!response.ok) {
-    throw new Error('מחיקת הניתוח נכשלה')
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.message || "מחיקת הניתוח נכשלה");
   }
 
-  return response.json().catch(() => ({ ok: true }))
+  return response.json().catch(() => ({ ok: true }));
 }

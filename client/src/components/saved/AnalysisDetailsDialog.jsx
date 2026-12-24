@@ -6,6 +6,25 @@ const RISK_LABELS = {
   high: 'סיכון גבוה',
 }
 
+function toFiniteNumber(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null
+  }
+  if (typeof value === 'string' && value.trim() !== '') {
+    const cleaned = Number(value.replace(/[^\d.-]/g, ''))
+    return Number.isFinite(cleaned) ? cleaned : null
+  }
+  return null
+}
+
+function pickFirstNumber(...values) {
+  for (const value of values) {
+    const parsed = toFiniteNumber(value)
+    if (parsed !== null) return parsed
+  }
+  return null
+}
+
 function formatDate(isoDate) {
   if (!isoDate) return '—'
   const date = new Date(isoDate)
@@ -14,13 +33,15 @@ function formatDate(isoDate) {
 }
 
 function formatCurrency(amount) {
-  if (typeof amount !== 'number' || Number.isNaN(amount)) return '—'
-  return `${amount.toLocaleString('he-IL')} ₪`
+  const parsed = toFiniteNumber(amount)
+  if (parsed === null) return '—'
+  return `${parsed.toLocaleString('he-IL')} ₪`
 }
 
 function formatYield(grossYield) {
-  if (typeof grossYield !== 'number' || Number.isNaN(grossYield)) return '—'
-  return `${grossYield.toFixed(2)}%`
+  const parsed = toFiniteNumber(grossYield)
+  if (parsed === null) return '—'
+  return `${parsed.toFixed(2)}%`
 }
 
 export default function AnalysisDetailsDialog({
@@ -43,34 +64,92 @@ export default function AnalysisDetailsDialog({
 
   if (!analysis) return null
 
-  const purchasePrice =
-    analysis.purchasePrice ??
-    analysis.inputs?.purchasePrice ??
-    analysis.propertyPrice ??
-    null
+  const inputs = analysis.inputs || {}
+  const results = analysis.results || analysis.metrics || {}
+  const prop = analysis.property || analysis.propertySnapshot || {}
 
-  const estimatedMonthlyRent =
-    analysis.estimatedMonthlyRent ??
-    analysis.inputs?.estimatedMonthlyRent ??
-    analysis.inputs?.monthlyRent ??
-    analysis.monthlyRent ??
-    null
+  const purchasePrice = pickFirstNumber(
+    analysis.purchasePrice,
+    inputs.purchasePrice,
+    analysis.propertyPrice,
+    prop.purchasePrice,
+    prop.price,
+    analysis.price,
+    results.purchasePrice
+  )
 
-  const grossYield = analysis.grossYield ?? analysis.results?.grossYield ?? null
+  const estimatedMonthlyRent = pickFirstNumber(
+    analysis.estimatedMonthlyRent,
+    inputs.estimatedMonthlyRent,
+    inputs.monthlyRent,
+    inputs.rent,
+    analysis.monthlyRent,
+    analysis.expectedRent,
+    analysis.rent,
+    prop.estimatedMonthlyRent,
+    prop.monthlyRent,
+    prop.rent,
+    results.estimatedMonthlyRent,
+    results.monthlyRent
+  )
 
-  const rawCashFlow =
-    analysis.monthlyCashFlow ?? analysis.results?.monthlyCashFlow
-  const hasCashFlow =
-    typeof rawCashFlow === 'number' && !Number.isNaN(rawCashFlow)
+  const equity = pickFirstNumber(
+    analysis.equity,
+    inputs.equity,
+    analysis.downPayment,
+    inputs.downPayment,
+    results.equity
+  )
+
+  const mortgageAmount = pickFirstNumber(
+    analysis.mortgageAmount,
+    inputs.mortgageAmount,
+    inputs.mortgage,
+    analysis.mortgage,
+    analysis.loanAmount,
+    inputs.loanAmount,
+    results.mortgageAmount
+  )
+
+  const grossYield = pickFirstNumber(
+    analysis.grossYield,
+    results.grossYield,
+    analysis.yield,
+    results.yield
+  )
+
+  const rawCashFlow = pickFirstNumber(
+    analysis.monthlyCashFlow,
+    results.monthlyCashFlow,
+    analysis.cashFlow,
+    results.cashFlow
+  )
+
+  const hasCashFlow = rawCashFlow !== null
   const cashFlowClass = hasCashFlow
     ? rawCashFlow >= 0
       ? 'saved-cashflow--positive'
       : 'saved-cashflow--negative'
     : ''
 
+  const score = pickFirstNumber(analysis.score, results.score)
+  const riskLevel =
+    analysis.riskLevel ?? analysis.risk ?? results.riskLevel ?? results.risk ?? ''
+
+  const createdAt =
+    analysis.createdAt ?? analysis.savedAt ?? analysis.updatedAt ?? null
+
+  const propertyLocation =
+    analysis.propertyLocation ||
+    prop.location ||
+    [prop.city, prop.neighborhood, prop.address].filter(Boolean).join(' · ') ||
+    analysis.city ||
+    '—'
+
   const propertyTitle =
     analysis.propertyTitle ||
-    analysis.propertySnapshot?.title ||
+    prop.title ||
+    prop.name ||
     analysis.title ||
     'ניתוח נכס'
 
@@ -104,15 +183,13 @@ export default function AnalysisDetailsDialog({
         <div className="saved-dialog__grid">
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">עיר וכתובת</div>
-            <div className="saved-dialog__value">
-              {analysis.propertyLocation || analysis.city || '—'}
-            </div>
+            <div className="saved-dialog__value">{propertyLocation}</div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">תאריך שמירה</div>
             <div className="saved-dialog__value saved-num">
-              {formatDate(analysis.createdAt)}
+              {formatDate(createdAt)}
             </div>
           </div>
 
@@ -133,8 +210,7 @@ export default function AnalysisDetailsDialog({
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">הון עצמי / משכנתא</div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(analysis.equity)} /{' '}
-              {formatCurrency(analysis.mortgageAmount)}
+              {formatCurrency(equity)} / {formatCurrency(mortgageAmount)}
             </div>
           </div>
 
@@ -147,9 +223,7 @@ export default function AnalysisDetailsDialog({
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">תזרים חודשי</div>
-            <div
-              className={`saved-dialog__value saved-num ${cashFlowClass}`}
-            >
+            <div className={`saved-dialog__value saved-num ${cashFlowClass}`}>
               {formatCurrency(rawCashFlow)}
             </div>
           </div>
@@ -157,10 +231,8 @@ export default function AnalysisDetailsDialog({
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">ציון ורמת סיכון</div>
             <div className="saved-dialog__value saved-num">
-              {typeof analysis.score === 'number'
-                ? `${analysis.score}/100 · `
-                : ''}
-              {RISK_LABELS[analysis.riskLevel] || analysis.riskLevel || '—'}
+              {score !== null ? `${score}/100 · ` : ''}
+              {RISK_LABELS[riskLevel] || riskLevel || '—'}
             </div>
           </div>
         </div>
