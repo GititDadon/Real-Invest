@@ -36,7 +36,7 @@ test('no synthetic rent, equity or household expenses in the advisor', () => {
     rentSource: 'estimate',
     rentEstimate: { method: 'national' },
   }
-  const missing = advisorInputs({ ...deal, monthlyRent: '' }, { equity: 0 })
+  const missing = advisorInputs({ ...deal, monthlyRent: '' }, { equity: null })
   assert.equal(missing.monthlyRent, '')
   assert.equal(missing.equity, '')
   assert.equal(advisorMetrics(missing), null)
@@ -143,8 +143,8 @@ test('cash flow comparison identifies local overrides and absent equity', () => 
     /גבוה.*500.*שכירות/,
   )
   assert.match(
-    flowComparison({ ...inputs, equity: 0 }, { ...inputs, equity: '' }, null),
-    /הון עצמי אפס/,
+    flowComparison({ ...inputs, equity: null }, { ...inputs, equity: '' }, null),
+    /חסר הון עצמי/,
   )
 })
 test('theoretical yield ceiling and discount always use the asking price', () => {
@@ -154,7 +154,7 @@ test('theoretical yield ceiling and discount always use the asking price', () =>
     /45\.1%/,
   )
   assert.match(investmentBrief(decision(data, 2), data, {}, 2).actions[0], /0%/)
-  assert.ok(missingProfile({ equity: 0 }).includes('הון עצמי'))
+  assert.ok(!missingProfile({ equity: 0 }).includes('הון עצמי'))
   assert.deepEqual(
     missingProfile({
       equity: 100,

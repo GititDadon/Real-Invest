@@ -120,6 +120,10 @@ export function searchListings(list, criteria, filter, profile, favorites, terms
 }
 
 // The model extracts criteria only. All matching and arithmetic stay local.
+export function grossYield(rent, price) {
+  return (rent * 12 / price) * 100
+}
+
 export function matchCriteria(item, f, terms, budget) {
   if (f.myBudget && !(item.price <= budget)) return false
   if (item.price < (f.minPrice ?? 0) || item.price > (f.maxPrice ?? Infinity))
@@ -145,17 +149,15 @@ export function matchCriteria(item, f, terms, budget) {
   })) return false
   if (f.positive || f.minYield !== null) {
     if (!(item.rent > 0)) return false
+    if (f.minYield !== null && grossYield(item.rent, item.price) < f.minYield) return false
+    if (!f.positive) return true
+    if (!Number.isFinite(terms.equity) || terms.equity > item.price) return false
     const metrics = calculateInvestment({
       ...terms,
       purchasePrice: item.price,
       monthlyRent: item.rent,
     })
-    if (
-      f.positive &&
-      (terms.equity > item.price || metrics.monthlyCashFlow <= 0)
-    )
-      return false
-    if (f.minYield !== null && metrics.grossYield < f.minYield) return false
+    return metrics.monthlyCashFlow > 0
   }
   return true
 }

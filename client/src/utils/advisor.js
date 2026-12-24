@@ -30,7 +30,7 @@ export function advisorAnswer(topic, inputs, target = 4.5) {
 
 // Preserve the listing estimate and its provenance, even when it is indirect.
 export function advisorInputs(inputs, profile, searchEquity) {
-  const equity = searchEquity ?? (profile.equity > 0 ? profile.equity : '')
+  const equity = searchEquity ?? (profile.equity ?? '')
   return {
     ...inputs,
     equity,
@@ -109,13 +109,13 @@ export function investmentBrief(d, i, profile, target) {
   const weak =
     i.rentSource === 'estimate' &&
     ['national', 'yield'].includes(i.rentEstimate?.method)
-  const budgetGap = profile.budget > 0 ? price - profile.budget : null
+  const budgetGap = profile.budget != null ? price - profile.budget : null
   const capital =
-    i.availableCapital ?? (profile.equity > 0 ? profile.equity : null)
+    i.availableCapital ?? (profile.equity ?? null)
   const capitalGap =
     capital != null && d.costs?.equity != null ? d.costs.equity - capital : null
   const surplus =
-    profile.monthlyIncome > 0 && profile.monthlyExpenses > 0
+    profile.monthlyIncome != null && profile.monthlyExpenses != null
       ? profile.monthlyIncome - profile.monthlyExpenses
       : null
   const after = surplus != null && flow != null ? surplus + flow : null
@@ -216,16 +216,13 @@ export function flowComparison(deal, current, full) {
   const baseline =
     deal.monthlyRent !== '' &&
     deal.monthlyRent != null &&
+    Number.isFinite(deal.equity) &&
     +deal.equity <= +deal.purchasePrice
       ? calculateInvestment(deal).monthlyCashFlow
       : null
   if (!full) {
-    if (current.equity === '' && +deal.equity === 0 && baseline != null)
-      return (
-        'בדשבורד חושב תזרים של ' +
-        money(baseline) +
-        ' בהנחת הון עצמי אפס. ביועץ נדרש אישור הסכום בהנחות המימון.'
-      )
+    if (current.equity === '' && deal.equity == null)
+      return 'חסר הון עצמי. הזינו סכום בהנחות המימון או בפרופיל כדי לחשב תזרים.'
     return 'אין מספיק נתוני שכירות ומימון להשוואת תזרים.'
   }
   if (baseline == null)
@@ -264,6 +261,6 @@ export function missingProfile(profile) {
     ['investmentGoal', 'מטרת השקעה'],
     ['riskTolerance', 'רמת סיכון'],
   ]
-    .filter(([key]) => !profile[key])
+    .filter(([key]) => profile[key] == null || profile[key] === '')
     .map(([, label]) => label)
 }

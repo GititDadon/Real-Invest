@@ -344,7 +344,10 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
         setSave({
           status: 'error',
           propertyId: property._id,
-          message: getApiErrorMessage(error, SAVE_ERROR_MESSAGES),
+          message: getApiErrorMessage(error, {
+            ...SAVE_ERROR_MESSAGES,
+            CONFLICT: 'הניתוח עודכן במקביל. פתחו אותו מחדש ונסו שוב.',
+          }),
         })
       }
     }

@@ -1,12 +1,17 @@
 export default function SaveEmptyState({
   hasActiveFilters,
+  hasSearchQuery = false,
   onResetFilters,
   onNewAnalysis,
 }) {
   return (
     <div className="saved-empty" role="status">
       <h2 className="saved-empty__title">
-        {hasActiveFilters ? 'לא נמצאו ניתוחים מתאימים' : 'עוד אין ניתוחים בהיסטוריה'}
+        {hasSearchQuery
+          ? 'אין תוצאות תואמות לחיפוש'
+          : hasActiveFilters
+            ? 'לא נמצאו ניתוחים מתאימים'
+            : 'עוד אין ניתוחים בהיסטוריה'}
       </h2>
       <p className="saved-empty__desc">
         {hasActiveFilters
