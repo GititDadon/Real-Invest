@@ -1,565 +1,913 @@
-/* עמוד היסטוריית ניתוחים */
+/* Saved analyses page */
 .saved-analyses-page,
 .saved-page {
-  max-width: 1280px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 3rem;
+  padding: 1.25rem 1rem 3rem;
   direction: rtl;
   overflow-x: hidden;
+  box-sizing: border-box;
 }
 
-/* כותרת ממורכזת והסתרת כפתור עליון כפול */
 .saved-analyses-page .saved-header {
+  min-height: 118px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
+  justify-content: center;
   gap: 0.35rem;
-  margin-bottom: 1.5rem;
+  margin: 0 0 0.45rem;
+  text-align: center;
 }
 
 .saved-analyses-page .saved-header__title {
   margin: 0;
-  font-size: clamp(2rem, 3.2vw, 2.8rem);
-  font-weight: 800;
-  color: #14221d;
+  color: var(--primary-dark);
+  font-size: clamp(2.15rem, 3.5vw, 3.15rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 .saved-analyses-page .saved-header__subtitle {
   margin: 0;
-  color: #6b7671;
+  color: var(--text-muted);
   font-size: 0.98rem;
+  line-height: 1.6;
+  text-align: center;
 }
 
 .saved-analyses-page .saved-header .saved-btn {
   display: none;
 }
 
-/* מונה תוצאות ממורכז מעל סרגל החיפוש והמיון */
-.saved-analyses-page .saved-results-count {
+/* Count summary above the search row */
+.saved-analyses-page .saved-summary-grid {
   display: flex;
   justify-content: center;
-  align-items: center;
-  margin: 0 0 0.85rem;
+  margin: 0 0 1.25rem;
+  direction: rtl;
 }
 
-.saved-analyses-page .saved-results-count__pill {
+.saved-analyses-page .saved-summary-card {
+  display: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.saved-analyses-page .saved-summary-card:first-child {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.95rem;
+  flex-direction: row;
+  gap: 0.35rem;
+  padding: 0.42rem 1.05rem;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #f3f1eb;
-  border: 1px solid #e4dfd5;
-  color: #263631;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  box-shadow: 0 2px 8px rgba(15, 46, 37, 0.03);
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(20, 37, 35, 0.04);
 }
 
-/* סרגל חיפוש ומיון מאוחד — קפסולה מימין, חיפוש משמאל */
-.saved-analyses-page .saved-toolbar {
-  display: flex;
-  flex-direction: row;
+.saved-analyses-page .saved-summary-card:first-child .saved-summary-card__label,
+.saved-analyses-page .saved-summary-card:first-child .saved-summary-card__value,
+.saved-analyses-page .saved-summary-card:first-child .saved-summary-card__text {
+  margin: 0;
+  color: var(--primary-dark);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+/* Search and sort row */
+.saved-analyses-page .saved-filters {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 230px;
   align-items: center;
-  justify-content: space-between;
   gap: 1.25rem;
   width: 100%;
-  margin-bottom: 1.5rem;
+  margin: 0 0 1.5rem;
   direction: rtl;
-  background: transparent;
-  border: 0;
-  padding: 0;
+  box-sizing: border-box;
 }
 
-.saved-analyses-page .saved-sort-group {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.3rem;
-  border-radius: 999px;
-  background: #ece9e2;
-  direction: rtl;
-}
-
-.saved-analyses-page .saved-sort-group button,
-.saved-analyses-page .saved-sort-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #4f5e59;
-  font-weight: 700;
-  font-size: 0.92rem;
-  padding: 0.55rem 1.15rem;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.saved-analyses-page .saved-sort-group button[aria-pressed="true"],
-.saved-analyses-page .saved-sort-group .is-active,
-.saved-analyses-page .saved-sort-group .active,
-.saved-analyses-page .saved-sort-btn--active {
-  background: #ffffff;
-  color: #14221d;
-  box-shadow: 0 4px 12px rgba(15, 46, 37, 0.08);
-}
-
-.saved-analyses-page .saved-sort-group button:hover:not([aria-pressed="true"]):not(.is-active):not(.active) {
-  color: #14221d;
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.saved-analyses-page .saved-search-wrap {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  background: #ffffff;
-  border: 1px solid #e4dfd5;
-  border-radius: 18px;
-  padding: 0.2rem 1rem;
-  box-shadow: 0 4px 14px rgba(15, 46, 37, 0.03);
-  direction: rtl;
-}
-
-.saved-analyses-page .saved-search-wrap .form-input,
-.saved-analyses-page .saved-search-wrap .saved-filters__input {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  min-height: 44px;
-  padding: 0.5rem 0.25rem;
+.saved-analyses-page .saved-search-box {
+  grid-column: 1;
+  grid-row: 1;
   width: 100%;
+  min-width: 0;
+  position: relative;
+  direction: rtl;
 }
 
-.saved-analyses-page .saved-search-wrap .form-input:focus {
-  outline: none;
+.saved-analyses-page .saved-filters__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding-inline: 2.75rem 2.8rem;
+  border: 1px solid #e5e5e2;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 7px 20px rgba(20, 37, 35, 0.055);
+  direction: rtl;
+  box-sizing: border-box;
 }
 
 .saved-analyses-page .saved-filters__input::-webkit-search-cancel-button {
+  display: none;
   -webkit-appearance: none;
-  appearance: none;
 }
 
-/* כפתור ניקוי חיפוש (×) יחיד ונקי */
-.saved-analyses-page .saved-search-clear {
-  appearance: none;
+.saved-search-box__icon {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 1.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.saved-search-box__clear {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
   border: 0;
-  background: transparent;
-  color: #6b7671;
-  font-size: 1.25rem;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 1.15rem;
   line-height: 1;
-  padding: 0.25rem 0.45rem;
-  border-radius: 999px;
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-.saved-analyses-page .saved-search-clear:hover {
-  color: #14221d;
-  background: #f0ece3;
+.saved-search-box__clear:hover {
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
-/* גריד 3 כרטיסים אחיד */
-.saved-analyses-page .saved-grid {
+.saved-analyses-page .saved-filters__input::placeholder {
+  color: #9a9f9d;
+  text-align: right;
+}
+
+.saved-analyses-page .saved-filters__input:focus {
+  border-color: var(--border-hover);
+  outline: 1px solid var(--border-hover);
+  outline-offset: 1px;
+}
+
+.saved-analyses-page .saved-sort-group {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  align-items: stretch;
-  max-width: 100%;
+  align-items: center;
+  gap: 0;
+  justify-self: end;
+  overflow: visible;
+  min-height: 48px;
+  padding: 0.28rem;
+  border-radius: 999px;
+  background: #ece9e2;
+  direction: rtl;
+  box-sizing: border-box;
 }
 
-@media (max-width: 1024px) {
-  .saved-analyses-page .saved-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 680px) {
-  .saved-analyses-page .saved-grid {
-    grid-template-columns: 1fr;
-  }
-  .saved-analyses-page .saved-toolbar {
-    flex-wrap: wrap;
-    gap: 0.85rem;
-  }
-  .saved-analyses-page .saved-results-count__pill {
-    max-width: 100%;
-    text-align: center;
-    white-space: normal;
-  }
-}
-
-/* כרטיס נכס */
-.saved-analyses-page .saved-card {
+.saved-analyses-page .saved-sort-btn {
+  width: 100%;
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #eae6dc;
-  border-radius: 22px;
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  box-shadow: 0 8px 24px rgba(15, 46, 37, 0.04);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  min-height: 38px;
+  padding: 0.38rem 0.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
+  position: relative;
+  z-index: 0;
 }
 
-.saved-analyses-page .saved-card:hover {
+.saved-analyses-page .saved-sort-btn.is-active {
+  background: var(--surface);
+  color: var(--primary-dark);
+  box-shadow: 0 2px 8px rgba(20, 37, 35, 0.06);
+  isolation: isolate;
+  z-index: 1;
+}
+
+.saved-analyses-page .saved-sort-btn:focus,
+.saved-analyses-page .saved-sort-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 2px 8px rgba(20, 37, 35, 0.06);
+}
+
+.saved-analyses-page .risk-dropdown,
+.saved-analyses-page .saved-filters__select {
+  display: none;
+}
+
+.saved-analyses-page .saved-filters > .saved-btn {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  min-height: 40px;
+  border-radius: 999px;
+}
+
+/* Card grid */
+.saved-analyses-page .saved-table-wrap {
+  width: 100%;
+  overflow: visible;
+  direction: rtl;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+.saved-analyses-page .saved-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  direction: rtl;
+}
+
+.saved-analyses-page .saved-table thead {
+  display: none;
+}
+
+.saved-analyses-page .saved-table tbody {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  direction: rtl;
+  box-sizing: border-box;
+}
+
+.saved-analyses-page .saved-table tbody tr {
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 76px 132px 54px 54px 140px;
+  height: 456px;
+  border: 1px solid #ebe8df;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(20, 37, 35, 0.055);
+  box-sizing: border-box;
+  overflow: visible;
+  padding-bottom: 0.9rem;
+  direction: rtl;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.saved-analyses-page .saved-table tbody tr:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 34px rgba(15, 46, 37, 0.08);
+  box-shadow: 0 16px 36px rgba(20, 37, 35, 0.09);
 }
 
-.saved-card__header {
+.saved-analyses-page .saved-table tbody td {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-sizing: border-box;
+  direction: rtl;
+  text-align: right;
+  vertical-align: middle;
+}
+
+/* Card header */
+.saved-analyses-page .saved-table tbody td:nth-child(1) {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-height: 76px;
+  padding: 0.82rem 1.05rem 0.3rem;
+}
+
+.saved-card-heading {
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.saved-card__header .saved-badge {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.saved-card__title {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #111816;
-}
-
-.saved-card__price {
-  margin-top: 0.2rem;
-  font-size: 0.95rem;
-  color: #4f5e59;
-}
-
-/* גרף מרוסן בתוך הכרטיס */
-.saved-card__chart {
-  border-radius: 12px;
-  overflow: hidden;
-  padding: 0.35rem 0.25rem 0;
-  background: linear-gradient(180deg, rgba(27, 77, 62, 0.03), rgba(27, 77, 62, 0));
-}
-
-/* שורות נתונים */
-.saved-card__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid #f0ece3;
-  font-size: 0.92rem;
-}
-
-.saved-card__row span:last-child {
-  font-weight: 600;
-  color: #111816;
-}
-
-/* קופסה כהה תחתונה */
-.saved-analyses-page .saved-card__summary {
-  background: #0e261f;
-  color: #ffffff;
-  border-radius: 16px;
-  padding: 0.95rem 1.15rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: auto;
-  min-width: 0;
-  overflow: hidden;
   direction: rtl;
 }
 
-.saved-card__score {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  min-width: 58px;
-}
-
-.saved-card__score strong {
-  font-size: 1.65rem;
-  line-height: 1.05;
-  color: #e5a93c;
-}
-
-.saved-card__score span {
-  font-size: 0.78rem;
-  opacity: 0.85;
-}
-
-.saved-card__cashflow {
+.saved-card-heading__text {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2rem;
-  min-width: 0;
+  gap: 0.15rem;
+  text-align: right;
 }
 
-.saved-card__cashflow span {
-  font-size: 0.8rem;
-  opacity: 0.85;
-  white-space: nowrap;
-}
-
-.saved-card__cashflow strong {
-  font-size: clamp(1.1rem, 1.5vw, 1.45rem);
-  line-height: 1.15;
-  white-space: nowrap;
+.saved-card-heading__text strong {
+  max-width: 100%;
+  color: var(--primary-dark);
+  display: -webkit-box;
+  max-height: 2.5em;
+  font-size: 0.98rem;
+  line-height: 1.28;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-/* שורת כפתורים תחתונה — ניתוח מלא מימין, פח משמאל */
-.saved-analyses-page .saved-card__actions {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: 0.65rem;
-  width: 100%;
-  margin-top: 0.15rem;
-}
-
-.saved-analyses-page .saved-card__delete-btn {
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  border: 1px solid #e4dfd5;
-  background: #faf9f6;
-  color: #4f5e59;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
-    transform 0.12s ease;
-}
-
-.saved-analyses-page .saved-card__delete-btn:hover {
-  background: #fdecec;
-  border-color: #f3c6c6;
-  color: #b91c1c;
-}
-
-.saved-analyses-page .saved-card__delete-btn:active {
-  transform: scale(0.97);
-}
-
-.saved-analyses-page .saved-card__open-btn {
-  flex: 1 1 auto;
-  height: 46px;
-  border-radius: 14px;
-  padding: 0 1.15rem;
-  border: 1px solid #dfe4e1;
-  background: #ffffff;
-  color: #0e261f;
-  font-weight: 700;
-  font-size: 0.95rem;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(14, 38, 31, 0.04);
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    box-shadow 0.16s ease,
-    transform 0.12s ease;
-}
-
-.saved-analyses-page .saved-card__open-btn:hover {
-  background: #f3f6f4;
-  border-color: #c7d3cc;
-  box-shadow: 0 6px 14px rgba(14, 38, 31, 0.07);
-}
-
-.saved-analyses-page .saved-card__open-btn:active {
-  transform: scale(0.99);
-}
-
-.saved-analyses-page .saved-card__delete-btn:focus-visible,
-.saved-analyses-page .saved-card__open-btn:focus-visible {
-  outline: 2px solid #1b6b4b;
-  outline-offset: 2px;
-}
-
-/* תגיות */
-.saved-badge {
-  padding: 0.28rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.saved-badge--positive {
-  background: #e6f6ec;
-  color: #166534;
-}
-
-.saved-badge--negative {
-  background: #fdecec;
-  color: #b91c1c;
-}
-
-/* הודעת שגיאה */
-.saved-analyses-page .saved-error {
-  margin: 0 0 1rem;
-  padding: 0.8rem 1rem;
-  border-radius: 12px;
-  background: #fdecec;
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-/* יישור עקבי למספרים ומטבעות */
-.ltr-num {
+.saved-card-price {
+  color: var(--text-secondary);
+  font-family: var(--font-numbers);
+  font-size: 0.82rem;
+  font-weight: 800;
   direction: ltr;
   unicode-bidi: isolate;
-  display: inline-block;
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* חלון אישור מחיקה ממורכז */
+.saved-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0.28rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.saved-status--positive {
+  background: #e7f3ec;
+  color: #24745a;
+}
+
+.saved-status--negative {
+  background: #fdebec;
+  color: #c32727;
+}
+
+.saved-analyses-page .saved-table tbody td:nth-child(5) {
+  display: none;
+}
+
+/* Minimal growth graph */
+.saved-analyses-page .saved-table tbody td.saved-growth-chart-cell {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: calc(100% - 2.1rem);
+  height: 132px;
+  margin: 0.1rem 1.05rem 0;
+  padding: 0;
+  border-bottom: 1px solid rgba(20, 37, 35, 0.08);
+  display: block;
+  overflow: hidden;
+}
+
+.saved-growth-chart {
+  width: 100%;
+  height: 100%;
+  display: block;
+  direction: ltr;
+  overflow: visible;
+}
+
+.saved-growth-chart__grid line {
+  stroke: rgba(36, 75, 67, 0.055);
+  stroke-width: 1;
+}
+
+.saved-growth-chart__area {
+  fill: url(#savedChartFade);
+}
+
+.saved-growth-chart__fan path {
+  fill: none;
+  stroke: rgba(83, 112, 100, 0.38);
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
+
+.saved-growth-chart__line {
+  fill: none;
+  stroke: #1e7a57;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Rent and gross yield rows */
+.saved-analyses-page .saved-table tbody td:nth-child(3),
+.saved-analyses-page .saved-table tbody td:nth-child(4) {
+  min-height: 54px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 0.34rem 1.05rem;
+  border-bottom: 1px solid #f0eee7;
+  box-sizing: border-box;
+  font-size: 0.88rem;
+  direction: rtl;
+}
+
+.saved-analyses-page .saved-table tbody td:nth-child(3) {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-content: space-between;
+}
+
+.saved-analyses-page .saved-table tbody td:nth-child(3)::before {
+  content: "שכירות צפויה";
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.saved-analyses-page .saved-table tbody td:nth-child(4) {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-content: space-between;
+}
+
+.saved-analyses-page .saved-table tbody td:nth-child(4)::before {
+  content: "תשואה ברוטו";
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Dark summary plus action buttons */
+.saved-analyses-page .saved-table tbody td:nth-child(6) {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  min-width: 0;
+  min-height: 140px;
+  display: block;
+  padding: 0.58rem 1.05rem 0.82rem;
+  box-sizing: border-box;
+  overflow: visible;
+  background: transparent;
+}
+
+.saved-card-footer {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.72rem;
+  direction: rtl;
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.saved-card-footer__summary {
+  min-width: 0;
+  min-height: 70px;
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 12px;
+  background: #0f1f17;
+  color: var(--text-inverse);
+  box-sizing: border-box;
+  direction: rtl;
+  overflow: hidden;
+}
+
+.saved-card-footer__metric {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.12rem;
+  direction: rtl;
+  text-align: right;
+}
+
+.saved-card-footer__metric:first-child {
+  align-items: flex-start;
+  direction: ltr;
+  text-align: left;
+}
+
+.saved-card-footer__metric span {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.saved-card-footer__amount {
+  max-width: 100%;
+  color: #e6b44a;
+  font-family: var(--font-numbers);
+  font-size: 1.22rem;
+  line-height: 1.05;
+  direction: ltr;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-card-footer__metric--cashflow .saved-card-footer__amount {
+  color: var(--text-inverse);
+  font-size: 1.22rem;
+}
+
+.saved-actions-group {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  direction: ltr;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-top: 0.22rem;
+  margin-top: auto;
+}
+
+.saved-icon-btn {
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.saved-icon-btn--view {
+  display: none;
+}
+
+.saved-icon-btn--delete {
+  grid-column: 1;
+  grid-row: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  align-self: center;
+}
+
+.saved-icon-btn--analysis {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 44px;
+  gap: 0.45rem;
+  color: var(--primary-dark);
+  font-weight: 800;
+  text-align: center;
+  align-self: center;
+}
+
+.saved-icon-btn--analysis svg {
+  display: none;
+}
+
+.saved-full-analysis-label {
+  display: inline;
+  width: 100%;
+  text-align: center;
+  line-height: 44px;
+}
+
+.saved-icon-btn--analysis:hover {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.saved-icon-btn--delete:hover {
+  border-color: #efbcbc;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.saved-num,
+.saved-cashflow--positive,
+.saved-cashflow--negative {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.saved-cashflow--positive {
+  color: var(--success);
+  font-weight: 800;
+}
+
+.saved-cashflow--negative {
+  color: var(--danger);
+  font-weight: 800;
+}
+
+/* Loading, error and empty states */
+.saved-analyses-page .saved-loading {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.saved-analyses-page .saved-page-error {
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #efbcbc;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 700;
+  direction: rtl;
+}
+
+.saved-analyses-page .saved-empty {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.saved-analyses-page .saved-empty__title {
+  margin: 0;
+  color: var(--primary-dark);
+  font-size: 1.25rem;
+}
+
+.saved-analyses-page .saved-empty__desc {
+  max-width: 520px;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.saved-analyses-page .saved-empty__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+/* Dialogs */
 .saved-dialog-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(14, 38, 31, 0.45);
-  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
+  background: rgba(14, 38, 31, 0.45);
+  backdrop-filter: blur(5px);
 }
 
 .saved-dialog {
   width: 100%;
   max-width: 430px;
-  background: #ffffff;
-  border: 1px solid #eae6dc;
-  border-radius: 24px;
-  padding: 1.75rem 1.6rem 1.55rem;
-  box-shadow: 0 24px 64px rgba(14, 38, 31, 0.22);
-  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 1.75rem 1.6rem 1.55rem;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(14, 38, 31, 0.22);
   direction: rtl;
-  animation: savedDialogIn 0.16s ease-out;
+  text-align: center;
 }
 
-@keyframes savedDialogIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.saved-dialog__header {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  direction: rtl;
+  text-align: right;
+}
+
+.saved-dialog__header .saved-dialog__title {
+  flex: 1;
+  margin: 0;
+  text-align: right;
 }
 
 .saved-dialog__icon {
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  background: #fdecec;
-  color: #b91c1c;
   display: grid;
   place-items: center;
   margin-bottom: 1rem;
-}
-
-.saved-dialog__title {
-  margin: 0 0 0.5rem;
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #14221d;
-}
-
-.saved-dialog__text {
-  margin: 0 0 1.5rem;
-  color: #5b6863;
-  font-size: 0.96rem;
-  line-height: 1.6;
-}
-
-.saved-dialog__property {
-  color: #14221d;
-  font-weight: 700;
-}
-
-.saved-dialog__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  width: 100%;
-}
-
-.saved-dialog__btn {
-  height: 46px;
-  padding: 0 1.15rem;
-  border-radius: 14px;
-  font-size: 0.96rem;
-  font-weight: 700;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-}
-
-.saved-dialog__btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.saved-dialog__btn--cancel {
-  background: #f4f2ec;
-  border-color: #e4dfd5;
-  color: #263631;
-}
-
-.saved-dialog__btn--cancel:hover:not(:disabled) {
-  background: #eae6dc;
-}
-
-.saved-dialog__btn--danger {
-  background: #b91c1c;
-  color: #ffffff;
-}
-
-.risk-dropdown__item:hover,
-.risk-dropdown__item.is-selected {
-  background: var(--risk-bg);
-}
-/* Loading the analyses from the server, and a failed load or delete */
-.saved-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 48px 16px;
-  color: var(--text-muted);
-}
-.saved-page-error {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--danger-bg);
   color: var(--danger);
 }
 
-/* Monthly rent: the label with its question mark */
-.saved-dialog__label.rent-label {
+.saved-dialog__title {
+  margin: 0 0 0.5rem;
+  color: var(--primary-dark);
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+.saved-dialog__grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  direction: rtl;
+  text-align: right;
+}
+
+.saved-dialog__cell {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+.saved-dialog__label {
   display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.saved-dialog__value {
+  color: var(--primary-dark);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.saved-dialog__footer,
+.saved-dialog__actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  direction: rtl;
+}
+
+.saved-dialog__btn {
+  min-height: 46px;
+  padding: 0 1.15rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.saved-dialog__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.saved-dialog__btn--cancel {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+.saved-dialog__btn--danger {
+  background: var(--danger);
+  color: var(--text-inverse);
+}
+
+@media (min-width: 1180px) {
+  .saved-analyses-page .saved-table tbody td:nth-child(6) {
+    padding-inline: 1.05rem;
+  }
+}
+
+@media (max-width: 1080px) {
+  .saved-analyses-page .saved-table tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .saved-analyses-page .saved-filters {
+    grid-template-columns: minmax(220px, 1fr) 210px;
+  }
+
+  .saved-analyses-page .saved-search-box {
+    grid-column: 1;
+  }
+
+  .saved-analyses-page .saved-sort-group {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 680px) {
+  .saved-analyses-page,
+  .saved-page {
+    padding-inline: 0.75rem;
+  }
+
+  .saved-analyses-page .saved-header {
+    min-height: 150px;
+  }
+
+  .saved-analyses-page .saved-header__title {
+    font-size: clamp(1.75rem, 9vw, 2.15rem);
+  }
+
+  .saved-analyses-page .saved-header .saved-btn {
+    display: inline-flex;
+  }
+
+  .saved-analyses-page .saved-summary-grid {
+    justify-content: center;
+  }
+
+  .saved-analyses-page .saved-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .saved-analyses-page .saved-sort-group,
+  .saved-analyses-page .saved-search-box,
+  .saved-analyses-page .saved-filters > .saved-btn {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .saved-analyses-page .saved-sort-group {
+    width: 230px;
+    max-width: 100%;
+    justify-self: start;
+  }
+
+  .saved-analyses-page .saved-table tbody {
+    grid-template-columns: 1fr;
+  }
+
+  .saved-dialog {
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+
+  .saved-dialog__header,
+  .saved-dialog__grid,
+  .saved-dialog__footer,
+  .saved-dialog__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .saved-dialog__header {
+    flex-direction: column;
+  }
 }

@@ -34,6 +34,7 @@ export function SavedRowActions({ onView, onFullAnalysis, onDelete }) {
           <path d="M3 3v18h18" />
           <path d="M18 9l-5 5-3-3-4 4" />
         </svg>
+        <span className="saved-full-analysis-label">ניתוח מלא</span>
       </button>
 
       <button
