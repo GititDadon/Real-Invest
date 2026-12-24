@@ -1709,3 +1709,22 @@ background 250ms ease,
   font-size: 14px;
   animation: profileEntrance 300ms ease both;
 }
+.investor-profile .profile-feedback {
+  position: sticky;
+  top: 80px;
+  z-index: 5;
+  font-size: 14px;
+}
+.investor-profile .profile-pending {
+  background: var(--surface, white);
+  color: var(--text-secondary);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+}
+.investor-profile .profile-error button {
+  margin-inline-start: 12px;
+  text-decoration: underline;
+  color: inherit;
+  min-height: 40px;
+}

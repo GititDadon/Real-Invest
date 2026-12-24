@@ -11,26 +11,26 @@ export const updateMeSchema = z.strictObject({
   fullName: fullNameSchema,
 });
 
-const amount = z.number().min(0).max(1_000_000_000);
+const amount = z.number().min(0).max(1_000_000_000).nullable();
 
-// PUT /api/users/me/investor-profile - replaces the whole profile
+// PUT /api/users/me/investor-profile - only supplied fields change
 export const investorProfileSchema = z
   .strictObject({
     budget: amount.optional(),
-    equity: amount.min(1).optional(),
+    equity: amount.optional(),
     monthlyIncome: amount.optional(),
     monthlyExpenses: amount.optional(),
     investmentGoal: z.enum(INVESTMENT_GOALS).optional(),
     riskTolerance: z.enum(RISK_LEVELS).optional(),
-    investmentYears: z.number().int().min(1).max(50).optional(),
+    investmentYears: z.number().int().min(1).max(50).nullable().optional(),
     preferredCities: z
       .array(z.string().trim().min(1).max(50))
       .max(MAX_PREFERRED_CITIES)
       .transform((cities) => [...new Set(cities)])
       .optional(),
   })
-  // An amount left out is stored as 0, so compare it as 0 too
+  // A single-field change is checked against the stored counterpart atomically.
   .refine(
-    (profile) => (profile.equity ?? 0) <= (profile.budget ?? 0),
+    (profile) => profile.equity == null || profile.budget == null || profile.equity <= profile.budget,
     { message: "Equity cannot be greater than the budget", path: ["equity"] }
   );

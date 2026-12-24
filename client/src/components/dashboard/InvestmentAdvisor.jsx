@@ -267,7 +267,7 @@ export default function InvestmentAdvisor({
         question: q,
         text: [
           brief?.fit,
-          profile.monthlyIncome > 0 && profile.monthlyExpenses > 0
+          profile.monthlyIncome != null && profile.monthlyExpenses != null
             ? 'היתרה מבוססת על הכנסות והוצאות הפרופיל. אין בכך אישור מימון.'
             : 'חסרים נתוני הכנסה או הוצאות מאומתים לבדיקת היתרה החודשית.',
         ]

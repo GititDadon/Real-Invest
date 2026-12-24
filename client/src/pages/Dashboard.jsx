@@ -25,6 +25,7 @@ import DashboardCardSkeleton from '../components/dashboard/DashboardCardSkeleton
 import DashboardCardGallery from '../components/dashboard/DashboardCardGallery'
 import OpportunityMap from '../components/dashboard/OpportunityMap'
 import {
+  grossYield,
   isResidential,
   isPlot,
   normalizeListings,
@@ -141,7 +142,7 @@ function PropertyCard({
   onAdvisor,
 }) {
   const result =
-    inputs.monthlyRent !== '' && +inputs.equity <= +inputs.purchasePrice
+    inputs.monthlyRent !== '' && Number.isFinite(inputs.equity) && +inputs.equity <= +inputs.purchasePrice
       ? calculateInvestment(inputs)
       : null
   const score = result && calculateInvestmentScore(result)
@@ -205,7 +206,7 @@ function PropertyCard({
           {item.displaySize > 0 && (
             <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר</span>
           )}
-          {budget > 0 && (
+          {budget != null && (
             <span className="rd-budget">
               {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
             </span>
@@ -224,7 +225,12 @@ function PropertyCard({
                 estimate={inputs.rentEstimate}
               />
             </p>
-            {result ? (
+            {inputs.equity == null && inputs.monthlyRent !== '' ? (
+              <div className="rd-values">
+                <div>תזרים חודשי<b>חסר הון עצמי</b></div>
+                <div>תשואה ברוטו<b>{grossYield(inputs.monthlyRent, inputs.purchasePrice).toFixed(2)}%</b></div>
+              </div>
+            ) : result ? (
               <div className="rd-values">
                 <div>
                   תזרים חודשי<b>{money(result.monthlyCashFlow)}</b>
@@ -369,7 +375,7 @@ export default function Dashboard() {
   })
   const terms = {
     ...defaults,
-    equity: criteria?.equity ?? (Number(profile.equity) || 0),
+    equity: criteria?.equity ?? profile.equity ?? null,
   }
   const matches = searchListings(
     favoritesOnly ? savedListings : items, criteria, filter, profile, favorites, terms,
@@ -497,7 +503,7 @@ export default function Dashboard() {
       <OpportunityMap
         properties={matches.map(toMapProperty)}
         loading={Boolean(busy) || (status === 'loading' && !matches.length)}
-        budget={Number(profile.budget) || null}
+        budget={profile.budget ?? null}
         searching={Boolean(query) && status === 'live' && !partial}
         selectedId={mapSelected}
         onSelect={setMapSelected}
@@ -623,7 +629,9 @@ export default function Dashboard() {
           )}
           {!visible.length && status === 'live' && (
             <div className="rd-empty">
-              <p>{partial ? 'אין התאמות בנתונים שנטענו.'
+              <p>{criteria?.positive && terms.equity == null ? 'לסינון לפי תזרים יש להשלים הון עצמי.'
+                : (criteria?.myBudget || filter === 'budget') && profile.budget == null ? 'יש להשלים תקציב השקעה בפרופיל.'
+                : partial ? 'אין התאמות בנתונים שנטענו.'
                 : favoritesOnly ? 'אין נכסים שמורים להצגה.'
                 : filter === 'preferred' && !preferred.length ? 'עדיין לא נבחרו ערים מועדפות.'
                 : 'לא נמצאו נכסים מתאימים ברשימה שנטענה.'}</p>

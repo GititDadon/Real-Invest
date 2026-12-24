@@ -384,7 +384,7 @@ export default function OpportunityMap({
             <span>{short(v, 'K', 1000)}</span>
           </div>
         ))}
-        {budget > 0 && (
+        {budget != null && (
           <div
             className="om-budget"
             style={{ width: Math.min(100, Math.max(0, xp(budget))) + '%' }}
@@ -414,7 +414,7 @@ export default function OpportunityMap({
             type="button"
             className={
               'om-dot' +
-              (budget > 0 && item.price <= budget ? ' is-budget' : '') +
+              (budget != null && item.price <= budget ? ' is-budget' : '') +
               (isOut(item) ? ' is-out' : '')
             }
             style={{ left: px(item) + '%', top: yp(item.pricePerSqm) + '%' }}
@@ -488,7 +488,7 @@ export default function OpportunityMap({
                 <div ref={helpRef}>
                   <MapHelp
                     id="om-help"
-                    budget={budget > 0}
+                    budget={budget != null}
                     outside={!waiting && outside}
                     onClose={() => {
                       setHelpOpen(false)
@@ -498,7 +498,7 @@ export default function OpportunityMap({
                 </div>
               )}
             </div>
-            {budget > 0 && (
+            {budget != null && (
               <span className="om-pill">
                 <i aria-hidden="true" />
                 בתקציב שלך
@@ -527,7 +527,7 @@ export default function OpportunityMap({
                       <td>{nis(item.price)}</td>
                       <td>{item.sizeSqm} מ״ר ({item.sizeLabel})</td>
                       <td>{nis(item.pricePerSqm)}</td>
-                      <td>{budget > 0 && item.price <= budget ? 'כן' : 'לא'}</td>
+                      <td>{budget != null && item.price <= budget ? 'כן' : 'לא'}</td>
                     </tr>
                   ))}
                 </tbody>

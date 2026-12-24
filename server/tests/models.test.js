@@ -75,17 +75,17 @@ describe("User", () => {
     );
   });
 
-  it("a new user starts with a full profile: amounts at 0, ten years, no cities", async () => {
+  it("a new user starts with a full profile: unknown amounts and horizon, no cities", async () => {
     const { investorProfile, ...withoutProfile } = validUser;
     const json = new User(withoutProfile).toJSON();
 
     expect(investorProfile).toBeDefined();
     expect(json.investorProfile).toEqual({
-      budget: 0,
-      equity: 0,
-      monthlyIncome: 0,
-      monthlyExpenses: 0,
-      investmentYears: 10,
+      budget: null,
+      equity: null,
+      monthlyIncome: null,
+      monthlyExpenses: null,
+      investmentYears: null,
       preferredCities: [],
     });
   });
@@ -96,10 +96,10 @@ describe("User", () => {
 
     expect(user.toJSON().investorProfile).toEqual({
       budget: 900000,
-      equity: 0,
-      monthlyIncome: 0,
-      monthlyExpenses: 0,
-      investmentYears: 10,
+      equity: null,
+      monthlyIncome: null,
+      monthlyExpenses: null,
+      investmentYears: null,
       preferredCities: [],
     });
   });
