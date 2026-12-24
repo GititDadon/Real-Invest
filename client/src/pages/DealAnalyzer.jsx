@@ -23,6 +23,7 @@ import {
 import { getApiErrorMessage } from '../services/api'
 import { loadYad2Property } from '../services/propertyApi'
 import { parseYad2AdId } from '../utils/yad2Property'
+import { isLand } from '../utils/propertyType'
 import {
   calculateInvestment,
 } from '../utils/investmentCalculations'
@@ -570,6 +571,8 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
               source: inputs.rentSource,
               estimate: values.rentEstimate,
               searching: rentSearching,
+              // A plot has no estimate: the field stays empty until typed
+              land: isLand(selectedProperty),
             }}
             interestRate={inputs.interestRate}
             mortgageYears={inputs.mortgageYears}

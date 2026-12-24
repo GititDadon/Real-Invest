@@ -42,6 +42,7 @@ export default function InvestmentForm({
                   amount={values.monthlyRent}
                   estimate={rent.estimate}
                   searching={rent.searching}
+                  land={rent.land}
                 />
               </div>
             ) : (

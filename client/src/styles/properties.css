@@ -6,25 +6,36 @@
   color: #1f2937;
 }
 
+/* Soft color behind the top of the page, as on the Compare page: a white
+   glow over the title, green on the left and peach on the right */
+.dashboard-main:has(.properties-page) {
+  background:
+    radial-gradient(900px 260px at 50% 0, rgba(255, 255, 255, 0.9), transparent 75%),
+    radial-gradient(520px 380px at 0 160px, rgba(160, 196, 176, 0.4), transparent 70%),
+    radial-gradient(480px 360px at 100% 300px, rgba(242, 206, 168, 0.45), transparent 70%),
+    var(--background);
+}
+
+/* Page title: centered, the line under it in grey (as on the Compare page) */
 .properties-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
-  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+  text-align: center;
 }
 
 .properties-header h1 {
   margin: 0;
-  font-size: 1.85rem;
-  font-weight: 700;
+  color: var(--text-primary);
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .properties-subtitle {
-  margin: 0.35rem 0 0;
-  color: #6b7280;
-  font-size: 0.95rem;
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 15px;
 }
 
 /* The search and filter bar: one rounded panel. Right to left: the search
@@ -260,6 +271,34 @@
 .properties-card .compare-property-price {
   padding-bottom: 0;
   border-bottom: 0;
+}
+
+/* Each card (and loading card) in a frame: a soft white ring and shadow,
+   as around the add field on the Compare page */
+.properties-grid > .compare-property-card {
+  border-color: rgba(226, 229, 225, 0.9);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 6px rgba(255, 255, 255, 0.55),
+    0 8px 14px rgba(20, 37, 35, 0.06);
+}
+
+/* A little stronger under the pointer or the keyboard (hover only on
+   devices that actually hover, as on the Compare page) */
+.properties-grid > .compare-property-card:focus-within {
+  border-color: var(--border-hover);
+  box-shadow:
+    0 0 0 6px rgba(255, 255, 255, 0.7),
+    0 10px 16px rgba(20, 37, 35, 0.1);
+}
+
+@media (hover: hover) {
+  .properties-grid > .properties-card:hover {
+    border-color: var(--border-hover);
+    box-shadow:
+      0 0 0 6px rgba(255, 255, 255, 0.7),
+      0 10px 16px rgba(20, 37, 35, 0.1);
+  }
 }
 
 .property-analyze-btn {

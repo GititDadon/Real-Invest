@@ -8,6 +8,7 @@ import {
   Trees,
 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import { areaBasis, areaWord } from '../../utils/propertyType'
 import PropertyImageGallery from '../compare/PropertyImageGallery'
 import '../../styles/compare.css'
 
@@ -17,6 +18,16 @@ function PropertyTypeIcon({ type = '', ...props }) {
   if (/גג|פנטהאוז/.test(type)) return <Building {...props} />     // גג/ פנטהאוז
   if (/בית|קוטג|משפחתי/.test(type)) return <House {...props} />   // בית פרטי, דו משפחתי
   return <Building2 {...props} />                                 // דירה
+}
+
+// "80 מ״ר בנוי · 120 מ״ר כולל" when both are known, else one area with its word
+function sizeText(property) {
+  if (!property.sizeSqm) return 'שטח לא צוין'
+  const main = `${property.sizeSqm} מ״ר ${areaWord(property)}`
+  const total = Number(property.totalSizeSqm)
+  return areaBasis(property) === 'built' && total > property.sizeSqm
+    ? `${main} · ${total} מ״ר כולל`
+    : main
 }
 
 /**
@@ -93,9 +104,7 @@ export default function PropertyCard({
             </p>
             <p className="compare-property-line compare-property-size">
               <Ruler size={15} aria-hidden="true" />
-              {property.sizeSqm
-                ? `${property.sizeSqm} מ״ר${property.isBuiltSize ? ' בנוי' : ''}`
-                : 'שטח לא צוין'}
+              {sizeText(property)}
             </p>
           </div>
           {headerAction}

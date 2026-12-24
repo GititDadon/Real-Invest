@@ -26,7 +26,8 @@ const initialProfile = {
 }
 
 const AMOUNT_FIELDS = ['budget', 'equity', 'monthlyIncome', 'monthlyExpenses']
-const MAX_PREFERRED_CITIES = 20
+// As on the server: as many places as the site loads in one search
+const MAX_PREFERRED_CITIES = 4
 
 // An amount field the user cleared counts as 0, like on the server
 const toAmount = (value) => (

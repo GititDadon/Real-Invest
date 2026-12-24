@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMe } from '../../services/userApi'
 import { listAnalyses } from '../../services/analysisApi'
+import { areaWord } from '../../utils/propertyType'
 import '../../styles/property-skeleton.css'
 import './OpportunityMap.css'
 
@@ -455,8 +456,8 @@ export default function OpportunityMap({
           </small>
           <b>{nis(selected.price)}</b>
           <small>
-            {nis(selected.pricePerSqm)} למ״ר, {selected.sizeSqm} מ״ר
-            {selected.isBuiltSize ? ' (שטח בנוי)' : ''}
+            {nis(selected.pricePerSqm)} למ״ר {areaWord(selected)},{' '}
+            {selected.sizeSqm} מ״ר {areaWord(selected)}
           </small>
           {isOut(selected) && <em>מחוץ לטווח המפה</em>}
         </div>
@@ -531,7 +532,7 @@ export default function OpportunityMap({
                     <tr key={item.adId}>
                       <th scope="row">{nameOf(item)}</th>
                       <td>{nis(item.price)}</td>
-                      <td>{item.sizeSqm} מ״ר</td>
+                      <td>{item.sizeSqm} מ״ר {areaWord(item)}</td>
                       <td>{nis(item.pricePerSqm)}</td>
                       <td>{budget > 0 && item.price <= budget ? 'כן' : 'לא'}</td>
                     </tr>

@@ -21,11 +21,25 @@ function alreadySaved(savedPropertyId) {
   return AppError.conflict("Property is already saved", { savedPropertyId });
 }
 
-/** Saves a Yad2 listing for the user (one save per listing). */
+// The most saved properties a user may have: the site loads them in one
+// request (the list's largest page), so all of them are always shown
+export const MAX_SAVED_PROPERTIES = 50;
+
+/** Saves a Yad2 listing for the user (one save per listing, up to 50). */
 export async function saveProperty(userId, { adId, note }) {
   const existing = await SavedProperty.findOne({ userId, adId }).select("_id").lean();
   if (existing) {
     throw alreadySaved(existing._id);
+  }
+
+  // Checked before Yad2 is asked, so a refused save spends no ReefAPI credit
+  const savedCount = await SavedProperty.countDocuments({ userId });
+  if (savedCount >= MAX_SAVED_PROPERTIES) {
+    throw new AppError("Saved properties limit reached", {
+      statusCode: 409,
+      code: "SAVED_LIMIT_REACHED",
+      details: { limit: MAX_SAVED_PROPERTIES },
+    });
   }
 
   // Reuses another user's fresh copy when there is one (no ReefAPI credit)

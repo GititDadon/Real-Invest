@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeftRight, BarChart3, Calculator, Loader2, Plus, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Loader2, Plus, X } from 'lucide-react'
 import ComparisonChart from '../components/charts/ComparisonChart'
 import ComparisonInsights from '../components/compare/ComparisonInsights'
 import ComparisonTable from '../components/compare/ComparisonTable'
@@ -11,6 +11,7 @@ import useSavedProperties from '../hooks/useSavedProperties'
 import useRentEstimates from '../hooks/useRentEstimates'
 import { calculateInvestment } from '../utils/investmentCalculations'
 import { parseYad2AdId } from '../utils/yad2Property'
+import { isLand } from '../utils/propertyType'
 import { loadYad2Property } from '../services/propertyApi'
 import useRevealOnScroll from '../hooks/useRevealOnScroll'
 import '../styles/compare.css'
@@ -46,6 +47,7 @@ export default function Compare() {
 
 function CompareContent({ savedProperties, loadFailed }) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const {
     isSaved,
     isPending,
@@ -85,24 +87,37 @@ function CompareContent({ savedProperties, loadFailed }) {
   const properties = selectedProperties
     .map(property => {
       const inputs = monthlyInputs[property.id] || {}
-      // The rent is the estimate until the user types (or clears) an amount
-      const { estimate, searching } = estimateFor(property)
-      const typedRent = inputs.monthlyRent !== undefined
-      const monthlyRentInput = typedRent
+      // The rent is the estimate until the user types an amount (0 is an
+      // amount). A field emptied while typing stays empty, and the
+      // calculation keeps the estimate meanwhile.
+      // A plot gets no estimate (it has no rent); a typed amount still counts.
+      const land = isLand(property)
+      const found = estimateFor(property)
+      const estimate = land ? null : found.estimate
+      const searching = land ? false : found.searching
+      const touched = inputs.monthlyRent !== undefined
+      const typedRent = touched && inputs.monthlyRent !== ''
+      const monthlyRentInput = touched
         ? inputs.monthlyRent
         : estimate ? String(estimate.amount) : ''
-      const monthlyRent = Number(monthlyRentInput) || 0
+      const rentValue = typedRent ? Number(inputs.monthlyRent) : estimate?.amount
+      // Missing only with no amount and no estimate at all
+      const rentMissing = !Number.isFinite(rentValue)
+      const monthlyRent = rentMissing ? 0 : rentValue
       const monthlyExpenses = Number(inputs.monthlyExpenses) || 0
 
       return {
         ...property,
         monthlyRent,
+        rentMissing,
+        isLand: land,
         monthlyRentInput,
-        rentSource: typedRent ? 'user' : 'estimate',
+        rentSource: touched ? 'user' : 'estimate',
         rentEstimate: estimate,
         rentSearching: searching,
         monthlyExpenses,
-        monthlyExpensesInput: inputs.monthlyExpenses ?? '',
+        // 0 until the user types an amount; kept for this visit only
+        monthlyExpensesInput: inputs.monthlyExpenses ?? '0',
         metrics: calculateInvestment({
           purchasePrice: property.price,
           equity: property.price,
@@ -214,7 +229,21 @@ function CompareContent({ savedProperties, loadFailed }) {
     setLimitPulse(0)
   }
 
-  // "Use this value": the rent follows the estimate again
+  /**
+   * Opens the analysis page on this property, as the property pool does.
+   * Only the property goes: the rent and expenses typed here stay here.
+   */
+  function analyzeProperty(propertyId) {
+    const property = allProperties.find(item => item.id === propertyId)
+    if (!property) return
+    // The analysis page knows a property by _id (the Yad2 ad id, as saved ones have)
+    navigate('/analysis', {
+      state: { property: { ...property, _id: property._id ?? property.id } },
+    })
+    window.scrollTo(0, 0)
+  }
+
+  // A rent field left empty: the rent follows the estimate again
   function applyRentEstimate(propertyId) {
     updateMonthlyInput(propertyId, 'monthlyRent', undefined)
   }
@@ -232,24 +261,8 @@ function CompareContent({ savedProperties, loadFailed }) {
   return (
     <section className="compare-page" ref={pageRef}>
       <header className="compare-page-header" data-reveal>
-        <div>
-          <div className="compare-breadcrumb">
-            <ArrowLeftRight size={16} aria-hidden="true" />
-            סביבת המשקיע / השוואת נכסים
-          </div>
-          <h1>השוואת הזדמנויות השקעה</h1>
-          <p>כל הנתונים החשובים, זה לצד זה.</p>
-        </div>
-        <span
-          key={limitPulse}
-          className={[
-            'compare-count',
-            properties.length >= MAX_PROPERTIES && 'is-full',
-            limitPulse > 0 && 'is-pulsing',
-          ].filter(Boolean).join(' ')}
-        >
-          {properties.length} מתוך 3 נכסים
-        </span>
+        <h1>השוואת הזדמנויות השקעה</h1>
+        <p>כל הנתונים החשובים, זה לצד זה.</p>
       </header>
 
       <PropertyPicker
@@ -277,7 +290,25 @@ function CompareContent({ savedProperties, loadFailed }) {
 
       {properties.length ? (
         <>
-          <section className="compare-property-grid" aria-label="נכסים להשוואה">
+          {/* The count nudges (key) on every attempt to add past the limit */}
+          <div className="compare-cards-heading" data-reveal>
+            <h2 id="compare-cards-title">נכסים להשוואה</h2>
+            <span
+              key={limitPulse}
+              className={[
+                'compare-count',
+                properties.length >= MAX_PROPERTIES && 'is-full',
+                limitPulse > 0 && 'is-pulsing',
+              ].filter(Boolean).join(' ')}
+            >
+              {properties.length} מתוך 3 נכסים
+            </span>
+          </div>
+
+          <section
+            className="compare-property-grid"
+            aria-labelledby="compare-cards-title"
+          >
             {properties.map((property, index) => (
               <ComparePropertyCard
                 key={property.id}
@@ -316,10 +347,7 @@ function CompareContent({ savedProperties, loadFailed }) {
           <section className="compare-panel" data-reveal>
             <div className="compare-section-heading">
               <div>
-                <div className="compare-section-title">
-                  <Calculator size={21} aria-hidden="true" />
-                  <h2>השוואה פיננסית</h2>
-                </div>
+                <h2>השוואה פיננסית</h2>
                 <p>השוואת נתוני הנכסים וההערכות שהוזנו</p>
               </div>
             </div>
@@ -328,18 +356,12 @@ function CompareContent({ savedProperties, loadFailed }) {
               activeId={activeId}
               onActivate={setActiveId}
             />
-            <p className="compare-footnote">
-              * תשואה תפעולית מחושבת לאחר הוצאות שוטפות בלבד, לפני מימון ומסים.
-            </p>
           </section>
 
           <section className="compare-panel" data-reveal>
             <div className="compare-section-heading">
               <div>
-                <div className="compare-section-title">
-                  <BarChart3 size={21} aria-hidden="true" />
-                  <h2>השוואה גרפית</h2>
-                </div>
+                <h2>השוואה גרפית</h2>
                 <p>בחרו מדד להצגה</p>
               </div>
               <div className="compare-chart-tabs" role="group" aria-label="מדד בגרף">
@@ -366,7 +388,8 @@ function CompareContent({ savedProperties, loadFailed }) {
 
           <ComparisonInsights
             properties={properties}
-            investorBudget={user?.investorProfile?.budget}
+            profile={user?.investorProfile}
+            onAnalyze={analyzeProperty}
           />
         </>
       ) : (

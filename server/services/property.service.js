@@ -27,6 +27,18 @@ export function clearSearchCache() {
   reserveSearch = dailyBudget("REEF_DAILY_LIMIT", DEFAULT_DAILY_SEARCHES);
 }
 
+// Yad2 writes some names with spaces where the CBS list of localities has
+// hyphens ("מודיעין-מכבים-רעות" is "מודיעין מכבים רעות" there, "תל אביב - יפו"
+// is "תל אביב יפו"). The name with spaces, or null when it has no hyphen.
+export function spacedLocation(location) {
+  if (typeof location !== "string" || !/[-־–]/.test(location)) return null;
+  const spaced = location
+    .replace(/\s*[-־–]\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return spaced && spaced !== location ? spaced : null;
+}
+
 /**
  * Live search in Yad2 (nothing is stored).
  * Returns { properties, page, hasProperties }.
@@ -41,8 +53,35 @@ export async function searchProperties(filters = {}, page = 1) {
   }
   query.deal_type = query.deal_type || DEFAULT_DEAL_TYPE;
 
+  let properties = await searchOnce(query, page);
+
+  // A name with a hyphen that Yad2 does not know: one more try with spaces
+  // (a second credit only then; both answers are remembered)
+  const spaced = spacedLocation(query.location);
+  if (properties === UNKNOWN_LOCATION && spaced) {
+    properties = await searchOnce({ ...query, location: spaced }, page);
+  }
+
+  if (properties === UNKNOWN_LOCATION) {
+    throw new LocationNotFoundError();
+  }
+
+  const value = {
+    properties,
+    page,
+    hasProperties: properties.length > 0,
+  };
+
+  return value;
+}
+
+/**
+ * One search sent to ReefAPI, or remembered from the last 30 minutes.
+ * Returns the listings, or UNKNOWN_LOCATION when Yad2 knows no such place.
+ */
+function searchOnce(query, page) {
   const key = JSON.stringify([Object.entries(query).sort(), page]);
-  const properties = await searchMemo(key, () => {
+  return searchMemo(key, () => {
     try {
       reserveSearch();
     } catch (error) {
@@ -57,18 +96,6 @@ export async function searchProperties(filters = {}, page = 1) {
       throw error;
     });
   });
-
-  if (properties === UNKNOWN_LOCATION) {
-    throw new LocationNotFoundError();
-  }
-
-  const value = {
-    properties,
-    page,
-    hasProperties: properties.length > 0,
-  };
-
-  return value;
 }
 
 /** One Yad2 listing (raw ReefAPI shape). */

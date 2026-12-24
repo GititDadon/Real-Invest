@@ -73,6 +73,8 @@ beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   updateMany = vi.spyOn(SavedProperty, "updateMany").mockResolvedValue({});
+  // Below the limit of saved properties unless a test says otherwise
+  vi.spyOn(SavedProperty, "countDocuments").mockResolvedValue(0);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -260,6 +262,40 @@ describe("/api/saved-properties", () => {
     expect(res.status).toBe(409);
     expect(res.body.details.savedPropertyId).toBe(existingId.toString());
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("POST returns 409 SAVED_LIMIT_REACHED at 50 saved properties (no ReefAPI call)", async () => {
+    vi.spyOn(SavedProperty, "findOne").mockReturnValue(query(null)); // a new listing
+    const count = vi.spyOn(SavedProperty, "countDocuments").mockResolvedValue(50);
+    const create = vi.spyOn(SavedProperty, "create");
+
+    const res = await request(app)
+      .post("/api/saved-properties")
+      .set("Authorization", auth())
+      .send({ url: "nqepigtx" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("SAVED_LIMIT_REACHED");
+    expect(res.body.details.limit).toBe(50);
+    expect(count).toHaveBeenCalledWith({ userId: user._id });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("POST still saves with 49 saved properties", async () => {
+    vi.spyOn(SavedProperty, "findOne")
+      .mockReturnValueOnce(query(null)) // not saved by this user
+      .mockReturnValueOnce(query(null)); // nobody has a cached copy
+    vi.spyOn(SavedProperty, "countDocuments").mockResolvedValue(49);
+    vi.spyOn(SavedProperty, "create").mockImplementation(async (data) => new SavedProperty(data));
+    fetchMock.mockResolvedValue(listingFound());
+
+    const res = await request(app)
+      .post("/api/saved-properties")
+      .set("Authorization", auth())
+      .send({ url: "nqepigtx" });
+
+    expect(res.status).toBe(201);
   });
 
   it("POST returns 404 and saves nothing when the listing does not exist", async () => {

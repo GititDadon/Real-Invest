@@ -16,6 +16,7 @@ import {
 } from '../utils/investmentCalculations'
 import { RentHint } from '../components/common/RentHint'
 import money from '../utils/formatCurrency'
+import { areaWord, isLand } from '../utils/propertyType'
 import SmartRecommendations from '../components/dashboard/SmartRecommendations'
 import { recommendAlternatives } from '../components/dashboard/recommendations'
 import { loadMarket } from '../components/dashboard/market'
@@ -63,6 +64,8 @@ function toMapProperty(item) {
     sizeSqm: item.sizeSqm,
     rooms: item.rooms,
     isBuiltSize: item.isBuiltSize,
+    // For the map's area word (built, total or land)
+    propertyType: item.type,
   }
 }
 
@@ -90,7 +93,8 @@ function useListings(placesKey, demoOnError, regionWhenEmpty) {
         if (!signal.aborted)
           setSource({
             items: data.items,
-            partial: data.partial,
+            // The places with properties, when not all of them have
+            shownPlaces: data.allPlacesShown ? null : data.shownPlaces,
             key: placesKey,
             status: 'live',
             regionFallback,
@@ -165,6 +169,7 @@ function PropertyCard({
       ? calculateInvestment(inputs)
       : null
   const score = result && calculateInvestmentScore(result)
+  const land = isLand({ propertyType: item.type })
   return (
     <article
       className={
@@ -216,14 +221,15 @@ function PropertyCard({
           )}
         </div>
         <div className="rd-facts">
-          {item.size > 0 && <span>{item.size} מ״ר</span>}
+          {/* The same area as the map (built first), and which one it is */}
+          {item.sizeSqm > 0 && <span>{item.sizeSqm} מ״ר {areaWord(item)}</span>}
           {item.floor != null && item.floor !== '' && (
             <span>
               {Number(item.floor) === 0 ? 'קומת קרקע' : 'קומה ' + item.floor}
             </span>
           )}
-          {item.size > 0 && (
-            <span>{money(inputs.purchasePrice / item.size)} למ״ר</span>
+          {item.sizeSqm > 0 && (
+            <span>{money(inputs.purchasePrice / item.sizeSqm)} למ״ר {areaWord(item)}</span>
           )}
           {budget > 0 && (
             <span className="rd-budget">
@@ -232,12 +238,20 @@ function PropertyCard({
           )}
         </div>
         <p className="rd-rent rent-label">
-          {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
-          {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
+          {/* A plot has no rent estimate */}
+          {land && inputs.monthlyRent === '' ? (
+            'שכירות: לא רלוונטי למגרש'
+          ) : (
+            <>
+              {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
+              {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
+            </>
+          )}
           <RentHint
             source={inputs.rentSource}
             amount={inputs.monthlyRent}
             estimate={inputs.rentEstimate}
+            land={land}
           />
         </p>
         {result ? (
@@ -304,7 +318,10 @@ export default function Dashboard() {
       // Every photo, so the analysis gallery can browse them too
       images: item.images,
       // Built area first, like the rest of the app (the rent estimate uses it)
-      sizeSqm: item.sizeSqm || item.size,
+      sizeSqm: item.sizeSqm,
+      isBuiltSize: item.isBuiltSize,
+      builtSizeSqm: item.builtSizeSqm,
+      totalSizeSqm: item.totalSizeSqm,
       propertyType: item.type,
     }
     navigate('/analysis', { state: { dashboardDeal: { property, inputs } } })
@@ -337,7 +354,7 @@ export default function Dashboard() {
   const loadPreferred =
     preferredCities.length > 0 && emptyPreferred !== preferredKey
   const aiPlaces = ai?.filters?.places
-  const { items, status, refresh, partial, regionFallback } = useListings(
+  const { items, status, refresh, shownPlaces, regionFallback } = useListings(
     JSON.stringify(aiPlaces || (loadPreferred ? preferredCities : [])),
     // As before: the sample properties only when no city was asked for
     !aiPlaces?.length,
@@ -505,7 +522,10 @@ export default function Dashboard() {
           setLimit(4)
         }}
       />
-      {!ai?.loading && status === 'live' && partial && <p role="status">חלק מבקשות המאגר לא הושלמו או הוגבלו; התוצאות חלקיות.</p>}
+      {/* Only some places have properties (a failed search, or none for sale): the ones shown */}
+      {!ai?.loading && status === 'live' && shownPlaces?.length > 0 && (
+        <p role="status">מוצגים נכסים מהערים: {shownPlaces.join(', ')}</p>
+      )}
       {!ai?.loading && (
         <SmartRecommendations options={alternatives} onApply={(filters) => {
           search(query, { ...ai, filters, adjusted: true })

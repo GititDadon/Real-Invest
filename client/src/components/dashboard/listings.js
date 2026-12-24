@@ -64,11 +64,13 @@ export function normalizeListings(rows) {
       price: Number(row.price),
       rooms: row.rooms,
       type: row.property_type ?? row.propertyType,
-      size: Number(row.sizeSqm ?? row.size_m2 ?? row.built_size_m2) || null,
-      // For the rent estimate: built area first, like the rest of the app
+      // The area of the card, the map and price per m² (and the rent
+      // estimate): built first, like the rest of the app
       sizeSqm: Number(row.built_size_m2) || Number(row.sizeSqm ?? row.size_m2) || null,
-      // sizeSqm is the built area (the opportunity map says so)
-      isBuiltSize: Number(row.built_size_m2) > 0,
+      // Whether sizeSqm is the built area (every display says which it is)
+      isBuiltSize: Number(row.built_size_m2) > 0 || Boolean(row.isBuiltSize),
+      builtSizeSqm: Number(row.built_size_m2 ?? row.builtSizeSqm) || null,
+      totalSizeSqm: Number(row.size_m2 ?? row.totalSizeSqm) || null,
       floor: row.location?.floor ?? row.floor,
       title: row.title || row.city || 'נכס למכירה',
       image: images[0],

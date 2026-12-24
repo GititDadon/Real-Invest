@@ -1,34 +1,50 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CircleHelp, Loader2 } from 'lucide-react'
+import { horizontalRoom } from '../../utils/popupRoom'
 import { explainRent } from '../../utils/rentEstimate'
 
 // Room kept between the panel and the screen edges
 const EDGE = 8
 const GAP = 8
 const MAX_WIDTH = 320
+// The narrowest panel under a label (align 'label')
+const LABEL_MIN_WIDTH = 200
 // Moving the mouse from the button to the panel does not close it
 const CLOSE_DELAY_MS = 150
 
 /**
- * The question mark next to "monthly rent": explains where the amount comes
- * from. Opens on hover, keyboard focus or a click (touch); closes on Escape,
- * when the pointer or the focus leaves, or on a click elsewhere.
- * The panel is drawn in document.body, so a card never cuts it, and it is
- * kept inside the screen (also 375px wide).
+ * A small button next to a label that explains it in a panel, like the
+ * question mark next to "monthly rent". Opens on hover, keyboard focus or a
+ * click (touch); closes on Escape, when the pointer or the focus leaves, or
+ * on a click elsewhere. The panel is drawn in document.body, so a card never
+ * cuts it, and it is kept inside the screen (also 375px wide) and off the
+ * side menu (see utils/popupRoom).
  *
- * source: 'estimate' | 'user' | 'saved'; amount: the rent shown ('' if empty).
+ * label: the button's name for screen readers; title, lines, note: the text;
+ * searchingText: a line shown while data is looked up; icon: CircleHelp
+ * unless given; className: added to the button; align: 'center' (the panel
+ * centered under the button) or 'label' (narrow and taller, right under the
+ * label's column: as wide as it, and at least LABEL_MIN_WIDTH).
  */
-export function RentHint({ source, amount, estimate, searching = false }) {
+export function InfoHint({
+  label,
+  title,
+  lines = [],
+  note = null,
+  searchingText = null,
+  icon: Icon = CircleHelp,
+  className = '',
+  align = 'center',
+}) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(null)
   const buttonRef = useRef(null)
   const panelRef = useRef(null)
   const closeTimer = useRef(null)
   const panelId = useId()
-  const content = explainRent({ source, amount, estimate })
   // The panel is placed again when its text changes (its height may change)
-  const contentKey = [content.title, ...content.lines, searching].join('|')
+  const contentKey = [title, ...lines, note, searchingText].join('|')
 
   function cancelClose() {
     clearTimeout(closeTimer.current)
@@ -91,11 +107,24 @@ export function RentHint({ source, amount, estimate, searching = false }) {
       const shiftY = drawn.top - (parseFloat(panel.style.top) || 0)
 
       const rect = button.getBoundingClientRect()
-      const width = Math.min(MAX_WIDTH, viewWidth - EDGE * 2)
+      // 'label': under the label's column (the button's parent), as wide as it
+      const column = align === 'label'
+        ? button.parentElement?.getBoundingClientRect()
+        : null
+      const { minX, maxX } = horizontalRoom(button, viewWidth, EDGE, LABEL_MIN_WIDTH)
+      const width = Math.min(
+        column ? Math.max(column.width, LABEL_MIN_WIDTH) : MAX_WIDTH,
+        maxX - minX
+      )
+      // The height is measured at the width it will have
+      panel.style.width = `${width}px`
       const height = panel.offsetHeight
+      const center = column
+        ? column.left + column.width / 2
+        : rect.left + rect.width / 2
       const visibleLeft = Math.min(
-        Math.max(rect.left + rect.width / 2 - width / 2, EDGE),
-        viewWidth - width - EDGE
+        Math.max(center - width / 2, minX),
+        maxX - width
       )
       let visibleTop = rect.bottom + GAP
       if (visibleTop + height > viewHeight - EDGE && rect.top - GAP - height >= EDGE) {
@@ -119,15 +148,15 @@ export function RentHint({ source, amount, estimate, searching = false }) {
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
     }
-  }, [open, contentKey])
+  }, [open, contentKey, align])
 
   return (
     <>
       <button
         ref={buttonRef}
-        className="rent-hint-button"
+        className={['rent-hint-button', className].filter(Boolean).join(' ')}
         type="button"
-        aria-label="איך חושבה השכירות?"
+        aria-label={label}
         aria-expanded={open}
         aria-describedby={open ? panelId : undefined}
         onPointerEnter={event => {
@@ -141,7 +170,7 @@ export function RentHint({ source, amount, estimate, searching = false }) {
           show()
         }}
       >
-        <CircleHelp size={16} aria-hidden="true" />
+        <Icon size={16} aria-hidden="true" />
       </button>
       {open && createPortal(
         <div
@@ -156,16 +185,33 @@ export function RentHint({ source, amount, estimate, searching = false }) {
           onPointerEnter={cancelClose}
           onPointerLeave={hideSoon}
         >
-          <strong className="rent-hint-title">{content.title}</strong>
-          {content.lines.map(line => (
+          <strong className="rent-hint-title">{title}</strong>
+          {lines.map(line => (
             <p key={line}>{line}</p>
           ))}
-          {searching && <p className="rent-hint-searching">מחפשים דירות דומות ביד 2…</p>}
-          {content.note && <p className="rent-hint-note">{content.note}</p>}
+          {searchingText && <p className="rent-hint-searching">{searchingText}</p>}
+          {note && <p className="rent-hint-note">{note}</p>}
         </div>,
         document.body
       )}
     </>
+  )
+}
+
+/**
+ * The question mark next to "monthly rent": explains where the amount comes
+ * from. source: 'estimate' | 'user' | 'saved'; amount: the rent shown ('' if empty).
+ */
+export function RentHint({ source, amount, estimate, searching = false, land = false }) {
+  const content = explainRent({ source, amount, estimate, land })
+  return (
+    <InfoHint
+      label="איך חושבה השכירות?"
+      title={content.title}
+      lines={content.lines}
+      note={content.note}
+      searchingText={searching ? 'מחפשים דירות דומות ביד 2…' : null}
+    />
   )
 }
 
