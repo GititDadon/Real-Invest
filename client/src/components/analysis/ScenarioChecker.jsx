@@ -8,13 +8,22 @@ import {
 import formatCurrency from '../../utils/formatCurrency'
 import { InvestmentScoreCard } from './InvestmentScore'
 
-export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) {
-  const [isOpen, setIsOpen] = useState(false)
+export default function ScenarioChecker({
+  inputs,
+  disabled,
+  annualGrowthRate,
+  rateChange,
+  onRateChange,
+  additionalEquity,
+  onAdditionalEquity,
+  vacantMonths,
+  onVacantMonths,
+  depreciationPercent,
+  onDepreciationPercent,
+  holdingYears,
+  onHoldingYearsChange,
+}) {
   const [showScenarioScore, setShowScenarioScore] = useState(false)
-  const [rateChange, setRateChange] = useState(0)
-  const [additionalEquity, setAdditionalEquity] = useState(0)
-  const [vacantMonths, setVacantMonths] = useState(0)
-  const [depreciationPercent, setDepreciationPercent] = useState(0)
 
   const baseline = calculateInvestment(inputs)
   const remainingEquityCapacity = Math.max(
@@ -50,18 +59,9 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
             <p>בדקו את השפעת הריבית, ההון העצמי ותקופות ללא שוכר על העסקה</p>
           </div>
         </div>
-        <button
-          className="analysis-scenario-toggle"
-          type="button"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen(open => !open)}
-        >
-          {isOpen ? 'סגירת התרחיש' : 'הוספת תרחיש'}
-        </button>
       </div>
 
-      {isOpen && (
-        <div className="analysis-scenario-content">
+      <div className="analysis-scenario-content">
           <div className="analysis-scenario-controls">
             <label className="analysis-range-field">
               <span className="analysis-scenario-label">
@@ -78,7 +78,7 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
                 step="0.25"
                 value={rateChange}
                 disabled={disabled}
-                onChange={event => setRateChange(Number(event.target.value))}
+                onChange={event => onRateChange(Number(event.target.value))}
               />
               <span className="analysis-range-limits" aria-hidden="true">
                 <span>-5%</span><span>+5%</span>
@@ -99,7 +99,7 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
                 step={additionalEquityMax >= 10000 ? 10000 : 1000}
                 value={cappedAdditionalEquity}
                 disabled={disabled || additionalEquityMax === 0}
-                onChange={event => setAdditionalEquity(Number(event.target.value))}
+                onChange={event => onAdditionalEquity(Number(event.target.value))}
               />
               <span className="analysis-range-limits" aria-hidden="true">
                 <span>0 ₪</span><span>{formatCurrency(additionalEquityMax)}</span>
@@ -116,7 +116,7 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
                 step="1"
                 value={vacantMonths}
                 disabled={disabled}
-                onChange={event => setVacantMonths(Number(event.target.value))}
+                onChange={event => onVacantMonths(Number(event.target.value))}
               />
               <span className="analysis-range-limits" aria-hidden="true">
                 <span>0</span><span>12</span>
@@ -134,7 +134,7 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
               step="1"
               value={depreciationPercent}
               disabled={disabled}
-              onChange={event => setDepreciationPercent(Number(event.target.value))}
+              onChange={event => onDepreciationPercent(Number(event.target.value))}
               />
               <span className="analysis-range-limits" aria-hidden="true">
               <span>0%</span><span>30%</span>
@@ -193,6 +193,8 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
                       annualGrowthRate={annualGrowthRate}
                       title="ציון כדאיות בתרחיש"
                       subtitle="חישוב מעודכן לפי הפרמטרים שבחרתם"
+                      holdingYears={holdingYears}
+                      onHoldingYearsChange={onHoldingYearsChange}
                     />
                   </div>
                 )}
@@ -200,7 +202,6 @@ export default function ScenarioChecker({ inputs, disabled, annualGrowthRate }) 
             </div>
           )}
         </div>
-      )}
     </section>
   )
 }
