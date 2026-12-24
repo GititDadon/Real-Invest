@@ -13,12 +13,14 @@ import '../styles/saved.css'
 
 export default function SavedAnalyses() {
   const navigate = useNavigate()
-
-  // The user's analyses from the server, in its structure:
-  // { propertySnapshot, inputs, results, source, createdAt, updatedAt, ... }
   const [analyses, setAnalyses] = useState([])
   const [status, setStatus] = useState('loading')
   const [pageError, setPageError] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [riskFilter, setRiskFilter] = useState('all')
+  const [sortBy, setSortBy] = useState('date')
+  const [selectedDetails, setSelectedDetails] = useState(null)
+  const [selectedForDelete, setSelectedForDelete] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -39,11 +41,6 @@ export default function SavedAnalyses() {
       active = false
     }
   }, [])
-  const [searchQuery, setSearchQuery] = useState('')
-  const [riskFilter, setRiskFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('date')
-  const [selectedDetails, setSelectedDetails] = useState(null)
-  const [selectedForDelete, setSelectedForDelete] = useState(null)
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || riskFilter !== 'all' || sortBy !== 'date'
@@ -72,7 +69,7 @@ export default function SavedAnalyses() {
       return searchableText.includes(normalizedQuery)
     })
 
-    const sorted = [...matches].sort((a, b) => {
+    return [...matches].sort((a, b) => {
       if (sortBy === 'yield') {
         return (b.results?.grossYield ?? -Infinity) - (a.results?.grossYield ?? -Infinity)
       }
@@ -83,8 +80,6 @@ export default function SavedAnalyses() {
       const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime()
       return dateB - dateA
     })
-
-    return sorted
   }, [analyses, searchQuery, riskFilter, sortBy])
 
   const averageYield = useMemo(() => {
@@ -120,7 +115,6 @@ export default function SavedAnalyses() {
       await deleteAnalysis(analysisId)
       setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
     } catch (err) {
-      // Already gone (e.g. deleted in another tab): drop it from the list too
       if (err.response?.status === 404) {
         setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
       } else {
@@ -160,14 +154,12 @@ export default function SavedAnalyses() {
             {analyses.length}
           </div>
         </div>
-
         <div className="saved-summary-card">
           <div className="saved-summary-card__label">תשואה ברוטו ממוצעת</div>
           <div className="saved-summary-card__value saved-num">
             {averageYield}
           </div>
         </div>
-
         <div className="saved-summary-card">
           <div className="saved-summary-card__label">תזרים חודשי מצרפי</div>
           <div

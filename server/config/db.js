@@ -25,7 +25,6 @@ export async function connectDB() {
     );
     return false;
   }
-
   // "mongodb+srv://host/realvest?..." names a database; "mongodb+srv://host" does not
   const uriNamesDatabase = /^mongodb(?:\+srv)?:\/\/[^/]+\/[^/?]+/.test(env.MONGO_URI);
 
