@@ -930,3 +930,21 @@ body:has(.rd-gallery-viewer[open]) {
 .rd-recommendation-grid button span:last-child { display: flex; align-items: center; justify-content: space-between; }
 .rd-recommendations small { display: block; margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .rd-recommendation-grid button { transition: none; } }
+
+.rd .rd-results {
+  scroll-margin-block-start: 84px;
+}
+.rd .rd-results-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-block: 6px 14px;
+  color: var(--pine);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.rd .rd-results-meta button {
+  text-decoration: underline;
+  font-weight: 600;
+}

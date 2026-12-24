@@ -1,6 +1,6 @@
+import { metric } from './listings.js'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getMe } from '../../services/userApi'
 import { listAnalyses } from '../../services/analysisApi'
 import '../../styles/property-skeleton.css'
 import './OpportunityMap.css'
@@ -95,8 +95,12 @@ function LastAnalysis({ analysis }) {
         </button>
       </aside>
     )
-  const { inputs = {}, results = {} } = analysis
-  const flow = Number(results.monthlyCashFlow) || 0
+  const inputs = analysis.inputs ?? {}
+  const results = analysis.results ?? {}
+  const flow = metric(results.monthlyCashFlow)
+  const gross = metric(results.grossYield)
+  const score = metric(results.score)
+  const amount = value => metric(value) === null ? '—' : nis(Number(value))
   return (
     <aside className="om-side">
       <div>
@@ -108,19 +112,19 @@ function LastAnalysis({ analysis }) {
       <dl>
         <div>
           <dt>מחיר</dt>
-          <dd>{nis(inputs.purchasePrice || 0)}</dd>
+          <dd>{amount(inputs.purchasePrice)}</dd>
         </div>
         <div>
           <dt>הון עצמי</dt>
-          <dd>{nis(inputs.equity || 0)}</dd>
+          <dd>{amount(inputs.equity)}</dd>
         </div>
         <div>
           <dt>שכירות</dt>
-          <dd>{nis(inputs.estimatedMonthlyRent || 0)}</dd>
+          <dd>{amount(inputs.estimatedMonthlyRent)}</dd>
         </div>
         <div>
           <dt>תשואה ברוטו</dt>
-          <dd>{(Number(results.grossYield) || 0).toFixed(2)}%</dd>
+          <dd>{gross === null ? '—' : gross.toFixed(2) + '%'}</dd>
         </div>
       </dl>
       <button
@@ -134,11 +138,11 @@ function LastAnalysis({ analysis }) {
       </button>
       <div className="om-night">
         <div>
-          <small>{flow < 0 ? 'תוסיפו בכל חודש' : 'נשאר לכם בכל חודש'}</small>
-          <b>{nis(Math.abs(flow))}</b>
+          <small>{!flow ? 'תזרים חודשי' : flow < 0 ? 'תוסיפו בכל חודש' : 'נשאר לכם בכל חודש'}</small>
+          <b>{flow === null ? '—' : nis(Math.abs(flow))}</b>
         </div>
         <div className="om-score">
-          <b>{results.score ?? '–'}</b>
+          <b style={score === null ? { color: 'inherit' } : undefined}>{score ?? '—'}</b>
           <small>ציון</small>
         </div>
       </div>
@@ -238,6 +242,7 @@ function MapHelp({ id, budget, outside, onClose }) {
  */
 export default function OpportunityMap({
   properties,
+  budget,
   loading,
   searching,
   selectedId,
@@ -273,21 +278,12 @@ export default function OpportunityMap({
       document.removeEventListener('pointerdown', onDown)
     }
   }, [helpOpen])
-  // Both: undefined while they load, null when there is none (or it failed)
-  const [budget, setBudget] = useState(undefined)
+  // The profile already supplies the budget. Only the latest analysis needs loading.
   const [analysis, setAnalysis] = useState(undefined)
 
   useEffect(() => {
     let active = true
-    getMe()
-      .then((user) => {
-        if (active) setBudget(Number(user?.investorProfile?.budget) || null)
-      })
-      .catch(() => {
-        // The map works without the budget
-        if (active) setBudget(null)
-      })
-    listAnalyses(1)
+    Promise.resolve().then(() => active ? listAnalyses(1) : [])
       .then(([latest]) => {
         if (active) setAnalysis(latest ?? null)
       })
@@ -308,9 +304,7 @@ export default function OpportunityMap({
     points.find((item) => item.adId === analysis?.propertySnapshot?.adId) ||
     points[0]
 
-  // The chart waits for the budget and the last analysis too, so neither the
-  // chosen apartment nor the budget colors change once it is shown
-  const waiting = loading || budget === undefined || analysis === undefined
+  const waiting = loading || analysis === undefined
 
   let plot
   // Whether an expensive property is drawn as a hollow ring (for the help)
@@ -456,7 +450,7 @@ export default function OpportunityMap({
           <b>{nis(selected.price)}</b>
           <small>
             {nis(selected.pricePerSqm)} למ״ר, {selected.sizeSqm} מ״ר
-            {selected.isBuiltSize ? ' (שטח בנוי)' : ''}
+             ({selected.sizeLabel})
           </small>
           {isOut(selected) && <em>מחוץ לטווח המפה</em>}
         </div>
@@ -531,7 +525,7 @@ export default function OpportunityMap({
                     <tr key={item.adId}>
                       <th scope="row">{nameOf(item)}</th>
                       <td>{nis(item.price)}</td>
-                      <td>{item.sizeSqm} מ״ר</td>
+                      <td>{item.sizeSqm} מ״ר ({item.sizeLabel})</td>
                       <td>{nis(item.pricePerSqm)}</td>
                       <td>{budget > 0 && item.price <= budget ? 'כן' : 'לא'}</td>
                     </tr>

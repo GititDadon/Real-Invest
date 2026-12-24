@@ -10,7 +10,7 @@ test('median price per m² of three distinct comparable asking rents', () => {
 test('insufficient evidence stays unknown', () => assert.equal(estimateRent(item,[row(1,2000),row(2,3000)]),null))
 test('queries each city and preserves partial failure', async () => {
   const calls=[]
-  const result=await loadMarket(async (_, {params})=>{calls.push(params); if(params.deal_type==='rent') throw Error('unavailable'); return {data:{properties:[]}}}, ['א','ב'],new AbortController().signal)
+  const result=await loadMarket(async (_, {params})=>{calls.push(params); if(params.deal_type==='rent') throw Error('unavailable'); return {data:{properties:[{ad_id:params.location, price:1000000}]}}}, ['חיפה','עכו'],new AbortController().signal)
   assert.equal(calls.length,4); assert.equal(result.partial,true)
 })
 test('every priced listing gets an estimate; similar rentals replace the CBS one', async () => {
