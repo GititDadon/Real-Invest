@@ -9,20 +9,29 @@
   line-height: 1.5;
 }
 .verdict {
-  background: linear-gradient(130deg, #113c34, #195548);
-  color: #fff;
+  background: var(--paper, #fff);
+  border: 1px solid var(--line, #e2e6e3);
+  color: var(--ink, #182625);
+  gap: 14px;
+  padding: 20px;
 }
 .verdict.verdict small {
-  color: #d0e8df;
+  color: #616966;
   font-size: 13px;
   line-height: 1.45;
 }
+.verdict small strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+}
 .verdict.verdict p {
-  color: #fff;
+  color: inherit;
   line-height: 1.55;
 }
 .verdict.verdict h3 {
-  color: white;
+  color: inherit;
+  margin-block-start: 4px;
   line-height: 1.25;
 }
 .summary,
@@ -37,7 +46,8 @@
   place-content: center;
   flex: 0 0 74px;
   height: 74px;
-  border: 2px solid #dec38c;
+  border: 2px solid var(--pine);
+  color: var(--pine);
   border-radius: 50%;
   text-align: center;
   line-height: 1.1;
@@ -48,13 +58,13 @@
 }
 .score span {
   font-size: 12px;
-  color: #e6d2ad;
+  color: #616966;
 }
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-block: 10px;
-  border-block: 1px solid #ffffff38;
+  padding-block: 13px;
+  border-block: 1px solid var(--line);
   gap: 6px;
 }
 .metrics > div {
@@ -62,6 +72,7 @@
   align-content: start;
 }
 .metrics b {
+  color: var(--pine);
   font-size: clamp(15px, 4.4vw, 19px);
   font-variant-numeric: tabular-nums;
 }

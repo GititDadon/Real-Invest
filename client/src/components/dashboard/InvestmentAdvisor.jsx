@@ -136,7 +136,15 @@ export default function InvestmentAdvisor({
     scenarios = result?.stress
   const missing = missingProfile(profile)
   const flowNote = flowComparison(deal, calculation, metrics?.full)
-  const showScore = Boolean(metrics?.full && result?.coverage >= 50)
+  const showScore = Boolean(
+    metrics?.full && result?.coverage >= 50 && Number.isFinite(result.score),
+  )
+  const scoreConfidence = brief?.weak
+    ? 'נמוכה'
+    : calculation.rentSource === 'estimate' &&
+        estimate?.method === 'comparables'
+      ? 'בינונית'
+      : 'מוגבלת'
   const costs = acquisitionCosts(draft)
   const personalGap =
     draft.availableCapital == null
@@ -361,6 +369,69 @@ export default function InvestmentAdvisor({
         ))}
       </nav>
       <div className="rv-advisor-content">
+        {tab === 'overview' && (
+          <section className={styles.verdict}>
+            <div className={styles.summary}>
+              <div>
+                <small>{showScore ? 'ציון השקעה ראשוני' : 'ציון השקעה'}</small>
+                <h3>{brief?.headline ?? 'חסר נתון שכירות לחישוב הציון'}</h3>
+              </div>
+              <div
+                className={styles.score}
+                role="img"
+                aria-label={
+                  showScore
+                    ? 'ציון ראשוני ' + result.score + ' מתוך 100'
+                    : 'אין מספיק נתונים לציון'
+                }
+              >
+                <b>{showScore ? result.score : '—'}</b>
+                {showScore && <span>מתוך 100</span>}
+              </div>
+            </div>
+            {brief && <p>{brief.reason}.</p>}
+            {metrics && (
+              <div className={styles.metrics}>
+                <div>
+                  <small>תשואה ברוטו</small>
+                  <b>{metrics.grossYield.toFixed(2)}%</b>
+                </div>
+                <div>
+                  <small>תזרים חודשי</small>
+                  <b>
+                    {metrics.full ? money(metrics.full.monthlyCashFlow) : '—'}
+                  </b>
+                </div>
+                <div>
+                  <small>שכירות לחודש</small>
+                  <b>{money(+rent)}</b>
+                </div>
+              </div>
+            )}
+            <small>
+              {showScore ? (
+                <>
+                  <strong>
+                    אמינות {scoreConfidence} · כיסוי מדדים {result.coverage}%
+                  </strong>
+                  {brief.weak
+                    ? 'השכירות נגזרה מתשואה כללית. יש לאמת אותה מול חוזה או מודעות דומות לפני החלטה.'
+                    : calculation.rentSource !== 'estimate'
+                      ? 'הציון מבוסס על שכירות שהוזנה ולא אומתה מול השוק.'
+                      : estimate?.method === 'comparables'
+                        ? 'ההשוואה מבוססת על מחירים מבוקשים ולא על חוזים חתומים.'
+                        : estimate?.method === 'cbs'
+                          ? 'השכירות מבוססת על ממוצע עירוני ולא על חוזה בנכס.'
+                          : 'מקור השכירות לא אומת.'}
+                </>
+              ) : metrics ? (
+                'כדי להציג ציון יש להשלים הון עצמי והנחות מימון תקינות.'
+              ) : (
+                'אפשר להזין שכירות לסימולציה. עד אז לא יוצג ציון.'
+              )}
+            </small>
+          </section>
+        )}
         {tab === 'overview' && !metrics && funding && (
           <section className="rv-rent-estimate">
             <small>שכירות חודשית לאיזון לפי הנחות המימון</small>
@@ -393,125 +464,82 @@ export default function InvestmentAdvisor({
             <small>תרחיש המחשה בלבד, לא אישור מימון.</small>
           </section>
         )}
-        {tab === 'overview' &&
-          (brief ? (
-            <>
-              <section className={styles.verdict}>
-                <div className={styles.summary}>
-                  <div>
-                    <small>מסקנה לפי ההנחות הנוכחיות</small>
-                    <h3>{brief.headline}</h3>
-                  </div>
-                  {showScore && (
-                    <div
-                      className={styles.score}
-                      aria-label={'ציון חלקי ' + result.score + ' מתוך 100'}
-                    >
-                      <b>{result.score}</b>
-                      <span>מתוך 100</span>
-                    </div>
-                  )}
-                </div>
-                <p>{brief.reason}.</p>
-                <div className={styles.metrics}>
-                  <div>
-                    <small>תשואה ברוטו</small>
-                    <b>{metrics.grossYield.toFixed(2)}%</b>
-                  </div>
-                  <div>
-                    <small>תזרים חודשי</small>
-                    <b>
-                      {metrics.full ? money(metrics.full.monthlyCashFlow) : '—'}
-                    </b>
-                  </div>
-                  <div>
-                    <small>שכירות לחודש</small>
-                    <b>{money(+rent)}</b>
-                  </div>
-                </div>
-                <small>
-                  {showScore
-                    ? 'ציון חלקי להמחשה · '
-                    : 'אין מספיק נתונים לציון · '}
-                  {confidence}
-                </small>
-              </section>
-              <div className={styles.explain}>
-                <p>{flowNote}</p>
-                {showScore && (
-                  <details>
-                    <summary>
-                      איך נקבע הציון? · כיסוי של {result.coverage}%
-                    </summary>
-                    <p>
-                      הציון משקלל את הקרבה ליעד התשואה, את התזרים שנשאר מהשכירות
-                      ואת עמידות העסקה לשינויים. התאמת ההון נכללת רק כשהעלויות
-                      וההון הזמין ידועים.
-                    </p>
-                    {result.parts.map((p) => (
-                      <div className="rv-decision-part" key={p.label}>
-                        <span>
-                          {p.label} ({p.weight}%)
-                        </span>
-                        <b>
-                          {p.value === null
-                            ? 'חסר מידע'
-                            : Math.round(p.value) + '/100'}
-                        </b>
-                      </div>
-                    ))}
-                    <small>
-                      משקלים וספים להמחשה, לא מודל מכויל. הציון מנורמל לפי
-                      המדדים הזמינים.
-                    </small>
-                  </details>
-                )}
-              </div>
-              <section className={styles.plan}>
-                <label>
-                  יעד תשואה ברוטו לסימולציה
-                  <select
-                    aria-label="יעד תשואה ברוטו לסימולציה"
-                    disabled={busy}
-                    value={target}
-                    onChange={(e) => {
-                      setTarget(+e.target.value)
-                      setAnswer(null)
-                    }}
-                  >
-                    {[2.5, 3, 3.5, 4, 4.5, 5, 6, 7].map((v) => (
-                      <option key={v} value={v}>
-                        {v}%
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <small>מחיר תיאורטי להשגת יעד התשואה</small>
-                <strong>
-                  {brief.ceiling > 0
-                    ? money(brief.ceiling)
-                    : 'אין מחיר חיובי שעומד ביעד'}
-                </strong>
-                <p>{brief.actions[0]}</p>
-                <small>
-                  המחיר מניח שכירות קבועה. כדי להעריך מחיר שוק יש להשוות לעסקאות
-                  מכירה דומות באזור.
-                </small>
+        {tab === 'overview' && brief && (
+          <>
+            <div className={styles.explain}>
+              <p>{flowNote}</p>
+              {showScore && (
                 <details>
-                  <summary>איך לשפר את העסקה?</summary>
-                  {brief.actions.slice(1).map((action) => (
-                    <p key={action}>{action}</p>
+                  <summary>
+                    איך נקבע הציון? · כיסוי של {result.coverage}%
+                  </summary>
+                  <p>
+                    הציון משקלל את הקרבה ליעד התשואה, את התזרים שנשאר מהשכירות
+                    ואת עמידות העסקה לשינויים. התאמת ההון נכללת רק כשהעלויות
+                    וההון הזמין ידועים.
+                  </p>
+                  {result.parts.map((p) => (
+                    <div className="rv-decision-part" key={p.label}>
+                      <span>
+                        {p.label} ({p.weight}%)
+                      </span>
+                      <b>
+                        {p.value === null
+                          ? 'חסר מידע'
+                          : Math.round(p.value) + '/100'}
+                      </b>
+                    </div>
                   ))}
+                  <small>
+                    משקלים וספים להמחשה, לא מודל מכויל. הציון מנורמל לפי המדדים
+                    הזמינים.
+                  </small>
                 </details>
-              </section>
-              <section className={styles.fit}>
-                <h3>התאמה לפרופיל שלך</h3>
-                <p>{brief.fit}</p>
-              </section>
-            </>
-          ) : (
-            <p>חסרה שכירות לחישוב התשואה והציון. אפשר להזין סכום לסימולציה.</p>
-          ))}
+              )}
+            </div>
+            <section className={styles.plan}>
+              <label>
+                יעד תשואה ברוטו לסימולציה
+                <select
+                  aria-label="יעד תשואה ברוטו לסימולציה"
+                  disabled={busy}
+                  value={target}
+                  onChange={(e) => {
+                    setTarget(+e.target.value)
+                    setAnswer(null)
+                  }}
+                >
+                  {[2.5, 3, 3.5, 4, 4.5, 5, 6, 7].map((v) => (
+                    <option key={v} value={v}>
+                      {v}%
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <small>מחיר תיאורטי להשגת יעד התשואה</small>
+              <strong>
+                {brief.ceiling > 0
+                  ? money(brief.ceiling)
+                  : 'אין מחיר חיובי שעומד ביעד'}
+              </strong>
+              <p>{brief.actions[0]}</p>
+              <small>
+                המחיר מניח שכירות קבועה. כדי להעריך מחיר שוק יש להשוות לעסקאות
+                מכירה דומות באזור.
+              </small>
+              <details>
+                <summary>איך לשפר את העסקה?</summary>
+                {brief.actions.slice(1).map((action) => (
+                  <p key={action}>{action}</p>
+                ))}
+              </details>
+            </section>
+            <section className={styles.fit}>
+              <h3>התאמה לפרופיל שלך</h3>
+              <p>{brief.fit}</p>
+            </section>
+          </>
+        )}
         {missing.length > 0 && (
           <div className={styles.profile}>
             <small>להתאמה אישית יש להשלים או לאשר {missing.join(', ')}.</small>
