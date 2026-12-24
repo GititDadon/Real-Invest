@@ -6,12 +6,12 @@ export default function SaveEmptyState({
   return (
     <div className="saved-empty" role="status">
       <h2 className="saved-empty__title">
-        {hasActiveFilters ? 'לא נמצאו ניתוחים מתאימים' : 'אין עדיין היסטוריית ניתוחים'}
+        {hasActiveFilters ? 'לא נמצאו ניתוחים מתאימים' : 'עוד אין ניתוחים בהיסטוריה'}
       </h2>
       <p className="saved-empty__desc">
         {hasActiveFilters
-          ? 'אפשר לנקות את הסינון או החיפוש כדי להציג את כל הניתוחים השמורים.'
-          : 'התחילי ניתוח השקעה חדש כדי לשמור אותו ולחזור אליו בכל עת.'}
+          ? 'אפשר לנקות את הסינון או החיפוש כדי להציג את כל הניתוחים.'
+          : 'כל ניתוח השקעה שתעשו יישמר כאן אוטומטית, ותוכלו לחזור אליו בכל עת.'}
       </p>
       <div className="saved-empty__actions">
         {hasActiveFilters && (
@@ -28,7 +28,7 @@ export default function SaveEmptyState({
           className="saved-btn saved-btn--primary btn"
           onClick={onNewAnalysis}
         >
-          ניתוח חדש
+          לניתוח השקעה
         </button>
       </div>
     </div>

@@ -1,0 +1,2024 @@
+.compare-page {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+  text-align: start;
+}
+
+.compare-page-header,
+.compare-section-heading,
+.compare-property-title-row,
+.compare-insights-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.compare-page-header {
+  align-items: flex-start;
+}
+
+.compare-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.compare-page-header h1 {
+  margin: 5px 0;
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: 0;
+}
+
+.compare-page-header p,
+.compare-section-heading p {
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.compare-count {
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare-picker {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.compare-picker-form > label,
+.compare-property-inputs label {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.compare-picker-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.compare-picker select,
+.compare-picker input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--text-primary);
+}
+
+.compare-picker p {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.compare-add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 110px;
+  padding: 8px 14px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare-add-button:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.compare-add-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Cards always stay on one row: they share the width while it fits,
+   and the row scrolls sideways once each card hits its minimum width. */
+.compare-property-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(280px, calc((100% - 28px) / 3));
+  /* Every card matches the tallest one, whatever data it has */
+  align-items: stretch;
+  gap: 14px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  /* Room for the hover lift/shadow and the scrollbar, without shifting layout */
+  margin: -6px -4px;
+  padding: 6px 4px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
+
+.compare-property-grid > .compare-property-card {
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+
+/* The body fills the card; any spare height stays at the bottom */
+.compare-property-grid .compare-property-body {
+  flex: 1;
+  align-content: start;
+}
+
+.compare-property-grid::-webkit-scrollbar {
+  height: 6px;
+}
+
+.compare-property-grid::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--border-hover);
+}
+
+.compare-property-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.compare-property-card,
+.compare-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.compare-property-art {
+  display: grid;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  overflow: hidden;
+  background: #dce5df;
+  color: #648d80;
+}
+
+.compare-property-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.compare-property-body {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+}
+
+.compare-property-title-row {
+  align-items: flex-start;
+}
+
+.compare-property-title-row h2 {
+  font-size: 19px;
+}
+
+.compare-property-title-row p,
+.compare-property-location,
+.compare-property-size {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-property-location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 18px;
+}
+
+.compare-property-location svg {
+  flex: 0 0 auto;
+}
+
+.compare-remove-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+  color: var(--text-secondary);
+}
+
+.compare-remove-button:hover {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* Save mark on the photo, as on the dashboard cards */
+.compare-property-media {
+  position: relative;
+}
+
+.compare-save-button {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  z-index: 2;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-save-button.is-saved {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-save-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.compare-save-button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.compare-save-button:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.compare-saved-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.compare-saved-error button {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.compare-property-price {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.compare-property-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.compare-property-inputs > div {
+  min-width: 0;
+}
+
+.compare-property-inputs label {
+  display: block;
+  min-height: 36px;
+  margin-bottom: 5px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.compare-property-inputs input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--text-primary);
+  direction: ltr;
+  text-align: right;
+  font-family: var(--font-numbers);
+  font-size: 15px;
+}
+
+.compare-property-inputs input:focus-visible,
+.compare-picker select:focus-visible,
+.compare-picker input:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.compare-property-yield {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-property-yield strong {
+  color: var(--primary);
+  font-size: 18px;
+}
+
+.compare-panel {
+  padding: 19px;
+}
+
+.compare-section-heading {
+  margin-bottom: 14px;
+}
+
+.compare-section-heading > svg {
+  flex: 0 0 auto;
+  color: var(--primary);
+}
+
+.compare-section-heading h2 {
+  font-size: 20px;
+}
+
+.compare-section-heading p {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.compare-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.compare-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: right;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 11px 9px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.compare-table thead th {
+  background: var(--background);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.compare-table tbody th {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.compare-table td.is-best {
+  background: var(--success-bg);
+  color: var(--success);
+  font-weight: 700;
+}
+
+.compare-footnote,
+.compare-disclaimer {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.compare-footnote {
+  margin-top: 12px;
+}
+
+.compare-chart-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.compare-chart-tabs button {
+  min-width: 72px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.compare-chart-tabs button:hover {
+  background: var(--primary-light);
+}
+
+.compare-chart-tabs button.is-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: white;
+}
+
+.compare-bars {
+  display: flex;
+  min-height: 230px;
+  align-items: stretch;
+  gap: 18px;
+  padding: 17px 8px 0;
+  direction: rtl;
+}
+
+.compare-bar-column {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  text-align: center;
+}
+
+.compare-bar-value {
+  min-height: 21px;
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.compare-bar-track {
+  display: flex;
+  width: 100%;
+  height: 170px;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+  background-image: linear-gradient(to bottom, transparent 49.5%, var(--border) 50%, transparent 50.5%);
+}
+
+.compare-bar-fill {
+  display: block;
+  width: min(60%, 70px);
+  min-height: 0;
+  border-radius: 6px 6px 0 0;
+  transition: height var(--transition-normal);
+}
+
+.compare-bar-city {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-chart-empty,
+.compare-empty-state {
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.compare-empty-state {
+  padding: 38px 20px;
+  border: 1px dashed var(--border-hover);
+  background: var(--surface);
+}
+
+.compare-empty-state p {
+  margin-top: 7px;
+}
+
+.compare-insights {
+  padding: 20px;
+  border: 1px solid var(--primary-dark);
+  border-radius: var(--radius-lg);
+  background: var(--primary-dark);
+  color: white;
+}
+
+.compare-insights-heading {
+  justify-content: flex-start;
+  color: var(--accent);
+}
+
+.compare-insights-heading h2 {
+  color: white;
+  font-size: 21px;
+}
+
+.compare-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 17px 0;
+}
+
+.compare-insights-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.compare-insights-grid span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #d1ddd7;
+  font-size: 13px;
+}
+
+.compare-insights-grid strong {
+  color: var(--accent);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.compare-insights > p {
+  padding-top: 12px;
+  border-top: 1px solid #39564f;
+  color: #b4c3bc;
+  font-size: 13px;
+}
+
+.compare-disclaimer {
+  display: flex;
+  align-items: flex-start;
+}
+
+@media (max-width: 1050px) {
+  .compare-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .compare-page {
+    gap: 13px;
+  }
+
+  .compare-page-header {
+    align-items: center;
+  }
+
+  .compare-page-header h1 {
+    font-size: 24px;
+  }
+
+  .compare-page-header p {
+    font-size: 14px;
+  }
+
+  .compare-count {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .compare-picker {
+    padding: 13px;
+  }
+
+  .compare-picker-controls {
+    align-items: stretch;
+  }
+
+  .compare-add-button {
+    min-width: 90px;
+    padding-inline: 9px;
+  }
+
+  .compare-insights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* On phones a card takes most of the width, the next one peeks in */
+  .compare-property-grid {
+    grid-auto-columns: 85%;
+  }
+
+  .compare-property-art {
+    aspect-ratio: 16 / 10;
+  }
+
+  .compare-panel,
+  .compare-insights {
+    padding: 14px;
+  }
+
+  .compare-section-heading {
+    align-items: flex-start;
+  }
+
+  .compare-chart-tabs {
+    gap: 5px;
+  }
+
+  .compare-chart-tabs button {
+    min-width: 55px;
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+
+  .compare-bars {
+    min-height: 205px;
+    gap: 10px;
+    padding-inline: 0;
+  }
+
+  .compare-bar-track {
+    height: 145px;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Interactions: scroll reveal, hover states, linked highlighting
+   ------------------------------------------------------------------ */
+
+@keyframes compareReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hidden only once JS is ready, so content never stays invisible */
+.compare-page[data-reveal-ready] [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+}
+
+/* `backwards` fill: once finished, hover transforms work normally */
+.compare-page [data-reveal][data-revealed] {
+  animation: compareReveal 300ms ease var(--reveal-delay, 0ms) backwards;
+}
+
+/* Chart bars grow up from the baseline when the panel is revealed */
+.compare-page[data-reveal-ready] [data-reveal]:not([data-revealed]) .compare-bar-fill {
+  height: 0 !important;
+}
+
+/* Cards */
+.compare-property-card {
+  transition:
+    transform var(--transition-normal),
+    box-shadow var(--transition-normal),
+    border-color var(--transition-normal);
+}
+
+.compare-property-card.is-linked,
+.compare-property-card:focus-within {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.compare-property-art img {
+  transition: transform var(--transition-normal);
+}
+
+.compare-property-price,
+.compare-property-yield strong {
+  transition: color var(--transition-fast);
+}
+
+.compare-property-yield strong {
+  display: inline-block;
+}
+
+/* Panels */
+.compare-panel,
+.compare-picker {
+  transition:
+    box-shadow var(--transition-normal),
+    border-color var(--transition-normal);
+}
+
+/* Buttons */
+.compare-add-button,
+.compare-remove-button,
+.compare-chart-tabs button {
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-add-button:active:not(:disabled),
+.compare-remove-button:active,
+.compare-chart-tabs button:active {
+  transform: scale(0.97);
+}
+
+.compare-add-button:focus-visible,
+.compare-remove-button:focus-visible,
+.compare-chart-tabs button:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+/* Form fields */
+.compare-picker select,
+.compare-picker input,
+.compare-property-inputs input {
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.compare-picker select:focus,
+.compare-picker input:focus,
+.compare-property-inputs input:focus {
+  border-color: var(--border-hover);
+  background: var(--surface);
+}
+
+/* Table: row hover + linked column */
+.compare-table tbody tr th,
+.compare-table tbody tr td,
+.compare-table thead th {
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.compare-table tbody tr:hover th,
+.compare-table tbody tr:hover td:not(.is-best):not(.is-linked) {
+  background: var(--background);
+}
+
+.compare-table thead th.is-linked {
+  background: var(--primary-light);
+}
+
+.compare-table td.is-linked:not(.is-best) {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* Chart: linked bar stays full, the others recede */
+.compare-bar-column {
+  transition: opacity var(--transition-normal);
+}
+
+.compare-bars.has-active .compare-bar-column:not(.is-linked) {
+  opacity: 0.45;
+}
+
+.compare-bar-column.is-linked .compare-bar-city {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.compare-bar-fill {
+  transition:
+    height var(--transition-normal),
+    transform var(--transition-fast);
+  transform-origin: bottom;
+}
+
+.compare-bar-column.is-linked .compare-bar-fill {
+  transform: scaleX(1.06);
+}
+
+/* Insights */
+.compare-insights-grid > div {
+  padding: 10px;
+  margin: -10px;
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+}
+
+/* Hover effects only on devices that actually hover (no sticky taps) */
+@media (hover: hover) {
+  .compare-property-card:hover,
+  .compare-property-card.is-linked {
+    transform: translateY(-2px);
+  }
+
+  .compare-property-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+
+  .compare-property-card:hover .compare-property-art img {
+    transform: scale(1.03);
+  }
+
+  .compare-panel:hover,
+  .compare-picker:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+
+  .compare-picker select:hover:not(:disabled),
+  .compare-picker input:hover:not(:disabled),
+  .compare-property-inputs input:hover {
+    border-color: var(--border-hover);
+  }
+
+  .compare-add-button:hover:not(:disabled) {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+
+  .compare-remove-button:hover {
+    transform: rotate(90deg);
+  }
+
+  .compare-save-button:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: var(--primary-light);
+  }
+
+  .compare-chart-tabs button:hover:not(.is-active) {
+    border-color: var(--border-hover);
+  }
+
+  .compare-bar-column {
+    cursor: default;
+  }
+
+  .compare-insights-grid > div:hover {
+    background: #39564f;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Mobile refinements
+   ------------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  /* Keep the metric column pinned while the table scrolls sideways */
+  .compare-table th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: inset -1px 0 0 var(--border);
+  }
+
+  .compare-table thead th:first-child {
+    background: var(--background);
+  }
+
+  .compare-table {
+    min-width: 480px;
+  }
+
+  /* Comfortable touch targets */
+  .compare-chart-tabs button {
+    min-height: 40px;
+  }
+
+  .compare-remove-button {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  .compare-save-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .compare-section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .compare-section-heading > svg {
+    display: none;
+  }
+
+  .compare-chart-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .compare-chart-tabs button {
+    min-width: 0;
+  }
+
+  .compare-property-inputs input {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+}
+
+@media (max-width: 400px) {
+  .compare-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .compare-picker-controls {
+    flex-direction: column;
+  }
+
+  .compare-add-button {
+    min-height: 44px;
+  }
+
+  .compare-property-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-property-inputs label {
+    min-height: 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Respect the user's reduced-motion setting
+   ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-page [data-reveal],
+  .compare-page[data-reveal-ready] [data-reveal]:not([data-revealed]) {
+    opacity: 1;
+    animation: none;
+  }
+
+  .compare-property-card,
+  .compare-property-card:hover,
+  .compare-property-card.is-linked,
+  .compare-property-card:hover .compare-property-art img,
+  .compare-add-button,
+  .compare-remove-button,
+  .compare-save-button,
+  .compare-chart-tabs button,
+  .compare-bar-fill,
+  .compare-bar-column.is-linked .compare-bar-fill {
+    transform: none !important;
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Property image gallery (per card)
+   ------------------------------------------------------------------ */
+
+@keyframes compareGalleryFade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.compare-gallery {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.compare-gallery:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: -2px;
+}
+
+.compare-gallery img {
+  animation: compareGalleryFade 200ms ease;
+}
+
+.compare-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity var(--transition-normal),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+/* RTL: "previous" sits on the right, "next" on the left */
+.compare-gallery-arrow.is-prev {
+  inset-inline-start: 10px;
+}
+
+.compare-gallery-arrow.is-next {
+  inset-inline-end: 10px;
+}
+
+.compare-gallery:hover .compare-gallery-arrow,
+.compare-gallery:focus-within .compare-gallery-arrow {
+  opacity: 1;
+}
+
+.compare-gallery-arrow:hover {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-gallery-arrow:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.compare-gallery-arrow:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.compare-gallery-counter {
+  position: absolute;
+  top: 10px;
+  /* A physical side: with direction: ltr below, inset-inline-end would put it
+     on the right, under the save button */
+  left: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(20, 37, 35, 0.6); /* --primary-dark, translucent */
+  color: white;
+  font-size: 12px;
+  direction: ltr;
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.compare-gallery:hover .compare-gallery-counter,
+.compare-gallery:focus-within .compare-gallery-counter {
+  opacity: 1;
+}
+
+.compare-gallery-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  display: flex;
+  gap: 5px;
+  transform: translateX(-50%);
+}
+
+.compare-gallery-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: white;
+  box-shadow: var(--shadow-sm);
+  opacity: 0.55;
+  transition:
+    width var(--transition-normal),
+    opacity var(--transition-normal);
+}
+
+.compare-gallery-dots span.is-active {
+  width: 14px;
+  opacity: 1;
+}
+
+/* Expand button: bottom right, as on the dashboard cards */
+.compare-gallery-expand {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 1;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: zoom-in;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-gallery-expand:hover {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-gallery-expand:active {
+  transform: scale(0.92);
+}
+
+.compare-gallery-expand:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+/* Full-size viewer */
+.compare-viewer {
+  display: none;
+  min-width: min(320px, 95vw);
+  min-height: 200px;
+  max-width: 95vw;
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  background: var(--primary-dark, #142523);
+}
+
+.compare-viewer[open] {
+  display: grid;
+  place-items: center;
+}
+
+.compare-viewer::backdrop {
+  background: rgb(7 26 22 / 80%);
+}
+
+.compare-viewer img {
+  display: block;
+  width: auto;
+  max-width: 95vw;
+  max-height: 90dvh;
+  object-fit: contain;
+  user-select: none;
+  animation: compareGalleryFade 200ms ease;
+}
+
+body:has(.compare-viewer[open]) {
+  overflow: hidden;
+}
+
+.compare-viewer-close,
+.compare-viewer-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-viewer-close {
+  top: 12px;
+  left: 12px;
+  width: 40px;
+  height: 40px;
+}
+
+.compare-viewer-arrow {
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translateY(-50%);
+}
+
+/* RTL: "previous" sits on the right, "next" on the left */
+.compare-viewer-arrow.is-prev {
+  right: 12px;
+}
+
+.compare-viewer-arrow.is-next {
+  left: 12px;
+}
+
+.compare-viewer-close:hover,
+.compare-viewer-arrow:hover {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+}
+
+.compare-viewer-close:active {
+  transform: scale(0.92);
+}
+
+.compare-viewer-arrow:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.compare-viewer-close:focus-visible,
+.compare-viewer-arrow:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.compare-viewer-counter {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 11px;
+  border-radius: 20px;
+  background: rgba(20, 37, 35, 0.7); /* --primary-dark, translucent */
+  color: white;
+  font-size: 14px;
+  direction: ltr;
+}
+
+/* Touch screens have no hover: keep the controls softly visible */
+@media (hover: none) {
+  .compare-gallery-arrow,
+  .compare-gallery-counter {
+    opacity: 0.9;
+  }
+}
+
+@media (max-width: 640px) {
+  .compare-gallery-expand {
+    width: 40px;
+    height: 40px;
+  }
+
+  .compare-viewer-arrow {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-gallery img,
+  .compare-viewer img {
+    animation: none;
+  }
+
+  .compare-gallery-arrow,
+  .compare-gallery-arrow:active,
+  .compare-viewer-arrow,
+  .compare-viewer-arrow:active {
+    transform: translateY(-50%);
+    transition: none;
+  }
+
+  .compare-gallery-expand,
+  .compare-gallery-expand:active,
+  .compare-viewer-close,
+  .compare-viewer-close:active {
+    transform: none;
+    transition: none;
+  }
+
+  .compare-gallery-dots span,
+  .compare-gallery-counter {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Add a property from a Yad2 link
+   ------------------------------------------------------------------ */
+
+.compare-picker {
+  gap: 14px;
+}
+
+.compare-picker-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.compare-link-form {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.compare-picker input {
+  direction: ltr;
+  text-align: left;
+  font-family: var(--font-numbers);
+  font-size: 14px;
+}
+
+.compare-picker input::placeholder {
+  color: var(--text-muted);
+}
+
+.compare-picker input:disabled,
+.compare-picker select:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.compare-picker input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.compare-link-status {
+  transition: color var(--transition-fast);
+}
+
+.compare-picker p.compare-link-status.is-error {
+  color: var(--danger);
+}
+
+.compare-picker p.compare-link-status.is-success {
+  color: var(--success);
+}
+
+@media (max-width: 640px) {
+  .compare-picker input {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+}
+
+/* ------------------------------------------------------------------
+   "Comparison is full" notice: pick a property to swap
+   ------------------------------------------------------------------ */
+
+@keyframes compareNoticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.compare-limit-notice {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  animation: compareNoticeIn 220ms ease both;
+}
+
+.compare-limit-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.compare-limit-header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-limit-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--warning);
+}
+
+.compare-limit-header h3 {
+  color: var(--warning);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.compare-picker .compare-limit-header p {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.compare-limit-header strong {
+  color: var(--text-primary);
+}
+
+.compare-limit-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.compare-limit-close:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.compare-limit-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare-limit-option {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.compare-limit-option:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.compare-limit-option:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.compare-limit-thumb {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #dce5df;
+  color: #648d80;
+}
+
+.compare-limit-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.compare-limit-option-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.compare-limit-option-text > span {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-limit-option-text small {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-limit-option-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.compare-limit-option:focus-visible,
+.compare-limit-close:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.compare-picker p.compare-limit-hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@media (hover: hover) {
+  .compare-limit-option:hover:not(:disabled) {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .compare-limit-option:hover:not(:disabled) .compare-limit-option-action {
+    background: var(--primary);
+    color: white;
+  }
+}
+
+@media (max-width: 760px) {
+  .compare-limit-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-limit-notice {
+    animation: none;
+  }
+
+  .compare-limit-option,
+  .compare-limit-option:active:not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Only one property: a notice in the room of the missing cards,
+   built like the "comparison is full" notice, dashed and in info colours
+   ------------------------------------------------------------------ */
+
+/* The room of the two missing cards, as tall as the card beside it */
+.compare-add-more-slot {
+  grid-column: span 2;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  scroll-snap-align: start;
+}
+
+/* The notice keeps its own size in the middle of that room */
+.compare-add-more {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  padding: 14px;
+  border: 1.5px dashed var(--border-hover);
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  animation: compareNoticeIn 220ms ease both;
+}
+
+.compare-add-more > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-add-more-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.compare-add-more h3 {
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.compare-add-more p {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* On phones the row scrolls sideways: the room is one card wide */
+@media (max-width: 640px) {
+  .compare-add-more-slot {
+    grid-column: span 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-add-more {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   "x מתוך 3" badge: full state + nudge when adding past the limit
+   ------------------------------------------------------------------ */
+
+@keyframes compareCountNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes compareCountRing {
+  from {
+    box-shadow: 0 0 0 0 var(--warning);
+  }
+  to {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+.compare-count {
+  display: inline-block;
+  transition:
+    background-color var(--transition-normal),
+    color var(--transition-normal);
+}
+
+.compare-count.is-full {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.compare-count.is-full.is-pulsing {
+  animation:
+    compareCountNudge 300ms ease,
+    compareCountRing 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-count.is-full.is-pulsing {
+    animation: none;
+  }
+}
+
+/* Section title with its icon in front (same layout as the insights heading) */
+.compare-section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.compare-section-title > svg {
+  flex: 0 0 auto;
+  color: var(--primary);
+}
+
+/* Card text lines all start at the same right edge, like a ruler.
+   The price is the exception: it sits on the left edge, read left to right. */
+.compare-property-body > .compare-property-price {
+  text-align: left;
+}
+
+.compare-property-title-row > div,
+.compare-property-location,
+.compare-property-size {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+  text-align: start;
+}
+
+/* City, type, address and area read as one tight block */
+.compare-property-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.compare-property-info > h2,
+.compare-property-info > p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.compare-property-info > .compare-property-location {
+  min-height: 0;
+}
+
+/* Info lines with a leading icon: icons share one column at the right edge,
+   and the text after them lines up like a ruler */
+.compare-property-info > .compare-property-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compare-property-line > svg {
+  flex: 0 0 auto;
+  color: #648d80;
+}
+
+/* ------------------------------------------------------------------
+   Single add field: search the list or paste a Yad2 link
+   ------------------------------------------------------------------ */
+
+@keyframes compareListIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Keeps the open list above the cards below it */
+.compare-picker {
+  position: relative;
+  z-index: 5;
+}
+
+.compare-combobox {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-picker .compare-combobox input {
+  width: 100%;
+  padding-inline: 38px;
+  direction: rtl;
+  text-align: start;
+  font-family: var(--font-primary);
+  font-size: 14px;
+}
+
+/* A pasted link reads left to right */
+.compare-picker .compare-combobox input[dir='ltr'] {
+  direction: ltr;
+  text-align: left;
+  font-family: var(--font-numbers);
+}
+
+.compare-combobox-icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.compare-combobox-toggle {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 6px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.compare-combobox-toggle svg {
+  transition: transform var(--transition-normal);
+}
+
+.compare-combobox input[aria-expanded='true'] ~ .compare-combobox-toggle svg {
+  transform: rotate(180deg);
+}
+
+.compare-combobox-toggle:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.compare-combobox-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  z-index: 20;
+  max-height: 320px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  list-style: none;
+  animation: compareListIn 160ms ease both;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
+
+.compare-combobox-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.compare-combobox-option.is-active {
+  background: var(--primary-light);
+}
+
+.compare-combobox-option-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.compare-combobox-option-text > span {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-combobox-option.is-active .compare-combobox-option-text > span {
+  color: var(--primary);
+}
+
+.compare-combobox-option-text small {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-combobox-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-combobox-hint svg {
+  flex: 0 0 auto;
+  color: #648d80;
+}
+
+@media (max-width: 640px) {
+  .compare-picker .compare-combobox input {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+
+  .compare-combobox-list {
+    max-height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-combobox-list {
+    animation: none;
+  }
+
+  .compare-combobox-toggle svg {
+    transition: none;
+  }
+}
+
+/* Success message: shown for 7s, fades out over the last ~300ms */
+@keyframes compareStatusLifetime {
+  0% {
+    opacity: 0;
+  }
+  3%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.compare-picker p.compare-link-status.is-success {
+  animation: compareStatusLifetime 7000ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-picker p.compare-link-status.is-success {
+    animation: none;
+  }
+}
+
+/* Add button shows only the plus sign: a square matching the field height */
+.compare-add-button.is-icon-only {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .compare-add-button.is-icon-only {
+    min-width: 44px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  /* Keep the square button beside the field instead of stacking */
+  .compare-picker-form .compare-picker-controls {
+    flex-direction: row;
+  }
+}
+
+/* Monthly rent: the label with its question mark */
+.compare-property-inputs .rent-label {
+  display: flex;
+  align-items: flex-start;
+  min-height: 36px;
+  margin-bottom: 5px;
+}
+
+.compare-property-inputs .rent-label label {
+  min-height: 0;
+  margin-bottom: 0;
+  padding-top: 4px;
+}

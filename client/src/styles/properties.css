@@ -27,35 +27,87 @@
   font-size: 0.95rem;
 }
 
+/* The search and filter bar: one rounded panel. Right to left: the search
+   box, the city and sort menus, and the reset button (only after a change) */
 .properties-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
   margin-bottom: 1rem;
+  padding: 0.85rem;
+  border: 1px solid #e7e3d9;
+  border-radius: 18px;
+  background: #f8f6f1;
+}
+
+/* The search is sent on Enter or the magnifier */
+.properties-search-form {
+  display: flex;
+  flex: 2 1 320px;
+  min-width: 240px;
 }
 
 .properties-search-wrapper {
   position: relative;
-  flex: 1 1 260px;
-  min-width: 220px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .properties-input {
   width: 100%;
+  height: 48px;
   box-sizing: border-box;
-  padding: 0.65rem 0.9rem 0.65rem 2.4rem;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
+  border: 1px solid #e2e0d8;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f2937;
+  font: inherit;
   font-size: 0.95rem;
   outline: none;
-  background: #ffffff;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+/* Room for the magnifier on the right and the ✕ on the left */
+.properties-input {
+  padding: 0 2.75rem 0 2.4rem;
+}
+
+.properties-input::placeholder {
+  color: #6b7280;
+}
+
 .properties-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: #648d80;
+  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.18);
+}
+
+.properties-search-icon {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.properties-search-icon:hover {
+  color: #0f766e;
+  background: #f1f5f3;
+}
+
+.properties-search-icon:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 1px;
 }
 
 .properties-clear-btn {
@@ -79,143 +131,139 @@
   background-color: #fee2e2;
 }
 
-.properties-select {
-  flex: 0 1 185px;
-  padding: 0.65rem 0.85rem;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  font-size: 0.95rem;
-  cursor: pointer;
+/* The city and sort menus' room in the bar (their look: filter-select.css) */
+.properties-select-wrap {
+  flex: 1 1 190px;
+  min-width: 170px;
 }
 
+/* Reset: a square icon button, shown only when something was changed */
 .properties-reset-btn {
-  padding: 0.65rem 1rem;
-  border: 1px solid #fca5a5;
-  background: #fef2f2;
-  color: #dc2626;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #e2e0d8;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #374151;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 
 .properties-reset-btn:hover {
-  background: #dc2626;
-  color: #ffffff;
+  border-color: #abbdb5;
+  background: #f1f5f3;
+  color: #0f766e;
 }
 
+.properties-reset-btn:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+/* What is shown: the search, the city or the preferred cities */
 .properties-results-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
   margin: 0.5rem 0 1.25rem;
   font-size: 0.95rem;
   font-weight: 600;
   color: #374151;
 }
 
+/* Nothing to show: only the message, in a red frame, in place of the list */
+.properties-empty.properties-empty-error {
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+}
+
+.properties-empty-error p {
+  margin: 0;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+/* "Load more" under the grid */
+.properties-load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 2rem 0 0.5rem;
+}
+
+.properties-more-btn {
+  min-width: 200px;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid #0f766e;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.properties-more-btn:hover:not(:disabled) {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.properties-more-btn:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.properties-more-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.properties-load-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.92rem;
+}
+
+.properties-end {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.92rem;
+}
+
 .properties-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  /* About the width of a Compare card (280px): 3 or 4 in a row, 1 on a phone */
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
   gap: 1.5rem;
   margin-top: 1rem;
 }
 
-.property-card {
+/* Cards: the Compare page's card (PropertyCard), ending at the price,
+   then the analysis button at the bottom, so buttons in a row line up */
+.properties-card {
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-  transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.property-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.09);
-}
-
-.property-image-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  background: #f3f4f6;
-  overflow: hidden;
-}
-
-.property-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.property-image-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ca3af;
-  font-size: 0.9rem;
-}
-
-.property-badge {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  background: rgba(17, 24, 39, 0.8);
-  color: #ffffff;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.property-content {
-  display: flex;
-  flex-direction: column;
+.properties-card .compare-property-body {
   flex: 1;
-  padding: 1rem 1.15rem 1.15rem;
-  gap: 0.45rem;
+  grid-template-rows: auto auto 1fr;
 }
 
-.property-price {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #0f766e;
-}
-
-.property-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: #111827;
-}
-
-.property-location {
-  margin: 0;
-  font-size: 0.88rem;
-  color: #6b7280;
-}
-
-.property-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.9rem;
-  margin-top: 0.35rem;
-  font-size: 0.85rem;
-  color: #374151;
-}
-
-.property-actions {
-  margin-top: auto;
-  padding-top: 0.85rem;
+.properties-card .compare-property-price {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .property-analyze-btn {
+  align-self: end;
   width: 100%;
   padding: 0.65rem 1rem;
   border: none;
@@ -230,6 +278,24 @@
 
 .property-analyze-btn:hover {
   background: #115e59;
+}
+
+.property-analyze-btn:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+/* Read by screen readers only */
+.properties-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .properties-empty {
@@ -278,12 +344,15 @@
     padding: 1.25rem 1rem;
   }
 
-  .properties-select {
+  /* The search on its own row; the menus and reset share the next one */
+  .properties-search-form {
     flex: 1 1 100%;
+    min-width: 0;
   }
 
-  .properties-reset-btn {
-    width: 100%;
+  .properties-select-wrap {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .properties-toast {

@@ -1,111 +1,66 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { deleteAnalysis, getSavedAnalyses } from '../services/analysisApi'
+import { Loader2 } from 'lucide-react'
 import SavedAnalysisFilters from '../components/saved/SavedAnalysisFilters'
 import SavedAnalysisTable from '../components/saved/SavedAnalysisTable'
+import AnalysisDetailsDialog from '../components/saved/AnalysisDetailsDialog'
 import DeleteAnalysisDialog from '../components/saved/DeleteAnalysisDialog'
 import SavedEmptyState from '../components/saved/SavedEmptyState'
+import { getApiErrorMessage } from '../services/api'
+import { deleteAnalysis, listAnalyses } from '../services/analysisApi'
+import { analysisLocation, analysisTitle } from '../utils/analysisDisplay'
 import '../styles/saved.css'
-
-function buildEnrichedAnalyses(analysesList, propertiesList = []) {
-  const propertyMap = new Map(
-    (propertiesList || []).flatMap((prop) => {
-      const keys = [prop?._id, prop?.id].filter(Boolean)
-      return keys.map((key) => [String(key), prop])
-    })
-  )
-
-  return (analysesList || []).map((item) => {
-    const rawPropertyId = item?.propertyId ?? item?.property_id ?? ''
-    const prop = propertyMap.get(String(rawPropertyId)) || item?.property
-
-    const propertyTitle =
-      prop?.title ||
-      prop?.name ||
-      item?.propertyTitle ||
-      `נכס ${rawPropertyId || item?._id || ''}`.trim()
-
-    const propertyLocation = prop
-      ? `${prop.city || ''}${prop.neighborhood ? `, ${prop.neighborhood}` : ''}${prop.address ? ` · ${prop.address}` : ''}` || '—'
-      : item?.propertyLocation || '—'
-
-    return {
-      ...item,
-      city: prop?.city || item?.city || '',
-      propertyTitle,
-      propertyLocation,
-    }
-  })
-}
 
 export default function SavedAnalyses() {
   const navigate = useNavigate()
-
   const [analyses, setAnalyses] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const [status, setStatus] = useState('loading')
+  const [pageError, setPageError] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const [riskFilter, setRiskFilter] = useState('all')
   const [sortBy, setSortBy] = useState('date')
+  const [selectedDetails, setSelectedDetails] = useState(null)
   const [selectedForDelete, setSelectedForDelete] = useState(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
-    let isCancelled = false
+    let active = true
 
-    async function loadSavedAnalyses() {
-      setIsLoading(true)
-      setLoadError('')
-
-      try {
-        const response = await getSavedAnalyses()
-        const list = Array.isArray(response)
-          ? response
-          : response?.analyses || response?.data || []
-
-        if (!isCancelled) {
-          setAnalyses(buildEnrichedAnalyses(list))
-        }
-      } catch (err) {
-        if (!isCancelled) {
-          setLoadError(err?.message || 'שגיאה בטעינת היסטוריית הניתוחים')
-          setAnalyses([])
-        }
-      } finally {
-        if (!isCancelled) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    loadSavedAnalyses()
+    listAnalyses()
+      .then((items) => {
+        if (!active) return
+        setAnalyses(items)
+        setStatus('ready')
+      })
+      .catch((err) => {
+        if (!active) return
+        setPageError(getApiErrorMessage(err))
+        setStatus('error')
+      })
 
     return () => {
-      isCancelled = true
+      active = false
     }
   }, [])
 
-  const trimmedQuery = searchQuery.trim()
-  const hasActiveFilters = trimmedQuery.length > 0 || sortBy !== 'date'
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || riskFilter !== 'all' || sortBy !== 'date'
 
   const filteredAnalyses = useMemo(() => {
-    const normalizedQuery = trimmedQuery.toLowerCase()
+    const normalizedQuery = searchQuery.trim().toLowerCase()
 
     const matches = analyses.filter((item) => {
+      const matchesRisk =
+        riskFilter === 'all' || item.results?.riskLevel === riskFilter
+
+      if (!matchesRisk) return false
       if (!normalizedQuery) return true
 
-      const prop = item.property || item.propertySnapshot || {}
       const searchableText = [
-        item.propertyTitle,
-        item.propertyName,
-        item.propertyLocation,
-        item.city,
-        item.address,
-        prop.title,
-        prop.name,
-        prop.city,
-        prop.address,
-        item.title,
+        analysisTitle(item),
+        analysisLocation(item),
+        item.propertySnapshot?.title,
+        item.propertySnapshot?.adId,
+        item._id,
       ]
         .filter(Boolean)
         .join(' ')
@@ -116,26 +71,36 @@ export default function SavedAnalyses() {
 
     return [...matches].sort((a, b) => {
       if (sortBy === 'yield') {
-        return (b.grossYield ?? -Infinity) - (a.grossYield ?? -Infinity)
+        return (b.results?.grossYield ?? -Infinity) - (a.results?.grossYield ?? -Infinity)
       }
       if (sortBy === 'cashFlow') {
-        return (b.monthlyCashFlow ?? -Infinity) - (a.monthlyCashFlow ?? -Infinity)
+        return (b.results?.monthlyCashFlow ?? -Infinity) - (a.results?.monthlyCashFlow ?? -Infinity)
       }
-      const dateA = new Date(a.createdAt || 0).getTime()
-      const dateB = new Date(b.createdAt || 0).getTime()
+      const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime()
+      const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime()
       return dateB - dateA
     })
-  }, [analyses, trimmedQuery, sortBy])
+  }, [analyses, searchQuery, riskFilter, sortBy])
+
+  const averageYield = useMemo(() => {
+    if (analyses.length === 0) return '0.00%'
+    const sum = analyses.reduce((acc, item) => acc + (item.results?.grossYield || 0), 0)
+    return `${(sum / analyses.length).toFixed(2)}%`
+  }, [analyses])
+
+  const totalCashFlow = useMemo(() => {
+    return analyses.reduce((acc, item) => acc + (item.results?.monthlyCashFlow || 0), 0)
+  }, [analyses])
 
   function handleResetFilters() {
     setSearchQuery('')
+    setRiskFilter('all')
     setSortBy('date')
   }
 
   function handleOpenFullAnalysis(item) {
-    const id = item?._id || item?.id
-    if (!id) return
-    navigate(`/analysis?analysisId=${encodeURIComponent(id)}`)
+    setSelectedDetails(null)
+    navigate(`/analysis?analysisId=${encodeURIComponent(item._id)}`)
   }
 
   function handleNewAnalysis() {
@@ -143,35 +108,20 @@ export default function SavedAnalyses() {
   }
 
   async function handleConfirmDelete(analysisId) {
-    if (!analysisId || isDeleting) return
-
-    setIsDeleting(true)
-    setDeleteError('')
+    setSelectedForDelete(null)
+    setPageError('')
 
     try {
       await deleteAnalysis(analysisId)
-      setAnalyses((prev) =>
-        prev.filter((item) => (item._id || item.id) !== analysisId)
-      )
-      setSelectedForDelete(null)
+      setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
     } catch (err) {
-      setDeleteError(err?.message || 'שגיאה במחיקת הניתוח מההיסטוריה')
-    } finally {
-      setIsDeleting(false)
+      if (err.response?.status === 404) {
+        setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
+      } else {
+        setPageError(getApiErrorMessage(err))
+      }
     }
   }
-
-  const totalCount = filteredAnalyses.length
-  const baseCountText =
-    totalCount === 0
-      ? '0 ניתוחים בהיסטוריה'
-      : totalCount === 1
-        ? 'ניתוח אחד בהיסטוריה'
-        : `${totalCount} ניתוחים בהיסטוריה`
-
-  const countText = trimmedQuery
-    ? `${baseCountText} עבור "${trimmedQuery}"`
-    : baseCountText
 
   return (
     <section
@@ -184,7 +134,7 @@ export default function SavedAnalyses() {
             היסטוריית ניתוחים
           </h1>
           <p className="saved-header__subtitle">
-            צפייה, השוואה וניהול של היסטוריית ניתוחי ההשקעה שלך
+            כל ניתוח שעשיתם נשמר כאן אוטומטית. פתחו ניתוח כדי להמשיך לעדכן אותו.
           </p>
         </div>
 
@@ -193,41 +143,65 @@ export default function SavedAnalyses() {
           className="saved-btn saved-btn--primary btn"
           onClick={handleNewAnalysis}
         >
-          ניתוח חדש
+          לניתוח השקעה
         </button>
       </header>
 
-      {!isLoading && (
-        <div className="saved-results-count" aria-live="polite">
-          <span className="saved-results-count__pill">{countText}</span>
+      <div className="saved-summary-grid">
+        <div className="saved-summary-card">
+          <div className="saved-summary-card__label">ניתוחים בהיסטוריה</div>
+          <div className="saved-summary-card__value saved-num">
+            {analyses.length}
+          </div>
         </div>
-      )}
+        <div className="saved-summary-card">
+          <div className="saved-summary-card__label">תשואה ברוטו ממוצעת</div>
+          <div className="saved-summary-card__value saved-num">
+            {averageYield}
+          </div>
+        </div>
+        <div className="saved-summary-card">
+          <div className="saved-summary-card__label">תזרים חודשי מצרפי</div>
+          <div
+            className={`saved-summary-card__value saved-num ${
+              totalCashFlow >= 0
+                ? 'saved-cashflow--positive'
+                : 'saved-cashflow--negative'
+            }`}
+          >
+            {totalCashFlow.toLocaleString('he-IL')} ₪
+          </div>
+        </div>
+      </div>
 
       <SavedAnalysisFilters
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        riskFilter={riskFilter}
+        onRiskFilterChange={setRiskFilter}
         sortBy={sortBy}
         onSortChange={setSortBy}
         onReset={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
       />
 
-      {(loadError || deleteError) && (
-        <p className="saved-error" role="alert">
-          {deleteError || loadError}
+      {pageError && (
+        <p className="saved-page-error" role="alert">
+          {pageError}
         </p>
       )}
 
-      {isLoading ? (
-        <p className="saved-loading">טוען היסטוריית ניתוחים...</p>
-      ) : filteredAnalyses.length > 0 ? (
+      {status === 'loading' ? (
+        <div className="saved-loading" role="status">
+          <Loader2 className="animate-spin" size={28} aria-hidden="true" />
+          <span>טוענים את הניתוחים…</span>
+        </div>
+      ) : status === 'error' ? null : filteredAnalyses.length > 0 ? (
         <SavedAnalysisTable
           analyses={filteredAnalyses}
+          onViewDetails={(item) => setSelectedDetails(item)}
           onOpenFullAnalysis={handleOpenFullAnalysis}
-          onRequestDelete={(item) => {
-            setDeleteError('')
-            setSelectedForDelete(item)
-          }}
+          onRequestDelete={(item) => setSelectedForDelete(item)}
         />
       ) : (
         <SavedEmptyState
@@ -237,15 +211,15 @@ export default function SavedAnalyses() {
         />
       )}
 
+      <AnalysisDetailsDialog
+        analysis={selectedDetails}
+        onClose={() => setSelectedDetails(null)}
+        onOpenFullAnalysis={handleOpenFullAnalysis}
+      />
+
       <DeleteAnalysisDialog
         analysis={selectedForDelete}
-        isDeleting={isDeleting}
-        onCancel={() => {
-          if (!isDeleting) {
-            setDeleteError('')
-            setSelectedForDelete(null)
-          }
-        }}
+        onCancel={() => setSelectedForDelete(null)}
         onConfirm={handleConfirmDelete}
       />
     </section>

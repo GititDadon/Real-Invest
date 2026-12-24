@@ -129,3 +129,101 @@
   background: var(--danger-bg);
   color: var(--danger);
 }
+/* Rent explanation: the question mark next to "monthly rent" (RentHint) */
+
+.rent-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rent-hint-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: help;
+  vertical-align: middle;
+}
+
+.rent-hint-button:hover,
+.rent-hint-button[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.rent-hint-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+/* Drawn in document.body, so its colors do not depend on the page theme */
+.rent-hint-panel {
+  position: fixed;
+  z-index: 1100;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--primary-dark);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-primary);
+  font-size: var(--font-sm);
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.rent-hint-title {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.rent-hint-panel p + p {
+  margin-top: 4px;
+}
+
+.rent-hint-note,
+.rent-hint-searching {
+  font-size: var(--font-xs);
+  opacity: 0.8;
+}
+
+.rent-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  line-height: 1.5;
+}
+
+.rent-suggestion-searching,
+.rent-suggestion-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.rent-suggestion-value button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}

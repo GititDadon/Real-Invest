@@ -1,14 +1,44 @@
-﻿import { Router } from "express";
+import express from "express";
 import {
-  getAllAnalyses,
   createAnalysis,
-  deleteAnalysisById,
+  deleteAnalysis,
+  getAnalysis,
+  listAnalyses,
+  updateAnalysis,
 } from "../controllers/analysis.controller.js";
+import { authenticate } from "../middleware/auth.middleware.js";
+import { requireDb } from "../middleware/db.middleware.js";
+import { analysisLimiter } from "../middleware/rateLimit.middleware.js";
+import { validate } from "../middleware/validate.middleware.js";
+import {
+  analysisParamsSchema,
+  createAnalysisSchema,
+  listAnalysesQuerySchema,
+  updateAnalysisSchema,
+} from "../validators/analysis.validator.js";
 
-const router = Router();
+const router = express.Router();
 
-router.get("/", getAllAnalyses);
-router.post("/", createAnalysis);
-router.delete("/:id", deleteAnalysisById);
+// Analyses belong to the signed-in user
+router.use(requireDb, authenticate);
+
+// POST /api/analyses  { source: "saved", propertyId, inputs } | { source: "link", url, inputs }
+router.post("/", analysisLimiter, validate({ body: createAnalysisSchema }), createAnalysis);
+
+// GET /api/analyses?page=&limit=&propertyId=
+router.get("/", validate({ query: listAnalysesQuerySchema }), listAnalyses);
+
+// GET /api/analyses/:id
+router.get("/:id", validate({ params: analysisParamsSchema }), getAnalysis);
+
+// PATCH /api/analyses/:id  { inputs: {...} } - results are recalculated
+router.patch(
+  "/:id",
+  validate({ params: analysisParamsSchema, body: updateAnalysisSchema }),
+  updateAnalysis
+);
+
+// DELETE /api/analyses/:id
+router.delete("/:id", validate({ params: analysisParamsSchema }), deleteAnalysis);
 
 export default router;

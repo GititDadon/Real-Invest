@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { analysisTitle } from '../../utils/analysisDisplay'
 
 export default function DeleteAnalysisDialog({
   analysis,
@@ -63,14 +64,8 @@ export default function DeleteAnalysisDialog({
           </svg>
         </div>
 
-        <h2 id="delete-dialog-title" className="saved-dialog__title">
-          אישור מחיקת ניתוח
-        </h2>
-
-        <p className="saved-dialog__text">
-          למחוק את הניתוח עבור{' '}
-          <strong className="saved-dialog__property">{propertyName}</strong>?
-          הפעולה תסיר אותו לצמיתות מהיסטוריית הניתוחים.
+        <p className="saved-empty__desc">
+          למחוק את הניתוח עבור <strong>{analysisTitle(analysis)}</strong>? הניתוח יימחק מההיסטוריה.
         </p>
 
         <div className="saved-dialog__actions">

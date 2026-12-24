@@ -1,27 +1,10 @@
 import propertyData from '../../../server/data/properties.json'
+import { isPricedSale, normalizeYad2Property } from '../utils/yad2Property'
 
+// The Compare page uses `id`; the other pages use `_id`. Both hold the Yad2 ad id.
 export const mockProperties = propertyData.properties
-  .filter(property =>
-    property.deal_type === 'sale' &&
-    !property.price_not_published &&
-    Number.isFinite(property.price) &&
-    property.price > 0
-  )
-  .map(property => ({
-    _id: property.ad_id,
-    title: property.title.trim(),
-    city: property.location?.city?.name || 'עיר לא ידועה',
-    neighborhood: property.location?.neighborhood?.name || '',
-    address: [property.location?.street, property.location?.house_number]
-      .filter(Boolean)
-      .join(' '),
-    propertyType: property.property_type,
-    listingType: property.deal_type,
-    price: property.price,
-    rooms: property.rooms,
-    sizeSqm: property.size_m2,
-    floor: property.location?.floor,
-    imageUrl: property.images?.[0] || '',
-    url: property.url,
-    dataType: 'mock',
-  }))
+  .filter(isPricedSale)
+  .map(property => {
+    const normalized = normalizeYad2Property(property, 'mock')
+    return { ...normalized, _id: normalized.id }
+  })

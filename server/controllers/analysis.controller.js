@@ -1,77 +1,40 @@
-import mongoose from "mongoose";
-import Analysis from "../models/Analysis.js";
+import * as analysisService from "../services/analysis.service.js";
 
-function isDbConnected() {
-  return mongoose.connection.readyState === 1;
-}
-
-export async function getAllAnalyses(req, res) {
-  try {
-    if (!isDbConnected()) {
-      return res.status(503).json({ message: "מסד הנתונים אינו מחובר כרגע" });
-    }
-
-    const query = Analysis.find().sort({ createdAt: -1 });
-    if (mongoose.modelNames().includes("Property")) {
-      query.populate("propertyId");
-    }
-
-    const analyses = await query;
-    return res.status(200).json({ analyses });
-  } catch (err) {
-    console.error("GET /api/analyses error:", err);
-    return res.status(500).json({ message: "שגיאה בטעינת היסטוריית הניתוחים" });
-  }
-}
-
+// POST /api/analyses
 export async function createAnalysis(req, res) {
-  try {
-    if (!isDbConnected()) {
-      return res.status(503).json({ message: "מסד הנתונים אינו מחובר כרגע" });
-    }
+  const analysis = await analysisService.createAnalysis(req.user._id, req.validated.body);
 
-    const body = req.body || {};
-    const payload = {
-      ...body,
-      propertyName: body.propertyName ?? body.propertyTitle ?? body.title,
-      purchasePrice: body.purchasePrice ?? body.propertyPrice ?? body.price,
-      monthlyRent:
-        body.monthlyRent ??
-        body.estimatedMonthlyRent ??
-        body.rent ??
-        body.expectedRent,
-      capRate: body.capRate ?? body.grossYield ?? body.yield,
-      cashFlow: body.cashFlow ?? body.monthlyCashFlow,
-    };
-
-    const created = await Analysis.create(payload);
-    return res.status(201).json({ analysis: created });
-  } catch (err) {
-    console.error("POST /api/analyses error:", err);
-    return res.status(400).json({ message: "שגיאה בשמירת הניתוח" });
-  }
+  res.status(201).json({ success: true, data: analysis });
 }
 
-export async function deleteAnalysisById(req, res) {
-  try {
-    const { id } = req.params;
+// GET /api/analyses
+export async function listAnalyses(req, res) {
+  const { items, meta } = await analysisService.listAnalyses(req.user._id, req.validated.query);
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ message: "מזהה ניתוח לא תקין" });
-    }
+  res.status(200).json({ success: true, data: items, meta });
+}
 
-    if (!isDbConnected()) {
-      return res.status(503).json({ message: "מסד הנתונים אינו מחובר כרגע" });
-    }
+// GET /api/analyses/:id
+export async function getAnalysis(req, res) {
+  const analysis = await analysisService.getAnalysis(req.user._id, req.validated.params.id);
 
-    const deleted = await Analysis.findByIdAndDelete(id);
-    if (!deleted) {
-      return res.status(404).json({ message: "הניתוח לא נמצא" });
-    }
+  res.status(200).json({ success: true, data: analysis });
+}
 
-    return res.status(200).json({ ok: true, id, source: "mongodb" });
-  } catch (err) {
-    console.error("DELETE /api/analyses/:id error:", err);
-    return res.status(500).json({ message: "שגיאה במחיקת הניתוח" });
-  }
+// PATCH /api/analyses/:id
+export async function updateAnalysis(req, res) {
+  const analysis = await analysisService.updateAnalysisInputs(
+    req.user._id,
+    req.validated.params.id,
+    req.validated.body
+  );
+
+  res.status(200).json({ success: true, data: analysis });
+}
+
+// DELETE /api/analyses/:id
+export async function deleteAnalysis(req, res) {
+  await analysisService.deleteAnalysis(req.user._id, req.validated.params.id);
+
+  res.status(200).json({ success: true });
 }

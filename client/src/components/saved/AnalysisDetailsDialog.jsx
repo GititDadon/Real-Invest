@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { analysisLocation, analysisTitle } from '../../utils/analysisDisplay'
+import { RentHint } from '../common/RentHint'
 
 const RISK_LABELS = {
   low: 'סיכון נמוך',
@@ -168,7 +170,7 @@ export default function AnalysisDetailsDialog({
       >
         <div className="saved-dialog__header">
           <h2 id="analysis-details-title" className="saved-dialog__title">
-            פרטי ניתוח שמור — {propertyTitle}
+            פרטי ניתוח — {analysisTitle(analysis)}
           </h2>
           <button
             type="button"
@@ -183,56 +185,71 @@ export default function AnalysisDetailsDialog({
         <div className="saved-dialog__grid">
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">עיר וכתובת</div>
-            <div className="saved-dialog__value">{propertyLocation}</div>
+            <div className="saved-dialog__value">
+              {analysisLocation(analysis)}
+            </div>
           </div>
 
           <div className="saved-dialog__cell">
-            <div className="saved-dialog__label">תאריך שמירה</div>
+            <div className="saved-dialog__label">עודכן לאחרונה</div>
             <div className="saved-dialog__value saved-num">
-              {formatDate(createdAt)}
+              {formatDate(analysis.updatedAt || analysis.createdAt)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">מחיר רכישה</div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(purchasePrice)}
+              {formatCurrency(analysis.inputs?.purchasePrice)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
-            <div className="saved-dialog__label">שכירות חודשית משוערת</div>
+            <div className="saved-dialog__label rent-label">
+              שכירות חודשית
+              <RentHint
+                source={analysis.inputs?.rentSource ?? 'saved'}
+                amount={analysis.inputs?.estimatedMonthlyRent ?? ''}
+                estimate={analysis.inputs?.rentEstimate ?? null}
+              />
+            </div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(estimatedMonthlyRent)}
+              {formatCurrency(analysis.inputs?.estimatedMonthlyRent)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">הון עצמי / משכנתא</div>
             <div className="saved-dialog__value saved-num">
-              {formatCurrency(equity)} / {formatCurrency(mortgageAmount)}
+              {formatCurrency(analysis.inputs?.equity)} / {formatCurrency(analysis.inputs?.mortgageAmount)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">תשואה ברוטו</div>
             <div className="saved-dialog__value saved-num">
-              {formatYield(grossYield)}
+              {formatYield(analysis.results?.grossYield)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">תזרים חודשי</div>
-            <div className={`saved-dialog__value saved-num ${cashFlowClass}`}>
-              {formatCurrency(rawCashFlow)}
+            <div
+              className={`saved-dialog__value saved-num ${
+                analysis.results?.monthlyCashFlow >= 0
+                  ? 'saved-cashflow--positive'
+                  : 'saved-cashflow--negative'
+              }`}
+            >
+              {formatCurrency(analysis.results?.monthlyCashFlow)}
             </div>
           </div>
 
           <div className="saved-dialog__cell">
             <div className="saved-dialog__label">ציון ורמת סיכון</div>
             <div className="saved-dialog__value saved-num">
-              {score !== null ? `${score}/100 · ` : ''}
-              {RISK_LABELS[riskLevel] || riskLevel || '—'}
+              {typeof analysis.results?.score === 'number' ? `${analysis.results.score}/100 · ` : ''}
+              {RISK_LABELS[analysis.results?.riskLevel] || analysis.results?.riskLevel || '—'}
             </div>
           </div>
         </div>

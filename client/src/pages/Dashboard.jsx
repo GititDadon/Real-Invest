@@ -1,1136 +1,600 @@
+import { useEffect, useRef, useState } from 'react'
 import {
-  useState,
-  useEffect,
-  useId,
-} from 'react'
-
-import { Link } from 'react-router-dom'
-
-import {
-  motion,
-  useReducedMotion,
-} from 'motion/react'
-
-import {
-  Building2,
-  TrendingUp,
-  KeyRound,
-  Layers,
-  Heart,
   ArrowLeft,
-  Sun,
-  Moon,
-  Info,
-  Wallet,
-  Coins,
-  Target,
+  Bookmark,
+  X,
+  RefreshCw,
 } from 'lucide-react'
-
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts'
-
+import { useNavigate, useNavigationType } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
-
+import useSavedProperties from '../hooks/useSavedProperties'
+import { marketPlaces, parseLocalQuery, validLocation } from '../components/dashboard/localQuery'
+import api from '../services/api'
+import {
+  calculateInvestment,
+  calculateInvestmentScore,
+} from '../utils/investmentCalculations'
+import { RentHint } from '../components/common/RentHint'
+import money from '../utils/formatCurrency'
+import SmartRecommendations from '../components/dashboard/SmartRecommendations'
+import { recommendAlternatives } from '../components/dashboard/recommendations'
+import { cachedMarketGet, loadMarket, resultsInfo } from '../components/dashboard/market'
+import SearchSummary from '../components/dashboard/SearchSummary'
 import DashboardHero from '../components/dashboard/DashboardHero'
-import AnimatedNumber from '../components/dashboard/AnimatedNumber'
-import InvestmentMap from '../components/dashboard/InvestmentMap'
-
-import { mockProperties } from '../data/mockProperties'
-import { mockAnalyses } from '../data/mockAnalyses'
-
+import DashboardCardSkeleton from '../components/dashboard/DashboardCardSkeleton'
+import DashboardCardGallery from '../components/dashboard/DashboardCardGallery'
+import OpportunityMap from '../components/dashboard/OpportunityMap'
+import {
+  normalizeListings,
+  searchListings,
+} from '../components/dashboard/listings'
 import '../styles/dashboard-premium.css'
 
+const defaults = {
+  monthlyExpenses: 450,
+  interestRate: 4.5,
+  mortgageYears: 25,
+}
+const filters = [
+  ['all', 'כל הנכסים'],
+  ['preferred', 'ערים מועדפות'],
+  ['budget', 'בתקציב שלי'],
+  // Shown as the cards' bookmark icon; the name is for the tooltip and
+  // screen readers
+  ['favorites', 'שמורים', true],
+]
 
-/* ========================================
-   1. Helpers
-======================================== */
-
-const average = values => {
-  const valid = values.filter(Number.isFinite)
-
-  return valid.length
-    ? valid.reduce((sum, value) => sum + value, 0)
-      / valid.length
-    : null
+// Loading cards while properties load, as many as the dashboard shows first
+function skeletonCards() {
+  return Array.from({ length: 4 }, (_, index) => (
+    <DashboardCardSkeleton key={'skeleton-' + index} />
+  ))
 }
 
-const formatCurrency = value => {
-  if (value == null) return '—'
-
-  return new Intl.NumberFormat('he-IL', {
-    style: 'currency',
-    currency: 'ILS',
-    maximumFractionDigits: 0,
-  }).format(value)
+// A dashboard listing in the opportunity map's names
+function toMapProperty(item) {
+  return {
+    adId: item.id,
+    title: item.title,
+    city: item.city,
+    neighborhood: item.area,
+    price: item.price,
+    sizeSqm: item.displaySize,
+    rooms: item.rooms,
+    sizeLabel: item.sizeLabel,
+  }
 }
 
-const analysisByProperty = new Map(
-  mockAnalyses.map(analysis => [
-    analysis.propertyId,
-    analysis,
-  ])
-)
-
-const propertyImages = {
-  p001: '/realvest-dashboard/ashkelon.jpg',
-  p002: '/realvest-dashboard/beer-sheva.jpg',
-  p003: '/realvest-dashboard/dimona.jpg',
-}
-
-
-/* ========================================
-   2. Shared Motion Panel
-======================================== */
-
-function AnimatedPanel({
-  children,
-  className = '',
-  delay = 0,
-}) {
-  const reduceMotion = useReducedMotion()
-
-  return (
-    <motion.section
-      className={`rvd-panel ${className}`}
-      initial={
-        reduceMotion
-          ? false
-          : {
-              opacity: 0,
-              y: 16,
-            }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.65,
-        delay: reduceMotion ? 0 : delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-    >
-      {children}
-    </motion.section>
-  )
-}
-
-
-/* ========================================
-   3. Metric Card
-======================================== */
-
-function MetricCard({
-  icon: Icon,
-  label,
-  value,
-  prefix = '',
-  suffix = '',
-  decimals = 0,
-  index,
-}) {
-  const reduceMotion = useReducedMotion()
-
-  return (
-    <motion.article
-      className="rvd-metric-card"
-      initial={
-        reduceMotion
-          ? false
-          : {
-              opacity: 0,
-              y: 16,
-              scale: 0.985,
-            }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: 1,
-      }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.55,
-        delay: reduceMotion ? 0 : index * 0.09,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-    >
-
-      <div className="rvd-metric-icon">
-        <Icon size={26} strokeWidth={1.6} />
-      </div>
-
-      <div className="rvd-metric-content">
-
-        <strong className="rvd-metric-number">
-          {value == null ? '—' : (
-            <AnimatedNumber
-              value={value}
-              prefix={prefix}
-              suffix={suffix}
-              decimals={decimals}
-            />
-          )}
-        </strong>
-
-        <p>{label}</p>
-
-      </div>
-
-    </motion.article>
-  )
-}
-
-
-/* ========================================
-   4. Investment Metrics
-======================================== */
-
-function InvestmentMetrics({
-  properties,
-  analyses,
-}) {
-  const metrics = [
-    {
-      icon: Building2,
-      label: 'נכסים זמינים במאגר',
-      value: properties.length,
-    },
-    {
-      icon: KeyRound,
-      label: 'שכירות חודשית משוערת',
-      value: average(
-        analyses.map(item =>
-          item.estimatedMonthlyRent
-        )
-      ),
-      prefix: '₪ ',
-    },
-    {
-      icon: Layers,
-      label: 'מחיר נכס ממוצע',
-      value: average(
-        properties.map(item => item.price)
-      ),
-      prefix: '₪ ',
-    },
-    {
-      icon: TrendingUp,
-      label: 'תשואה ממוצעת ברוטו',
-      value: average(
-        analyses.map(item => item.grossYield)
-      ),
-      suffix: '%',
-      decimals: 2,
-    },
-  ]
-
-  return (
-    <section
-      className="rvd-metrics"
-      aria-label="סקירת נתוני השקעה"
-    >
-      {metrics.map((metric, index) => (
-        <MetricCard
-          key={metric.label}
-          {...metric}
-          index={index}
-        />
-      ))}
-    </section>
-  )
-}
-
-
-/* ========================================
-   5. Investment Forecast
-======================================== */
-
-function InvestmentChart({ properties }) {
-  const [annualGrowth, setAnnualGrowth] =
-    useState(3)
-
-  const reduceMotion = useReducedMotion()
-  const gradientId = useId()
-  const selectId = useId()
-
-  const averagePrice = average(
-    properties.map(property => property.price)
-  )
-
-  const startYear = new Date().getFullYear()
-
-  const chartData = Array.from(
-    { length: 6 },
-    (_, index) => {
-      const multiplier = Math.pow(
-        1 + annualGrowth / 100,
-        index
-      )
-
-      return {
-        year: String(startYear + index),
-
-        growth: Number(
-          ((multiplier - 1) * 100).toFixed(2)
-        ),
-
-        value: averagePrice == null
-          ? null
-          : Math.round(averagePrice * multiplier),
+function useListings(placesKey, paused) {
+  const [get] = useState(() => cachedMarketGet(api.get.bind(api)))
+  const [source, setSource] = useState({ items: [], status: 'loading', key: null })
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (paused) return
+    const controller = new AbortController()
+    const { signal } = controller
+    async function load() {
+      // Let an immediate cleanup (including StrictMode) cancel before dispatch.
+      await Promise.resolve()
+      if (signal.aborted) return
+      try {
+        const data = await loadMarket(get, JSON.parse(placesKey), signal)
+        if (!signal.aborted) setSource({ ...data, key: placesKey, status: 'live' })
+      } catch {
+        if (!signal.aborted) setSource({ items: [], key: placesKey, status: 'error' })
       }
     }
-  )
-
-  const finalGrowth =
-    chartData[chartData.length - 1].growth
-
-  return (
-    <AnimatedPanel
-      className="rvd-forecast"
-      delay={0.15}
-    >
-
-      <div className="rvd-panel-heading">
-        <Info size={17} />
-        <h2>תרחיש עליית ערך ל־5 שנים</h2>
-      </div>
-
-      <div className="rvd-chart-controls">
-
-        <label htmlFor={selectId}>
-          הנחת צמיחה שנתית
-        </label>
-
-        <select
-          id={selectId}
-          value={annualGrowth}
-          onChange={event =>
-            setAnnualGrowth(
-              Number(event.target.value)
-            )
-          }
-        >
-          <option value={-2}>פסימי · ‎-2%</option>
-          <option value={0}>ללא צמיחה</option>
-          <option value={3}>בסיסי · 3%</option>
-          <option value={5}>אופטימי · 5%</option>
-        </select>
-
-        <span
-          className={`rvd-chart-result ${
-            finalGrowth < 0 ? 'is-negative' : ''
-          }`}
-        >
-          <AnimatedNumber
-            value={finalGrowth}
-            prefix={finalGrowth > 0 ? '+' : ''}
-            suffix="%"
-            decimals={1}
-          />
-        </span>
-
-      </div>
-
-      <div className="rvd-chart-container" dir="ltr">
-
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-        >
-
-          <AreaChart
-            data={chartData}
-            margin={{
-              top: 12,
-              right: 12,
-              left: -12,
-              bottom: 0,
-            }}
-          >
-
-            <defs>
-              <linearGradient
-                id={gradientId}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  stopColor="var(--rvd-green)"
-                  stopOpacity={0.25}
-                />
-
-                <stop
-                  offset="100%"
-                  stopColor="var(--rvd-green)"
-                  stopOpacity={0.01}
-                />
-              </linearGradient>
-            </defs>
-
-            <CartesianGrid
-              vertical={false}
-              stroke="var(--rvd-line)"
-              strokeOpacity={0.7}
-              strokeDasharray="3 4"
-            />
-
-            <XAxis
-              dataKey="year"
-              stroke="var(--rvd-muted)"
-              tickLine={false}
-              axisLine={false}
-              fontSize={11}
-            />
-
-            <YAxis
-              stroke="var(--rvd-muted)"
-              tickLine={false}
-              axisLine={false}
-              fontSize={11}
-              tickFormatter={value => `${value}%`}
-            />
-
-            <Tooltip
-              contentStyle={{
-                background: 'var(--rvd-panel)',
-                border: '1px solid var(--rvd-line)',
-                borderRadius: 12,
-                color: 'var(--rvd-text)',
-                boxShadow: 'var(--rvd-shadow)',
-              }}
-              formatter={(value, name, item) => [
-                `${value}% · ${formatCurrency(
-                  item.payload.value
-                )}`,
-                'שינוי מצטבר משוער',
-              ]}
-            />
-
-            <Area
-              type="monotone"
-              dataKey="growth"
-              stroke="var(--rvd-green)"
-              strokeWidth={2.2}
-              fill={`url(#${gradientId})`}
-              isAnimationActive={!reduceMotion}
-              animationDuration={1100}
-              animationEasing="ease-out"
-              dot={{
-                r: 3,
-                fill: 'var(--rvd-panel)',
-                stroke: 'var(--rvd-green)',
-                strokeWidth: 1.5,
-              }}
-              activeDot={{
-                r: 5,
-                fill: 'var(--rvd-green)',
-                stroke: 'var(--rvd-panel)',
-                strokeWidth: 2,
-              }}
-            />
-
-          </AreaChart>
-
-        </ResponsiveContainer>
-
-      </div>
-
-      <p className="rvd-panel-note">
-        תרחיש להמחשה לפי הנחת צמיחה קבועה,
-        לא תחזית שוק.
-      </p>
-
-    </AnimatedPanel>
-  )
+    load()
+    return () => controller.abort()
+  }, [attempt, placesKey, get, paused])
+  return {
+    ...(source.key === placesKey ? source : { items: [], status: 'loading' }),
+    refresh: () => {
+      setSource({ items: [], status: 'loading' })
+      retry((n) => n + 1)
+    },
+  }
 }
 
-
-/* ========================================
-   6. Investment Breakdown
-======================================== */
-
-function InvestmentBreakdown({ analyses }) {
-  const reduceMotion = useReducedMotion()
-
-  const gradientId = useId()
-
-  const rent = average(
-    analyses.map(item =>
-      item.estimatedMonthlyRent
-    )
-  )
-
-  const expenses = average(
-    analyses.map(item =>
-      item.monthlyOperatingExpenses
-    )
-  )
-
-  const grossYield = average(
-    analyses.map(item => item.grossYield)
-  )
-
-  const netRent =
-    rent == null || expenses == null
-      ? null
-      : rent - expenses
-
-  const hasData =
-    rent > 0 && expenses != null
-
-  const chartData = hasData
-    ? [
-        {
-          name: 'הכנסה לאחר הוצאות',
-          value: Math.max(netRent, 0),
-        },
-        {
-          name: 'הוצאות תפעול',
-          value: Math.max(
-            0,
-            Math.min(expenses, rent)
-          ),
-        },
-      ].filter(item => item.value > 0)
-    : [
-        {
-          name: 'ללא נתונים',
-          value: 1,
-        },
-      ]
-
-  const rows = [
-    {
-      icon: Coins,
-      label: 'שכירות ברוטו',
-      value: rent,
-    },
-    {
-      icon: Wallet,
-      label: 'הוצאות תפעול',
-      value: expenses,
-    },
-    {
-      icon: Target,
-      label: 'הכנסה לפני מימון',
-      value: netRent,
-    },
-  ]
-
-  return (
-    <AnimatedPanel
-      className="rvd-breakdown"
-      delay={0.1}
-    >
-
-      <div className="rvd-panel-heading">
-        <Info size={17} />
-        <h2>סקירת תשואה והכנסות</h2>
-      </div>
-
-      <div className="rvd-breakdown-content">
-
-        <div className="rvd-breakdown-rows">
-
-          {rows.map(({ icon: Icon, label, value }) => (
-            <div
-              className="rvd-breakdown-row"
-              key={label}
-            >
-              <Icon size={17} />
-
-              <span>{label}</span>
-
-              <strong dir="ltr">
-                {formatCurrency(value)}
-              </strong>
-
-            </div>
-          ))}
-
-        </div>
-
-        <div className="rvd-donut">
-
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
-          >
-
-            <PieChart>
-
-              <defs>
-                <linearGradient
-                  id={gradientId}
-                  x1="0"
-                  y1="0"
-                  x2="1"
-                  y2="1"
-                >
-                  <stop
-                    offset="0%"
-                    stopColor="var(--rvd-green)"
-                  />
-
-                  <stop
-                    offset="100%"
-                    stopColor="var(--rvd-sage)"
-                  />
-                </linearGradient>
-              </defs>
-
-              <Pie
-                data={chartData}
-                dataKey="value"
-                innerRadius="76%"
-                outerRadius="94%"
-                startAngle={90}
-                endAngle={-270}
-                paddingAngle={2}
-                cornerRadius={7}
-                stroke="none"
-                isAnimationActive={!reduceMotion}
-                animationDuration={1200}
-              >
-                {chartData.map(item => (
-                  <Cell
-                    key={item.name}
-                    fill={
-                      hasData &&
-                      item.name === 'הכנסה לאחר הוצאות'
-                        ? `url(#${gradientId})`
-                        : 'var(--rvd-ring-track)'
-                    }
-                  />
-                ))}
-              </Pie>
-
-              <Tooltip
-                formatter={value =>
-                  hasData
-                    ? formatCurrency(value)
-                    : 'ללא נתונים'
-                }
-              />
-
-            </PieChart>
-
-          </ResponsiveContainer>
-
-          <div className="rvd-donut-center">
-
-            <strong>
-              {grossYield == null ? '—' : (
-                <AnimatedNumber
-                  value={grossYield}
-                  suffix="%"
-                  decimals={2}
-                />
-              )}
-            </strong>
-
-            <span>תשואה ברוטו</span>
-
-          </div>
-
-        </div>
-
-      </div>
-
-      <p className="rvd-panel-note">
-        הטבעת מציגה את חלוקת השכירות והוצאות
-        התפעול, לפני מימון.
-      </p>
-
-    </AnimatedPanel>
-  )
+// A listing's deal: its rent is the estimate unless it came with the listing
+function listingInputs(terms, item) {
+  return {
+    ...terms,
+    purchasePrice: item.price,
+    monthlyRent: item.rent || '',
+    rentSource: item.rentSource ?? 'estimate',
+    rentEstimate: item.rentEstimate ?? null,
+  }
 }
 
-
-/* ========================================
-   7. Property Card
-======================================== */
+/**
+ * The values a deal shows and calculates. With rentSource 'estimate' the rent
+ * is the estimate; an amount the user entered stays. Inputs from before the
+ * rent source count as the user's.
+ */
+function withDealRent(inputs) {
+  const estimate = inputs.rentEstimate ?? null
+  const source = inputs.rentSource ??
+    (inputs.monthlyRent !== '' && inputs.monthlyRent != null ? 'user' : 'estimate')
+  return {
+    ...inputs,
+    rentSource: source,
+    rentEstimate: estimate,
+    monthlyRent: source === 'estimate' ? estimate?.amount ?? '' : inputs.monthlyRent,
+  }
+}
 
 function PropertyCard({
-  property,
   budget,
-  isFavorite,
-  onToggleFavorite,
-  index,
+  item,
+  inputs,
+  featured,
+  picked,
+  marked,
+  pending,
+  onMark,
+  onOpen,
 }) {
-  const reduceMotion = useReducedMotion()
-
-  const [imageFailed, setImageFailed] =
-    useState(false)
-
-  const analysis = analysisByProperty.get(
-    property._id
-  )
-
-  const withinBudget =
-    Number(budget) > 0 &&
-    property.price <= Number(budget)
-
-  const imageSource =
-    property.imageUrl ||
-    propertyImages[property._id]
-
+  const result =
+    inputs.monthlyRent !== '' && +inputs.equity <= +inputs.purchasePrice
+      ? calculateInvestment(inputs)
+      : null
+  const score = result && calculateInvestmentScore(result)
   return (
-    <motion.article
-      layout={!reduceMotion}
-      className="rvd-property-card"
-      initial={
-        reduceMotion
-          ? false
-          : {
-              opacity: 0,
-              y: 14,
-            }
+    <article
+      className={
+        'rd-card' + (featured ? ' rd-featured' : '') + (picked ? ' rd-picked' : '')
       }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.5,
-        delay: reduceMotion ? 0 : index * 0.08,
-      }}
     >
-
-      <div className="rvd-property-image">
-
-        {imageSource && !imageFailed ? (
-          <img
-            src={imageSource}
-            alt={`המחשה אדריכלית של נכס ב${property.city}`}
-            loading="lazy"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="rvd-property-placeholder">
-            <Building2 size={34} />
-            <span>תמונה טרם נוספה</span>
-          </div>
+      <DashboardCardGallery
+        images={item.images}
+        title={item.title}
+        removed={item.removed}
+      >
+        {item.id !== 'manual' && (
+          <button
+            className="rd-mark"
+            aria-pressed={marked}
+            aria-busy={pending}
+            disabled={pending}
+            aria-label={
+              (marked ? 'הסרה מהנכסים השמורים · ' : 'שמירת נכס · ') +
+              item.title
+            }
+            title={marked ? 'הסרה מהנכסים השמורים' : 'שמירת נכס'}
+            onClick={onMark}
+          >
+            <Bookmark size={19} fill={marked ? 'currentColor' : 'none'} />
+          </button>
         )}
-
-        <span className="rvd-property-badge">
-          {withinBudget
-            ? 'בתקציב שלך'
-            : 'נכס להשקעה'}
-        </span>
-
-        <motion.button
-          type="button"
-          className={`rvd-favorite ${
-            isFavorite ? 'is-favorite' : ''
-          }`}
-          aria-pressed={isFavorite}
-          aria-label={`סימון נכס ב${property.city}`}
-          title="סימון מקומי בדשבורד"
-          onClick={() =>
-            onToggleFavorite(property._id)
-          }
-          whileTap={
-            reduceMotion
-              ? undefined
-              : { scale: 0.8 }
-          }
-        >
-          <Heart
-            size={18}
-            fill={isFavorite ? 'currentColor' : 'none'}
-          />
-        </motion.button>
-
-        {imageSource && !imageFailed && (
-          <span className="rvd-image-caption">
-            תמונת המחשה
-          </span>
-        )}
-
-      </div>
-
-      <div className="rvd-property-body">
-
-        <h3>
-          {property.city} – {property.neighborhood}
-        </h3>
-
-        <div className="rvd-property-stats">
-
+        {item.removed && <span className="rd-removed">הוסר מיד 2</span>}
+      </DashboardCardGallery>
+      <div className="rd-info">
+        <div className="rd-row">
           <div>
-            <strong dir="ltr">
-              {formatCurrency(property.price)}
-            </strong>
-            <span>מחיר נכס</span>
+            <h3>
+              {item.rooms && item.city
+                ? item.rooms + ' חדרים ב' + item.city
+                : item.title}
+            </h3>
+            {item.area && <small>{item.area}</small>}
+            <strong>{money(+inputs.purchasePrice)}</strong>
           </div>
-
-          <div>
-            <strong dir="ltr">
-              {formatCurrency(
-                analysis?.estimatedMonthlyRent
-              )}
-            </strong>
-            <span>שכירות צפויה</span>
-          </div>
-
-          <div>
-            <strong dir="ltr">
-              {analysis &&
-               Number.isFinite(analysis.grossYield)
-                ? `${analysis.grossYield.toFixed(2)}%`
-                : '—'}
-            </strong>
-            <span>תשואה ברוטו</span>
-          </div>
-
+          {featured && result && (
+            <div
+              className="rd-score"
+              aria-label={'ציון המחשה ' + score + ' מתוך 100'}
+              style={{ '--progress': score + '%' }}
+            >
+              <b>{score}</b>
+            </div>
+          )}
         </div>
-
+        <div className="rd-facts">
+          {item.displaySize ? <span>{item.displaySize} מ״ר · {item.sizeLabel}</span> : <span>שטח —</span>}
+          {item.floor != null && item.floor !== '' && (
+            <span>
+              {Number(item.floor) === 0 ? 'קומת קרקע' : 'קומה ' + item.floor}
+            </span>
+          )}
+          {item.displaySize > 0 && (
+            <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר</span>
+          )}
+          {budget > 0 && (
+            <span className="rd-budget">
+              {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
+            </span>
+          )}
+        </div>
+        <p className="rd-rent rent-label">
+          {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
+          {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
+          <RentHint
+            source={inputs.rentSource}
+            amount={inputs.monthlyRent}
+            estimate={inputs.rentEstimate}
+          />
+        </p>
+        {result ? (
+          <div className="rd-values">
+            <div>
+              תזרים חודשי<b>{money(result.monthlyCashFlow)}</b>
+            </div>
+            <div>
+              תשואה ברוטו<b>{result.grossYield.toFixed(2)}%</b>
+            </div>
+          </div>
+        ) : (
+          <p>
+            {+inputs.equity > +inputs.purchasePrice
+              ? 'יש לעדכן את סכום ההון העצמי לעסקה'
+              : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
+          </p>
+        )}
+        <div className="rd-card-actions">
+          <button className="rd-primary" onClick={onOpen}>
+            לבדיקת העסקה <ArrowLeft size={18} />
+          </button>
+        </div>
       </div>
-
-    </motion.article>
+    </article>
   )
 }
-
-
-/* ========================================
-   8. Dashboard Page
-======================================== */
 
 export default function Dashboard() {
   const { user } = useAuth()
-
-  const investorProfile =
-    user?.investorProfile || {}
-
-  const [query, setQuery] = useState('')
-  const [searchQuery, setSearchQuery] = useState('')
-
-  const [activeFilter, setActiveFilter] =
-    useState('all')
-
-  const [selectedCity, setSelectedCity] =
-    useState('')
-
-  const [favorites, setFavorites] =
-    useState([])
-
-
-  /* Theme */
-
-  const [theme, setTheme] = useState(() => {
+  const navigate = useNavigate()
+  const navigation = useNavigationType()
+  const returnKey =
+    'realvest.dashboard.return.' + (user?.email || user?._id || 'guest')
+  const [previous] = useState(() => {
+    if (navigation === 'POP') {
+      try {
+        return JSON.parse(sessionStorage.getItem(returnKey))
+      } catch {
+        return null
+      }
+    }
+    return null
+  })
+  function analyze(item, dealInputs) {
+    const inputs = withDealRent(dealInputs)
     try {
-      return localStorage.getItem(
-        'realvest-theme-v2'
-      ) === 'dark'
-        ? 'dark'
-        : 'light'
+      sessionStorage.setItem(
+        returnKey,
+        JSON.stringify({ query, filter, limit, ai: ai?.filters ? ai : null }),
+      )
     } catch {
-      return 'light'
+      /* optional */
+    }
+    const property = item && {
+      _id: item.id,
+      city: item.city,
+      neighborhood: item.area,
+      address: item.address,
+      title: item.title,
+      rooms: item.rooms,
+      price: item.price || +inputs.purchasePrice,
+      imageUrl: item.image,
+      // Every photo, so the analysis gallery can browse them too
+      images: item.images,
+      // Built area first, like the rest of the app (the rent estimate uses it)
+      sizeSqm: item.sizeSqm || item.size,
+      propertyType: item.type,
+    }
+    navigate('/analysis', { state: { dashboardDeal: { property, inputs } } })
+    window.scrollTo(0, 0)
+  }
+  const profile = user?.investorProfile ?? {}
+  const [ai, setAi] = useState(previous?.ai || null)
+  const [query, setQuery] = useState(previous?.query || '')
+  const [draft, setDraft] = useState('')
+  const input = useRef(null)
+  const results = useRef(null)
+  const [clarify, setClarify] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [filter, setFilter] = useState(
+    previous?.filter === 'last' ? 'all' : previous?.filter || 'all',
+  )
+  const criteria = ai?.filters ?? (query ? parseLocalQuery(query) : null)
+  const preferred = [...new Set((profile.preferredCities ?? [])
+    .map(city => String(city).trim()).filter(Boolean))]
+  const places = marketPlaces(criteria, preferred)
+  const favoritesOnly = filter === 'favorites'
+  const market = useListings(JSON.stringify(places), favoritesOnly)
+  const { items } = market
+  // The apartment chosen on the opportunity map
+  const [mapSelected, setMapSelected] = useState(null)
+  // The apartment clicked on the map ({ id, order }): its card first, then
+  // the apartments nearest to it on the map
+  const [picked, setPicked] = useState(null)
+  const [enabled, setEnabled] = useState(Boolean(previous?.ai?.filters))
+  const pending = useRef(null)
+  useEffect(() => () => pending.current?.abort(), [])
+  const [limit, setLimit] = useState(previous?.limit || 4)
+
+  // Marked properties are the user's saved properties on the server
+  const {
+    savedProperties,
+    status: savedStatus,
+    reload,
+    isSaved,
+    isPending,
+    toggleSaved,
+    error: savedError,
+    clearError: clearSavedError,
+  } = useSavedProperties()
+  const status = favoritesOnly
+    ? savedStatus === 'ready' ? 'live' : savedStatus === 'error' ? 'error' : 'loading'
+    : market.status
+  const refresh = favoritesOnly ? () => { clearSavedError(); reload() } : market.refresh
+  const partial = !favoritesOnly && market.partial
+  const favorites = savedProperties.map((property) => property.id)
+  // The "marked" filter shows the saved snapshots, even when a property is
+  // not in the current search results or was removed from Yad2
+  const removedIds = new Set(
+    savedProperties.filter((p) => p.isRemoved).map((p) => p.id),
+  )
+  // A saved property that is also in the search results gets the same rent
+  // estimate (the one from similar rentals, when found there)
+  const savedListings = normalizeListings(savedProperties).map((item) => {
+    const live = items.find((listing) => listing.id === item.id)
+    return {
+      ...item,
+      ...(live && {
+        rent: live.rent,
+        rentEstimate: live.rentEstimate,
+        rentSource: live.rentSource,
+      }),
+      removed: removedIds.has(item.id),
     }
   })
-
-  useEffect(() => {
+  const terms = {
+    ...defaults,
+    equity: criteria?.equity ?? (Number(profile.equity) || 0),
+  }
+  const matches = searchListings(
+    favoritesOnly ? savedListings : items, criteria, filter, profile, favorites, terms,
+  )
+  const alternatives = !partial && status === 'live' && filter === 'all' && !matches.length
+    ? recommendAlternatives(items, ai?.filters, terms, profile.budget)
+    : []
+  // After a click on the map: the order the map gave, while that apartment is
+  // in the list. Properties not on the map (no price or size, or new to the
+  // list after a filter change) follow, in their usual order.
+  const pickedActive = picked && matches.some((item) => item.id === picked.id)
+  const ordered = pickedActive
+    ? [...matches].sort((a, b) => {
+        const rank = (item) => {
+          const index = picked.order.indexOf(item.id)
+          return index === -1 ? Infinity : index
+        }
+        return rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1
+      })
+    : matches
+  const visible = ordered.slice(0, limit)
+  async function smartSearch(value) {
+    if (!value || busy) return input.current?.focus()
+    if (enabled && value === query && ai?.filters && !ai.adjusted) return search(value, ai)
+    if (!enabled) return search(value)
+    pending.current?.abort()
+    const request = new AbortController()
+    pending.current = request
+    setBusy(true)
     try {
-      localStorage.setItem(
-        'realvest-theme-v2',
-        theme
+      const { data } = await api.post(
+        '/ai/search',
+        { query: value },
+        { signal: request.signal, timeout: 12500 },
       )
-    } catch {
-      // The theme still works without storage.
+      if (!Array.isArray(data?.filters?.places)) throw new Error('invalid')
+      if (!request.signal.aborted) search(value, data)
+    } catch (error) {
+      if (!request.signal.aborted)
+        search(value, { error: error.response?.data?.error || 'unavailable' })
     }
-  }, [theme])
-
-  const toggleTheme = () => {
-    setTheme(previous =>
-      previous === 'light' ? 'dark' : 'light'
-    )
   }
-
-
-  /* Favorites */
-
-  const toggleFavorite = propertyId => {
-    setFavorites(previous =>
-      previous.includes(propertyId)
-        ? previous.filter(
-            id => id !== propertyId
-          )
-        : [...previous, propertyId]
-    )
+  function editSearch(value) {
+    setDraft(value)
+    input.current?.focus({ preventScroll: true })
+    input.current?.scrollIntoView({ block: 'center' })
   }
-
-
-  /* Filters */
-
-  const clearFilters = () => {
-    setQuery('')
-    setSearchQuery('')
-    setSelectedCity('')
-    setActiveFilter('all')
-  }
-
-  const filteredProperties =
-    mockProperties.filter(property => {
-
-      const searchableText = [
-        property.city,
-        property.neighborhood,
-        property.address,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLocaleLowerCase('he')
-
-      const matchesSearch =
-        !searchQuery ||
-        searchableText.includes(
-          searchQuery.toLocaleLowerCase('he')
-        )
-
-      const matchesCity =
-        !selectedCity ||
-        property.city === selectedCity
-
-      const budget =
-        Number(investorProfile.budget)
-
-      const matchesBudget =
-        activeFilter !== 'budget' ||
-        (
-          budget > 0 &&
-          property.price <= budget
-        )
-
-      const preferredCities =
-        investorProfile.preferredCities || []
-
-      const matchesPreference =
-        activeFilter !== 'preferred' ||
-        preferredCities.includes(property.city)
-
-      return (
-        matchesSearch &&
-        matchesCity &&
-        matchesBudget &&
-        matchesPreference
-      )
+  function search(value, parsed = null) {
+    const next = parsed?.filters ?? (value ? parseLocalQuery(value) : null)
+    if (next?.unclear || next?.places.some(place => !validLocation(place))) {
+      setBusy(false)
+      setClarify(true)
+      editSearch(value)
+      return
+    }
+    setClarify(false)
+    pending.current?.abort()
+    setAi(parsed)
+    setBusy(false)
+    setDraft('')
+    input.current?.focus({ preventScroll: true })
+    setQuery(value)
+    setMapSelected(null)
+    setFilter('all')
+    setLimit(4)
+    setPicked(null)
+    if (value) requestAnimationFrame(() => {
+      results.current?.scrollIntoView({ block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     })
-
-  const hasActiveFilters =
-    Boolean(searchQuery) ||
-    Boolean(selectedCity) ||
-    activeFilter !== 'all'
-
-
-  /* Render */
-
+  }
   return (
-    <div
-      className="rvd-dashboard"
-      data-rvd-theme={theme}
-      dir="rtl"
-    >
-
-      <div className="rvd-topbar">
-
-        <div className="rvd-topbar-caption">
-
-          <span className="rvd-live-dot" />
-
-          סביבת ההשקעות שלי
-
-          <span className="rvd-demo-label">
-            נתוני דמה
-          </span>
-
-        </div>
-
-        <button
-          type="button"
-          className="rvd-theme-toggle"
-          onClick={toggleTheme}
-          aria-label={
-            theme === 'light'
-              ? 'מעבר למצב כהה'
-              : 'מעבר למצב בהיר'
-          }
-          title={
-            theme === 'light'
-              ? 'מצב כהה'
-              : 'מצב בהיר'
-          }
-        >
-          {theme === 'light'
-            ? <Moon size={19} />
-            : <Sun size={19} />}
-        </button>
-
-      </div>
-
+    <div className={'rd' + (query ? ' rd-searching' : '')}>
       <DashboardHero
-        query={query}
-        onQueryChange={setQuery}
-        onSearch={setSearchQuery}
-        activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
+        draft={draft}
+        inputRef={input}
+        onDraft={(value) => {
+          if (busy) {
+            pending.current?.abort()
+            setBusy(false)
+          }
+          setClarify(false)
+          setDraft(value)
+        }}
+        onSearch={smartSearch}
+        busy={busy}
+        enabled={enabled}
+        onToggle={() => {
+          if (busy) { pending.current?.abort(); setBusy(false) }
+          if (enabled && ai) search(query)
+          setEnabled(!enabled)
+        }}
       />
-
-      <InvestmentMetrics
-        properties={mockProperties}
-        analyses={mockAnalyses}
-      />
-
-      <div className="rvd-workspace">
-
-        <InvestmentMap
-          properties={mockProperties}
-          analyses={mockAnalyses}
-          selectedCity={selectedCity}
-          onSelectCity={setSelectedCity}
-        />
-
-        <div className="rvd-insights">
-
-          <div className="rvd-charts-grid">
-
-            <InvestmentBreakdown
-              analyses={mockAnalyses}
-            />
-
-            <InvestmentChart
-              properties={mockProperties}
-            />
-
-          </div>
-
-          <AnimatedPanel
-            className="rvd-properties"
-            delay={0.2}
-          >
-
-            <div id="rvd-properties">
-
-              <div className="rvd-properties-heading">
-
-                <div className="rvd-panel-heading">
-
-                  <Building2 size={19} />
-
-                  <h2>הזדמנויות השקעה</h2>
-
-                  <span className="rvd-result-count">
-                    {filteredProperties.length}
-                  </span>
-
-                </div>
-
-                <Link
-                  to="/properties"
-                  className="rvd-view-all"
-                >
-                  צפה בהכל
-                  <ArrowLeft size={16} />
-                </Link>
-
-              </div>
-
-              {hasActiveFilters && (
-                <div className="rvd-active-filters">
-
-                  <span>
-                    {searchQuery &&
-                      `חיפוש: ${searchQuery} `}
-
-                    {selectedCity &&
-                      `עיר: ${selectedCity} `}
-
-                    {activeFilter === 'budget' &&
-                      'בתקציב שלי'}
-
-                    {activeFilter === 'preferred' &&
-                      'ערים מועדפות'}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                  >
-                    ניקוי סינון
-                  </button>
-
-                </div>
-              )}
-
-              <div
-                className="rvd-sr-only"
-                role="status"
-              >
-                נמצאו {filteredProperties.length} נכסים
-              </div>
-
-              {filteredProperties.length > 0 ? (
-                <div className="rvd-properties-grid">
-
-                  {filteredProperties.map(
-                    (property, index) => (
-                      <PropertyCard
-                        key={property._id}
-                        property={property}
-                        budget={investorProfile.budget}
-                        index={index}
-                        isFavorite={
-                          favorites.includes(property._id)
-                        }
-                        onToggleFavorite={toggleFavorite}
-                      />
-                    )
-                  )}
-
-                </div>
-              ) : (
-                <div className="rvd-empty">
-
-                  <Building2 size={34} />
-
-                  <h3>לא נמצאו נכסים מתאימים</h3>
-
-                  <p>
-                    נסו לשנות את החיפוש או
-                    את הגדרות פרופיל המשקיע.
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                  >
-                    הצגת כל הנכסים
-                  </button>
-
-                </div>
-              )}
-
-            </div>
-
-          </AnimatedPanel>
-
+      {clarify && !busy && (
+        <p role="status">לא זיהינו את כל התנאים. נא לדייק את החיפוש, למשל ״בעיר קצרין עד מיליון וחצי״. התוצאות הקודמות נשמרו.</p>
+      )}
+      {query && !busy && (
+        <div className="rd-ai-summary">
+          <b>חיפוש פעיל</b> <bdi>{query}</bdi>
+          <button type="button" onClick={() => search('')}>איפוס חיפוש</button>
         </div>
-
-      </div>
-
+      )}
+      <SearchSummary
+        state={busy ? { loading: true } : ai}
+        clear={() => {
+          setEnabled(false)
+          search(query)
+        }}
+      />
+      <OpportunityMap
+        properties={matches.map(toMapProperty)}
+        loading={Boolean(busy) || (status === 'loading' && !matches.length)}
+        budget={Number(profile.budget) || null}
+        searching={Boolean(query) && status === 'live' && !partial}
+        selectedId={mapSelected}
+        onSelect={setMapSelected}
+        pickedId={pickedActive ? picked.id : null}
+        onPick={(id, order) => {
+          setPicked({ id, order })
+          setLimit(4)
+        }}
+      />
+      {busy ? (
+        <div className="rd-grid">{skeletonCards()}</div>
+      ) : (
+        <>
+          <div ref={results} className="rd-results" role="region" aria-label="רשימת נכסים">
+            <div className="rd-row rd-heading">
+              <h2>{query ? 'תוצאות החיפוש' : 'הזדמנויות להשקעה'}</h2>
+              {status === 'loading' && (
+                <p role="status">טוענים נכסים…</p>
+              )}
+              {status === 'error' && (
+                <div className="rd-source" role="alert">
+                  {favoritesOnly ? 'טעינת השמורים נכשלה' : 'טעינת הנכסים נכשלה'}
+                  <button title="ניסיון נוסף" aria-label="ניסיון נוסף" onClick={refresh}>
+                    <RefreshCw size={15} />
+                  </button>
+                </div>
+              )}
+              {/* After a search no option is marked: choosing one leaves the
+                  search and shows that option */}
+              <div className="rd-filters" role="group" aria-label="סינון נכסים">
+                {filters.map(([id, label, iconOnly]) => {
+                  const pressed = !query && id === filter
+                  return (
+                    <button
+                      key={id}
+                      aria-pressed={pressed}
+                      aria-label={iconOnly ? label : undefined}
+                      title={iconOnly ? label : undefined}
+                      className={iconOnly ? 'rd-filter-icon' : undefined}
+                      onClick={() => {
+                        if (query) search('')
+                        setFilter(id)
+                        setLimit(4)
+                      }}
+                    >
+                      {iconOnly ? (
+                        <Bookmark
+                          size={17}
+                          fill={pressed ? 'currentColor' : 'none'}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        label
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="rd-results-meta">
+              {status === 'live' && (
+                <span role="status">{resultsInfo({
+                  saved: favoritesOnly,
+                  locations: favoritesOnly
+                    ? [...new Set(savedListings.map(item => item.city).filter(Boolean))]
+                    : market.locations,
+                  matches: matches.length,
+                  total: favoritesOnly ? savedListings.length : items.length,
+                  partial,
+                })}</span>
+              )}
+              {query && <button type="button" onClick={() => editSearch(query)}>עריכת החיפוש</button>}
+              {partial && market.failed && (
+                <span>חלק מהנתונים לא נטענו עבור {market.failedPlaces.join(', ')}. <button onClick={refresh}>ניסיון נוסף</button></span>
+              )}
+              {partial && places.length > 4 && <span>החיפוש מוגבל לארבעה מקומות.</span>}
+              {(criteria?.positive || criteria?.minYield != null) &&
+                <span>התזרים והתשואה מבוססים על שכירות משוערת.</span>}
+            </div>
+          </div>
+          <SmartRecommendations options={alternatives} onApply={(filters) => {
+            search(query, { ...ai, filters, adjusted: true })
+          }} />
+          {savedError && (
+            <p className="rd-saved-error" role="alert">
+              {savedError}
+              <button
+                type="button"
+                aria-label="סגירת ההודעה"
+                onClick={clearSavedError}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </p>
+          )}
+          <div className="rd-grid">
+            {visible.map((item) => {
+              const inputs = listingInputs(terms, item)
+              return (
+                <PropertyCard
+                  key={item.id}
+                  item={item}
+                  inputs={withDealRent(inputs)}
+                  budget={profile.budget}
+                  featured={visible.length === 1}
+                  picked={pickedActive && item.id === picked.id}
+                  marked={isSaved(item.id)}
+                  pending={isPending(item.id)}
+                  onMark={() => toggleSaved(item.id)}
+                  onOpen={() => analyze(item, inputs)}
+                />
+              )
+            })}
+            {status === 'loading' && !visible.length && skeletonCards()}
+          </div>
+          {matches.length > limit && (
+            <button className="rd-more" onClick={() => setLimit(limit + 6)}>
+              הצגת נכסים נוספים
+            </button>
+          )}
+          {!visible.length && status === 'live' && (
+            <div className="rd-empty">
+              <p>{partial ? 'אין התאמות בנתונים שנטענו.'
+                : favoritesOnly ? 'אין נכסים שמורים להצגה.'
+                : filter === 'preferred' && !preferred.length ? 'עדיין לא נבחרו ערים מועדפות.'
+                : 'לא נמצאו נכסים מתאימים ברשימה שנטענה.'}</p>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

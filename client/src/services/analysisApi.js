@@ -1,76 +1,100 @@
-const API_BASE_URL = (import.meta.env?.VITE_API_URL || "").replace(/\/$/, "");
-const ANALYSES_ENDPOINT = `${API_BASE_URL}/api/analyses`;
+import api from './api'
+import { sameRentEstimate } from '../utils/rentEstimate'
 
-function normalizeAnalysis(item) {
-  if (!item || typeof item !== "object") return item;
+const YAD2_ITEM_URL = 'https://www.yad2.co.il/realestate/item/'
+const MAX_PAGE_SIZE = 50
 
-  const id = item.id ?? item._id ?? "";
-  const propertyTitle =
-    item.propertyName ||
-    item.propertyTitle ||
-    item.property?.title ||
-    item.title ||
-    "ניתוח השקעה";
-  const grossYield = item.grossYield ?? item.capRate ?? item.yield ?? null;
-  const monthlyCashFlow =
-    item.monthlyCashFlow ?? item.cashFlow ?? item.metrics?.monthlyCashFlow ?? null;
-  const purchasePrice =
-    item.purchasePrice ?? item.inputs?.purchasePrice ?? null;
+const NUMERIC_INPUTS = [
+  'purchasePrice',
+  'equity',
+  'estimatedMonthlyRent',
+  'monthlyOperatingExpenses',
+  'interestRate',
+  'mortgageYears',
+]
 
+export function toServerInputs(inputs) {
   return {
-    ...item,
-    id,
-    propertyName: propertyTitle,
-    propertyTitle,
-    purchasePrice,
-    grossYield,
-    monthlyCashFlow,
-  };
+    purchasePrice: Number(inputs.purchasePrice),
+    equity: Number(inputs.equity),
+    estimatedMonthlyRent: Number(inputs.monthlyRent) || 0,
+    monthlyOperatingExpenses: Number(inputs.monthlyExpenses) || 0,
+    interestRate: Number(inputs.interestRate),
+    mortgageYears: Number(inputs.mortgageYears),
+    rentSource: inputs.rentSource === 'estimate' ? 'estimate' : 'user',
+    rentEstimate: inputs.rentEstimate ?? null,
+  }
 }
 
-export async function getSavedAnalyses() {
-  const response = await fetch(ANALYSES_ENDPOINT);
-
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || "טעינת היסטוריית הניתוחים נכשלה");
+export function toFormInputs(inputs = {}) {
+  return {
+    purchasePrice: inputs.purchasePrice ?? '',
+    equity: inputs.equity ?? '',
+    monthlyRent: inputs.estimatedMonthlyRent ?? '',
+    monthlyExpenses: inputs.monthlyOperatingExpenses ?? 0,
+    interestRate: inputs.interestRate ?? '',
+    mortgageYears: inputs.mortgageYears ?? '',
+    rentSource: inputs.rentSource ?? 'saved',
+    rentEstimate: inputs.rentEstimate ?? null,
   }
-
-  const data = await response.json();
-  const list = Array.isArray(data)
-    ? data
-    : data?.analyses || data?.data || [];
-
-  return list.map(normalizeAnalysis);
 }
 
-export async function saveAnalysis(analysis) {
-  const response = await fetch(ANALYSES_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(analysis),
-  });
-
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || "שמירת הניתוח נכשלה");
-  }
-
-  const data = await response.json();
-  const created = data?.analysis || data?.data || data;
-  return normalizeAnalysis(created);
+export async function listAnalyses(limit = MAX_PAGE_SIZE) {
+  const { data } = await api.get('/analyses', {
+    params: { limit },
+  })
+  return data.data
 }
 
-export async function deleteAnalysis(analysisId) {
-  const response = await fetch(
-    `${ANALYSES_ENDPOINT}/${encodeURIComponent(analysisId)}`,
-    { method: "DELETE" }
-  );
+export async function getAnalysis(id) {
+  const { data } = await api.get(`/analyses/${encodeURIComponent(id)}`)
+  return data.data
+}
 
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || "מחיקת הניתוח נכשלה");
+export async function createAnalysis(property, inputs) {
+  const body = property.savedPropertyId
+    ? {
+        source: 'saved',
+        propertyId: property.savedPropertyId,
+        inputs: toServerInputs(inputs),
+      }
+    : {
+        source: 'link',
+        url: YAD2_ITEM_URL + property._id,
+        inputs: toServerInputs(inputs),
+      }
+
+  const { data } = await api.post('/analyses', body)
+  return data.data
+}
+
+export async function updateAnalysis(id, inputs) {
+  const { data } = await api.patch(`/analyses/${encodeURIComponent(id)}`, {
+    inputs: toServerInputs(inputs),
+  })
+  return data.data
+}
+
+export async function deleteAnalysis(id) {
+  await api.delete(`/analyses/${encodeURIComponent(id)}`)
+}
+
+export function hasSameInputs(analysis, inputs) {
+  const stored = analysis?.inputs
+  const next = toServerInputs(inputs)
+  const sameNumbers = NUMERIC_INPUTS.every(key => stored?.[key] === next[key])
+  if (!sameNumbers || !stored?.rentSource) return sameNumbers
+
+  return stored.rentSource === next.rentSource &&
+    sameRentEstimate(stored.rentEstimate, next.rentEstimate)
+}
+
+export function toHistoryProperty(analysis) {
+  const snapshot = analysis.propertySnapshot ?? {}
+  return {
+    ...snapshot,
+    id: snapshot.adId,
+    _id: snapshot.adId,
+    dataType: 'history',
   }
-
-  return response.json().catch(() => ({ ok: true }));
 }
