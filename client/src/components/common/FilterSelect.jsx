@@ -12,7 +12,8 @@ const isLetter = (event) =>
  * A menu styled like the filter bar, in place of a native <select> (whose
  * open list the browser draws). `items` are choices ({ value, label,
  * display? }) and groups ({ group, options: [choices] }); `display` is what
- * the closed menu shows for a choice, when not its label. `className` goes
+ * the closed menu shows for a choice, when not its label; `count`, when
+ * given, is a small number after the label. `className` goes
  * on the root (for its size in the bar).
  *
  * Keyboard and screen readers as a select-only combobox: arrows, Home and
@@ -222,6 +223,11 @@ export default function FilterSelect({
         onClick={() => choose(index)}
       >
         <span>{choice.label}</span>
+        {choice.count != null && (
+          <span className="filter-select-count" aria-label={`${choice.count} תוצאות`}>
+            {choice.count}
+          </span>
+        )}
         {isSelected && (
           <Check size={16} className="filter-select-check" aria-hidden="true" />
         )}
