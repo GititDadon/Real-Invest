@@ -14,6 +14,8 @@ export async function loadMarket(get, places, signal) {
   const jobs = cities.length ? cities : [null]
   const failedPlaces = new Set()
   const checked = new Set()
+  // Cities asked for that have no listings for sale
+  const empty = new Set()
   const sales = [], rentals = []
   async function load(city, type, page) {
     signal.throwIfAborted()
@@ -32,6 +34,7 @@ export async function loadMarket(get, places, signal) {
     if (!first) return
     checked.add(city)
     sales.push(...first)
+    if (city && !first.length) empty.add(city)
     if (!city || !first.length) return
     const [second, rent] = await Promise.all([
       first.length >= 40 ? load(city, 'sale', 2) : [],
@@ -47,6 +50,7 @@ export async function loadMarket(get, places, signal) {
     failed: failedPlaces.size > 0,
     failedPlaces: [...failedPlaces].filter(Boolean),
     locations: cities.filter(city => checked.has(city)),
+    emptyPlaces: cities.filter(city => empty.has(city)),
     partial: failedPlaces.size > 0 || new Set(places).size > 4,
     items: [...unique.values()].map(item => {
       const comparable = estimateRent(item, rentals)
@@ -70,12 +74,4 @@ export function cachedMarketGet(get) {
     }
     return response
   }
-}
-
-export function resultsInfo({ saved, locations, matches, total, partial }) {
-  const source = saved ? 'שמורים מיד2' : 'יד2'
-  const scope = locations.length ? locations.join(', ') :
-    saved ? 'רשימת השמורים' : 'מרכז והשרון (ברירת מחדל)'
-  return [source, scope, matches + ' התאמות מתוך ' + total + ' נכסים שנטענו',
-    partial && 'תוצאות חלקיות'].filter(Boolean).join(' · ')
 }
