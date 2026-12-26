@@ -1,4 +1,5 @@
-export const MAX_CITIES = 20
+// As on the server (MAX_PREFERRED_CITIES): as many places as the dashboard loads
+export const MAX_CITIES = 4
 const amounts = ['budget', 'equity', 'monthlyIncome', 'monthlyExpenses']
 const fields = [
   ...amounts,
@@ -34,7 +35,7 @@ export function validationError(p) {
     p.preferredCities.length > MAX_CITIES ||
     p.preferredCities.some((c) => !c.trim() || c.trim().length > 50)
   )
-    return 'יש לבחור עד 20 ערים עם שמות תקינים'
+    return `יש לבחור עד ${MAX_CITIES} ערים עם שמות תקינים`
   return ''
 }
 

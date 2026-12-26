@@ -7,57 +7,76 @@
   text-align: start;
 }
 
-.compare-page-header,
+/* Soft color behind the top of the page: a white glow over the title,
+   green on the left and peach on the right, by the cards */
+.dashboard-main:has(.compare-page) {
+  background:
+    radial-gradient(900px 260px at 50% 0, rgba(255, 255, 255, 0.9), transparent 75%),
+    radial-gradient(520px 380px at 0 440px, rgba(160, 196, 176, 0.4), transparent 70%),
+    radial-gradient(480px 360px at 100% 340px, rgba(242, 206, 168, 0.45), transparent 70%),
+    var(--background);
+}
+
 .compare-section-heading,
-.compare-property-title-row,
-.compare-insights-heading {
+.compare-property-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+/* Page title: centered, the line under it in grey */
 .compare-page-header {
-  align-items: flex-start;
-}
-
-.compare-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--text-muted);
-  font-size: 14px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
 }
 
 .compare-page-header h1 {
-  margin: 5px 0;
-  font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: 0;
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
-.compare-page-header p,
-.compare-section-heading p {
-  color: var(--text-secondary);
+.compare-page-header p {
+  color: var(--text-muted);
   font-size: 15px;
 }
 
+/* "נכסים להשוואה" above the cards, with "x מתוך 3 נכסים" under it */
+.compare-cards-heading {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+}
+
+/* Every section heading on the page: 20px, 800; the line under it 13px */
+.compare-cards-heading h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+
 .compare-count {
-  padding: 6px 11px;
-  border-radius: 20px;
-  background: var(--primary-light);
-  color: var(--primary);
+  color: var(--text-muted);
   font-size: 13px;
-  font-weight: 600;
   white-space: nowrap;
 }
 
+/* The add field: a centered card with a soft white halo */
 .compare-picker {
   display: grid;
   gap: 8px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  justify-self: center;
+  width: min(100%, 720px);
+  padding: 18px 20px 14px;
+  border: 1px solid rgba(226, 229, 225, 0.9);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 0 0 6px rgba(255, 255, 255, 0.55),
+    0 12px 40px rgba(20, 37, 35, 0.08);
 }
 
 .compare-picker-form > label,
@@ -65,6 +84,10 @@
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
+}
+
+.compare-picker-form > label {
+  font-weight: 700;
 }
 
 .compare-picker-controls {
@@ -145,6 +168,13 @@
   align-content: start;
 }
 
+/* Here the photo fills a 16:10 frame (filled as on the analysis page) at
+   the card's full width, on phones too. Only on this page: the property
+   pool uses the same card. */
+.compare-property-grid .compare-property-art {
+  aspect-ratio: 16 / 10;
+}
+
 .compare-property-grid::-webkit-scrollbar {
   height: 6px;
 }
@@ -169,6 +199,7 @@
 }
 
 .compare-property-art {
+  position: relative;
   display: grid;
   aspect-ratio: 4 / 3;
   place-items: center;
@@ -177,7 +208,12 @@
   color: #648d80;
 }
 
+/* Pinned to the frame's edges, as on the analysis page: with only
+   height: 100% a tall photo grew the grid row to its own height and the
+   frame showed just its top */
 .compare-property-art img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -281,6 +317,7 @@
   outline-offset: 2px;
 }
 
+/* The red strip of the Properties page (Compare uses Notice instead) */
 .compare-saved-error {
   display: flex;
   align-items: center;
@@ -364,6 +401,12 @@
   font-size: 18px;
 }
 
+.compare-property-yield-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .compare-panel {
   padding: 19px;
 }
@@ -379,17 +422,37 @@
 
 .compare-section-heading h2 {
   font-size: 20px;
+  font-weight: 800;
 }
 
 .compare-section-heading p {
   margin-top: 3px;
+  color: var(--text-secondary);
   font-size: 13px;
+}
+
+/* The financial comparison: its heading sits on the page and the table
+   has a card of its own */
+.compare-panel:has(> .compare-table-wrap) {
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.compare-panel:has(> .compare-table-wrap) .compare-section-heading {
+  margin-bottom: 12px;
 }
 
 .compare-table-wrap {
   width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .compare-table {
@@ -402,186 +465,483 @@
 
 .compare-table th,
 .compare-table td {
-  padding: 11px 9px;
-  border-bottom: 1px solid var(--border);
+  padding: 15px 18px;
+  border-bottom: 1px solid #EEF0EC;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Header: "מדד" in grey; each property with its chart color, title and address */
 .compare-table thead th {
-  background: var(--background);
-  color: var(--primary);
+  padding-block: 16px 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  vertical-align: bottom;
+}
+
+.compare-table-property {
+  display: grid;
+  gap: 2px;
+}
+
+.compare-table-property strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-primary);
+  font-size: 14px;
   font-weight: 700;
 }
 
+.compare-table-property strong::before {
+  content: '';
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--property-color, var(--primary));
+}
+
+.compare-table-property small {
+  padding-inline-start: 15px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .compare-table tbody th {
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-weight: 500;
 }
 
-.compare-table td.is-best {
+/* A row name with its question mark; the 24px button keeps the row's height */
+.compare-table-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.compare-table-label .rent-hint-button {
+  margin-block: -4px;
+}
+
+.compare-table td {
+  color: var(--text-primary);
+}
+
+.compare-table td.is-missing {
+  color: var(--text-muted);
+}
+
+/* The best value of a row: a green pill around it */
+.compare-table td.is-best .compare-table-value {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
   background: var(--success-bg);
   color: var(--success);
   font-weight: 700;
 }
 
-.compare-footnote,
 .compare-disclaimer {
   color: var(--text-muted);
   font-size: 13px;
   line-height: 1.6;
 }
 
-.compare-footnote {
-  margin-top: 12px;
-}
-
+/* The chart's metrics: one segmented switch, the chosen one raised in white */
 .compare-chart-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #E4E0D7;
+  border-radius: 12px;
+  background: #EEEBE4;
 }
 
 .compare-chart-tabs button {
   min-width: 72px;
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--primary);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
   font-size: 14px;
-}
-
-.compare-chart-tabs button:hover {
-  background: var(--primary-light);
+  font-weight: 500;
 }
 
 .compare-chart-tabs button.is-active {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: white;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-weight: 700;
+  box-shadow:
+    0 1px 3px rgba(20, 37, 35, 0.10),
+    0 0 0 1px rgba(20, 37, 35, 0.04);
 }
 
+/* The chart: one row per property, its title and value over a bar of ticks */
 .compare-bars {
-  display: flex;
-  min-height: 230px;
-  align-items: stretch;
-  gap: 18px;
-  padding: 17px 8px 0;
-  direction: rtl;
+  display: grid;
+  gap: 24px;
+  padding: 20px 2px 6px;
 }
 
-.compare-bar-column {
-  display: flex;
+.compare-bar-row {
+  display: grid;
   min-width: 0;
-  flex: 1;
-  flex-direction: column;
+  gap: 9px;
+}
+
+.compare-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.compare-bar-label {
+  display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
-  text-align: center;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.compare-bar-dot {
+  flex: 0 0 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
 }
 
 .compare-bar-value {
-  min-height: 21px;
-  color: var(--primary);
+  flex: 0 0 auto;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* No rent: the table's text in grey, with its question mark */
+.compare-bar-value.is-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-muted);
+  font-family: var(--font-primary);
   font-size: 14px;
+  font-weight: 500;
 }
 
+.compare-bar-value.is-missing .rent-hint-button {
+  margin-block: -4px;
+}
+
+/* The whole track is cut into thin ticks: the grey ones are the empty part,
+   the colored layer on top shows the value */
 .compare-bar-track {
-  display: flex;
-  width: 100%;
-  height: 170px;
-  align-items: flex-end;
-  justify-content: center;
-  border-bottom: 1px solid var(--border);
-  background-image: linear-gradient(to bottom, transparent 49.5%, var(--border) 50%, transparent 50.5%);
+  position: relative;
+  height: 22px;
+  background: #DEDAD2;
+  -webkit-mask-image: repeating-linear-gradient(to left, #000 0 2px, transparent 2px 4px);
+  mask-image: repeating-linear-gradient(to left, #000 0 2px, transparent 2px 4px);
 }
 
+/* The gradient spans the whole track, gold on the right and green at the far
+   end; only the right-hand part, as wide as the value (--fill), shows */
 .compare-bar-fill {
-  display: block;
-  width: min(60%, 70px);
-  min-height: 0;
-  border-radius: 6px 6px 0 0;
-  transition: height var(--transition-normal);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to left,
+    #C9A163 0%,
+    #A88B4F 28%,
+    #737C42 55%,
+    #2F6B4B 80%,
+    #1D5C44 100%
+  );
+  clip-path: inset(0 0 0 calc(100% - var(--fill, 0%)));
+  transition: clip-path 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.compare-bar-city {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.compare-chart-empty,
+/* No properties to compare: the same dashed green box as "הוסיפו נכס
+   נוסף" beside a single card, in the middle, with the message sizes */
 .compare-empty-state {
-  padding: 20px;
+  padding: 30px 20px;
+  border: 1.5px dashed var(--border-hover);
   border-radius: var(--radius-md);
-  background: var(--background);
-  color: var(--text-secondary);
+  background: var(--primary-light);
   text-align: center;
 }
 
-.compare-empty-state {
-  padding: 38px 20px;
-  border: 1px dashed var(--border-hover);
-  background: var(--surface);
+.compare-empty-state h2 {
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .compare-empty-state p {
-  margin-top: 7px;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 
+.compare-empty-state a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Insights: one white card with the AI analysis of the comparison */
 .compare-insights {
   padding: 20px;
-  border: 1px solid var(--primary-dark);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--primary-dark);
-  color: white;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .compare-insights-heading {
-  justify-content: flex-start;
-  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--primary);
 }
 
 .compare-insights-heading h2 {
-  color: white;
-  font-size: 21px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 800;
 }
 
-.compare-insights-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin: 17px 0;
-}
-
-.compare-insights-grid > div {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.compare-insights-grid span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #d1ddd7;
+.compare-insights-subtitle {
+  margin-top: 3px;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
-.compare-insights-grid strong {
-  color: var(--accent);
-  font-size: 18px;
+.compare-insights-body {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+/* Loading: the same the first time and after every change. The grey bars
+   come from skeleton.css. */
+.compare-insights-loading {
+  display: grid;
+  gap: 9px;
+}
+
+.compare-insights-skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(var(--compare-insights-count, 3), minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.compare-insights-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.compare-insights-open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* The analysis: fades in when it lands */
+.compare-insights-result {
+  display: grid;
+  gap: 14px;
+  animation: compare-insights-in 450ms ease;
+}
+
+@keyframes compare-insights-in {
+  from { opacity: 0.35; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+.compare-insights-summary {
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.compare-insights-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compare-insights-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-primary);
+}
+
+.compare-insights-fits {
+  display: grid;
+  grid-template-columns: repeat(var(--compare-insights-count, 3), minmax(0, 1fr));
+  gap: 10px;
+}
+
+.compare-insights-fit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+}
+
+.compare-insights-fit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.compare-insights-fit h3 {
+  margin: 0;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 
-.compare-insights > p {
-  padding-top: 12px;
-  border-top: 1px solid #39564f;
-  color: #b4c3bc;
+.compare-insights-fit p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.compare-fit-badge {
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.compare-fit-badge.is-good {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.compare-fit-badge.is-mid {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.compare-fit-badge.is-low {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.compare-insights-points {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 13px;
+}
+
+.compare-insights-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.compare-insights-points svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.compare-insights-points .is-pro svg {
+  color: var(--success);
+}
+
+.compare-insights-points .is-con svg {
+  color: var(--warning);
+}
+
+/* "לניתוח הנכס" at the bottom of every box, lined up across the boxes */
+.compare-insights-fit-foot {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.compare-insights-open {
+  padding: 6px 14px;
+  border: 0;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.compare-insights-next {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-hover);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.compare-insights-next svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.compare-insights-next b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.compare-insights-footnote {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-insights-result {
+    animation: none;
+  }
 }
 
 .compare-disclaimer {
@@ -589,9 +949,10 @@
   align-items: flex-start;
 }
 
-@media (max-width: 1050px) {
-  .compare-insights-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 900px) {
+  .compare-insights-fits,
+  .compare-insights-skeleton-row {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -600,21 +961,12 @@
     gap: 13px;
   }
 
-  .compare-page-header {
-    align-items: center;
-  }
-
   .compare-page-header h1 {
-    font-size: 24px;
+    font-size: 26px;
   }
 
   .compare-page-header p {
     font-size: 14px;
-  }
-
-  .compare-count {
-    padding: 5px 8px;
-    font-size: 12px;
   }
 
   .compare-picker {
@@ -628,10 +980,6 @@
   .compare-add-button {
     min-width: 90px;
     padding-inline: 9px;
-  }
-
-  .compare-insights-grid {
-    grid-template-columns: 1fr;
   }
 
   /* On phones a card takes most of the width, the next one peeks in */
@@ -652,10 +1000,6 @@
     align-items: flex-start;
   }
 
-  .compare-chart-tabs {
-    gap: 5px;
-  }
-
   .compare-chart-tabs button {
     min-width: 55px;
     padding: 6px 9px;
@@ -663,13 +1007,17 @@
   }
 
   .compare-bars {
-    min-height: 205px;
-    gap: 10px;
+    gap: 20px;
     padding-inline: 0;
   }
 
+  .compare-bar-label,
+  .compare-bar-value {
+    font-size: 14px;
+  }
+
   .compare-bar-track {
-    height: 145px;
+    height: 20px;
   }
 }
 
@@ -698,9 +1046,9 @@
   animation: compareReveal 300ms ease var(--reveal-delay, 0ms) backwards;
 }
 
-/* Chart bars grow up from the baseline when the panel is revealed */
+/* Chart bars fill in from the right when the panel is revealed */
 .compare-page[data-reveal-ready] [data-reveal]:not([data-revealed]) .compare-bar-fill {
-  height: 0 !important;
+  clip-path: inset(0 0 0 100%);
 }
 
 /* Cards */
@@ -732,7 +1080,7 @@
 
 /* Panels */
 .compare-panel,
-.compare-picker {
+.compare-table-wrap {
   transition:
     box-shadow var(--transition-normal),
     border-color var(--transition-normal);
@@ -790,50 +1138,26 @@
 }
 
 .compare-table tbody tr:hover th,
-.compare-table tbody tr:hover td:not(.is-best):not(.is-linked) {
-  background: var(--background);
+.compare-table tbody tr:hover td:not(.is-linked) {
+  background: #FAFAF8;
 }
 
-.compare-table thead th.is-linked {
-  background: var(--primary-light);
+.compare-table thead th.is-linked,
+.compare-table td.is-linked {
+  background: #F3F7F5;
 }
 
-.compare-table td.is-linked:not(.is-best) {
-  background: var(--primary-light);
-  color: var(--primary);
-}
-
-/* Chart: linked bar stays full, the others recede */
-.compare-bar-column {
+/* Chart: the linked row stays full, the others recede */
+.compare-bar-row {
   transition: opacity var(--transition-normal);
 }
 
-.compare-bars.has-active .compare-bar-column:not(.is-linked) {
+.compare-bars.has-active .compare-bar-row:not(.is-linked) {
   opacity: 0.45;
 }
 
-.compare-bar-column.is-linked .compare-bar-city {
-  color: var(--primary);
-  font-weight: 600;
-}
-
-.compare-bar-fill {
-  transition:
-    height var(--transition-normal),
-    transform var(--transition-fast);
-  transform-origin: bottom;
-}
-
-.compare-bar-column.is-linked .compare-bar-fill {
-  transform: scaleX(1.06);
-}
-
-/* Insights */
-.compare-insights-grid > div {
-  padding: 10px;
-  margin: -10px;
-  border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast);
+.compare-bar-row.is-linked .compare-bar-label {
+  font-weight: 700;
 }
 
 /* Hover effects only on devices that actually hover (no sticky taps) */
@@ -852,10 +1176,16 @@
     transform: scale(1.03);
   }
 
+  /* The add field keeps its halo: no hover shadow */
   .compare-panel:hover,
-  .compare-picker:hover {
+  .compare-table-wrap:hover {
     border-color: var(--border-hover);
     box-shadow: var(--shadow-md);
+  }
+
+  /* The financial comparison: its table card reacts, not the bare panel */
+  .compare-panel:has(> .compare-table-wrap):hover {
+    box-shadow: none;
   }
 
   .compare-picker select:hover:not(:disabled),
@@ -879,15 +1209,17 @@
   }
 
   .compare-chart-tabs button:hover:not(.is-active) {
-    border-color: var(--border-hover);
+    color: var(--text-primary);
   }
 
-  .compare-bar-column {
+  .compare-bar-row {
     cursor: default;
   }
 
-  .compare-insights-grid > div:hover {
-    background: #39564f;
+  .compare-insights-open:hover {
+    background: var(--primary);
+    color: var(--text-inverse);
+    box-shadow: var(--shadow-sm);
   }
 }
 
@@ -906,7 +1238,7 @@
   }
 
   .compare-table thead th:first-child {
-    background: var(--background);
+    background: var(--surface);
   }
 
   .compare-table {
@@ -953,11 +1285,6 @@
 }
 
 @media (max-width: 400px) {
-  .compare-page-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
   .compare-picker-controls {
     flex-direction: column;
   }
@@ -994,8 +1321,7 @@
   .compare-remove-button,
   .compare-save-button,
   .compare-chart-tabs button,
-  .compare-bar-fill,
-  .compare-bar-column.is-linked .compare-bar-fill {
+  .compare-bar-fill {
     transform: none !important;
     transition: none;
   }
@@ -1166,18 +1492,24 @@
   outline-offset: 2px;
 }
 
-/* Full-size viewer */
+/* Full-size viewer (Compare and the property pool), as on the analysis page:
+   the whole screen, dark behind, the whole photo in a box of up to
+   1200 x 900 in the middle, the controls on that box's edges.
+   --viewer-x / --viewer-y are the space between the screen's edges and
+   that box. */
 .compare-viewer {
+  --viewer-x: calc((100% - min(1200px, 100% - 48px)) / 2);
+  --viewer-y: calc((100% - min(90vh, 900px)) / 2);
   display: none;
-  min-width: min(320px, 95vw);
-  min-height: 200px;
-  max-width: 95vw;
-  max-height: 92dvh;
-  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 24px;
   overflow: hidden;
   border: none;
-  border-radius: 16px;
-  background: var(--primary-dark, #142523);
+  border-radius: 0;
+  background: rgba(8, 15, 13, 0.92);
 }
 
 .compare-viewer[open] {
@@ -1186,14 +1518,14 @@
 }
 
 .compare-viewer::backdrop {
-  background: rgb(7 26 22 / 80%);
+  background: transparent;
 }
 
 .compare-viewer img {
   display: block;
   width: auto;
-  max-width: 95vw;
-  max-height: 90dvh;
+  max-width: min(1200px, 100%);
+  max-height: min(90vh, 900px);
   object-fit: contain;
   user-select: none;
   animation: compareGalleryFade 200ms ease;
@@ -1221,30 +1553,39 @@ body:has(.compare-viewer[open]) {
     transform var(--transition-fast);
 }
 
+/* Top left; the counter is across from it, top right */
 .compare-viewer-close {
-  top: 12px;
-  left: 12px;
-  width: 40px;
-  height: 40px;
+  top: var(--viewer-y);
+  left: var(--viewer-x);
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(20, 37, 35, 0.78);
+  color: white;
+}
+
+.compare-viewer-close:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(20, 37, 35, 0.95);
 }
 
 .compare-viewer-arrow {
   top: 50%;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   transform: translateY(-50%);
 }
 
 /* RTL: "previous" sits on the right, "next" on the left */
 .compare-viewer-arrow.is-prev {
-  right: 12px;
+  right: calc(var(--viewer-x) + 10px);
 }
 
 .compare-viewer-arrow.is-next {
-  left: 12px;
+  left: calc(var(--viewer-x) + 10px);
 }
 
-.compare-viewer-close:hover,
 .compare-viewer-arrow:hover {
   border-color: var(--border-hover);
   background: var(--primary-light);
@@ -1264,15 +1605,16 @@ body:has(.compare-viewer[open]) {
   outline-offset: 2px;
 }
 
+/* Top right, level with the close button */
 .compare-viewer-counter {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  padding: 4px 11px;
+  top: calc(var(--viewer-y) + 7px);
+  right: var(--viewer-x);
+  padding: 3px 9px;
   border-radius: 20px;
-  background: rgba(20, 37, 35, 0.7); /* --primary-dark, translucent */
+  background: rgba(20, 37, 35, 0.72); /* --primary-dark, translucent */
   color: white;
-  font-size: 14px;
+  font-size: 15px;
   direction: ltr;
 }
 
@@ -1288,11 +1630,6 @@ body:has(.compare-viewer[open]) {
   .compare-gallery-expand {
     width: 40px;
     height: 40px;
-  }
-
-  .compare-viewer-arrow {
-    width: 42px;
-    height: 42px;
   }
 }
 
@@ -1397,76 +1734,9 @@ body:has(.compare-viewer[open]) {
   }
 }
 
+/* A warning Notice (notice.css) that slides in */
 .compare-limit-notice {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--warning);
-  border-radius: var(--radius-md);
-  background: var(--warning-bg);
   animation: compareNoticeIn 220ms ease both;
-}
-
-.compare-limit-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.compare-limit-header > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.compare-limit-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--warning);
-}
-
-.compare-limit-header h3 {
-  color: var(--warning);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.compare-picker .compare-limit-header p {
-  margin-top: 2px;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
-.compare-limit-header strong {
-  color: var(--text-primary);
-}
-
-.compare-limit-close {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.compare-limit-close:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text-primary);
 }
 
 .compare-limit-options {
@@ -1561,8 +1831,7 @@ body:has(.compare-viewer[open]) {
     color var(--transition-fast);
 }
 
-.compare-limit-option:focus-visible,
-.compare-limit-close:focus-visible {
+.compare-limit-option:focus-visible {
   outline: 2px solid #648d80;
   outline-offset: 2px;
 }
@@ -1635,17 +1904,6 @@ body:has(.compare-viewer[open]) {
   min-width: 0;
 }
 
-.compare-add-more-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--primary);
-}
-
 .compare-add-more h3 {
   color: var(--primary);
   font-size: 15px;
@@ -1672,7 +1930,7 @@ body:has(.compare-viewer[open]) {
 }
 
 /* ------------------------------------------------------------------
-   "x מתוך 3" badge: full state + nudge when adding past the limit
+   "x מתוך 3 נכסים": full state + nudge when adding past the limit
    ------------------------------------------------------------------ */
 
 @keyframes compareCountNudge {
@@ -1694,49 +1952,23 @@ body:has(.compare-viewer[open]) {
   }
 }
 
-@keyframes compareCountRing {
-  from {
-    box-shadow: 0 0 0 0 var(--warning);
-  }
-  to {
-    box-shadow: 0 0 0 6px transparent;
-  }
-}
-
 .compare-count {
   display: inline-block;
-  transition:
-    background-color var(--transition-normal),
-    color var(--transition-normal);
+  transition: color var(--transition-normal);
 }
 
 .compare-count.is-full {
-  background: var(--warning-bg);
   color: var(--warning);
 }
 
 .compare-count.is-full.is-pulsing {
-  animation:
-    compareCountNudge 300ms ease,
-    compareCountRing 300ms ease-out;
+  animation: compareCountNudge 300ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .compare-count.is-full.is-pulsing {
     animation: none;
   }
-}
-
-/* Section title with its icon in front (same layout as the insights heading) */
-.compare-section-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.compare-section-title > svg {
-  flex: 0 0 auto;
-  color: var(--primary);
 }
 
 /* Card text lines all start at the same right edge, like a ruler.
@@ -1812,7 +2044,10 @@ body:has(.compare-viewer[open]) {
 
 .compare-picker .compare-combobox input {
   width: 100%;
+  min-height: 46px;
   padding-inline: 38px;
+  border-radius: 11px;
+  background: var(--surface);
   direction: rtl;
   text-align: start;
   font-family: var(--font-primary);
@@ -1942,6 +2177,11 @@ body:has(.compare-viewer[open]) {
   color: #648d80;
 }
 
+.compare-combobox-hint.is-error,
+.compare-combobox-hint.is-error svg {
+  color: var(--danger);
+}
+
 @media (max-width: 640px) {
   .compare-picker .compare-combobox input {
     font-size: 16px; /* prevents iOS zoom on focus */
@@ -1988,16 +2228,17 @@ body:has(.compare-viewer[open]) {
 
 /* Add button shows only the plus sign: a square matching the field height */
 .compare-add-button.is-icon-only {
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
   padding: 0;
+  border-radius: 11px;
 }
 
 @media (max-width: 640px) {
   .compare-add-button.is-icon-only {
-    min-width: 44px;
+    min-width: 46px;
     padding: 0;
   }
 }
@@ -2021,4 +2262,65 @@ body:has(.compare-viewer[open]) {
   min-height: 0;
   margin-bottom: 0;
   padding-top: 4px;
+}
+
+/* ------------------------------------------------------------------
+   The page while the saved properties load (CompareSkeleton): the page
+   as it is, with grey bars from skeleton.css in place of the data
+   ------------------------------------------------------------------ */
+
+.compare-picker-skeleton-field {
+  flex: 1;
+}
+
+/* As tall as the line of text under the field */
+.compare-picker-skeleton-help {
+  padding-block: 3px;
+}
+
+/* As tall as the "x מתוך 3 נכסים" line */
+.compare-count-skeleton {
+  margin-block: 3px;
+}
+
+.compare-card-skeleton-lines {
+  display: grid;
+  gap: 9px;
+}
+
+/* The price sits on the left, as on a card */
+.compare-card-skeleton-price {
+  margin-inline-start: auto;
+}
+
+.compare-table-skeleton-head {
+  display: grid;
+  gap: 6px;
+}
+
+/* The chart's ticks in grey */
+.compare-bar-track.is-loading {
+  background: #e6eae7;
+}
+
+.compare-chart-tabs button:disabled {
+  cursor: default;
+}
+
+/* A card picture still loading: hidden while the light passes over its
+   frame, then it fades in */
+.compare-gallery img {
+  transition:
+    transform var(--transition-normal),
+    opacity 200ms ease;
+}
+
+.compare-gallery img.is-loading {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-gallery img {
+    transition: none;
+  }
 }

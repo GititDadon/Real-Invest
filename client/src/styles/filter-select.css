@@ -1,6 +1,7 @@
 /* FilterSelect: a menu styled like the properties filter bar. Closed, a
    white field with ⌄; open, a white rounded list under it with group
-   headings, a light background on the active choice and ✓ on the chosen. */
+   headings, a light background on the active choice and ✓ on the chosen
+   (and, for a long list, a search box on top). */
 .filter-select {
   position: relative;
 }
@@ -101,6 +102,58 @@
 
 .filter-select-check {
   flex: none;
+}
+
+/* A long list: a search box on top that stays in place, the choices
+   scrolling under it */
+.filter-select-list.has-search {
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+}
+
+.filter-select-search {
+  padding: 8px;
+  border-bottom: 1px solid #f0eee8;
+}
+
+.filter-select-search input {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #e2e0d8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.filter-select-search input::placeholder {
+  color: #9aa1a6;
+}
+
+.filter-select-search input:focus {
+  border-color: #648d80;
+  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.15);
+}
+
+.filter-select-options {
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.filter-select-options:empty {
+  display: none;
+}
+
+.filter-select-empty {
+  margin: 0;
+  padding: 14px 12px;
+  color: #6b7280;
+  font-size: 0.9rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

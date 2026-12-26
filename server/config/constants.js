@@ -20,5 +20,6 @@ export const RENT_SOURCES = ["estimate", "user"];
 // the district's gross yield, or the national gross yield
 export const RENT_ESTIMATE_METHODS = ["comparables", "cbs", "yield", "national"];
 
-export const MAX_PREFERRED_CITIES = 20;
+// As many places as the site loads in one search (dashboard and AI search)
+export const MAX_PREFERRED_CITIES = 4;
 export const MAX_SNAPSHOT_IMAGES = 10;

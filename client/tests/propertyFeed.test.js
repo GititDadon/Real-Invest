@@ -4,6 +4,7 @@ import {
   FULL_PAGE,
   MAX_REQUESTS_PER_LOAD,
   createFeed,
+  emptyPlaces,
   feedSnapshot,
   fillFeed,
   hasMorePages,
@@ -19,16 +20,23 @@ const page = (prefix, count) =>
     location: { city: { name: prefix } },
   }))
 
-// A fake api.get: pages[location or 'region'][page - 1], [] past the end
+// A fake api.get: pages[location or 'region'][page - 1], [] past the end.
+// An Error in place of a place (every page) or of one page is thrown.
 function fakeGet(pages, calls = []) {
   const get = async (_, { params }) => {
     calls.push({ ...params })
     const key = params.location ?? 'region'
-    if (pages[key] instanceof Error) throw pages[key]
-    return { data: { properties: pages[key]?.[params.page - 1] ?? [] } }
+    const answer = pages[key] instanceof Error ? pages[key] : pages[key]?.[params.page - 1]
+    if (answer instanceof Error) throw answer
+    return { data: { properties: answer ?? [] } }
   }
   return { get, calls }
 }
+
+// The server's answer for a place Yad2 does not know
+const unknownPlace = () => Object.assign(new Error('Unknown location'), {
+  response: { status: 404, data: { code: 'LOCATION_NOT_FOUND' } },
+})
 
 test('asks the cities in turn: page 1 of each, then page 2', async () => {
   const { get, calls } = fakeGet({
@@ -77,6 +85,70 @@ test('a failed request is asked again for the same page', async () => {
   await fillFeed(feed, 12, get)
   assert.deepEqual(calls.map(c => [c.region, c.page]), [[1, 1], [1, 1]])
   assert.equal(feed.items.length, 3)
+})
+
+test('a failed page 2 keeps page 1; the retry asks the same city and page, without repeats', async () => {
+  const pages = { A: [page('A', FULL_PAGE), new Error('down')] }
+  const { get, calls } = fakeGet(pages)
+  const feed = createFeed([{ location: 'A' }])
+
+  await fillFeed(feed, 12, get)
+  await assert.rejects(fillFeed(feed, FULL_PAGE + 12, get))
+  assert.equal(feed.items.length, FULL_PAGE)
+  assert.equal(hasMorePages(feed), true)
+
+  // Kept on leaving the page and restored, then asked again: page 2 has
+  // A-0 and A-1 from page 1 again
+  const kept = restoreFeed(JSON.parse(JSON.stringify(feedSnapshot(feed))))
+  pages.A[1] = page('A2', 5).concat(page('A', 2))
+  await fillFeed(kept, FULL_PAGE + 12, get)
+  assert.deepEqual(calls.map(c => [c.location, c.page]), [['A', 1], ['A', 2], ['A', 2]])
+  assert.equal(kept.items.length, FULL_PAGE + 5)
+  assert.equal(new Set(kept.items.map(p => p.id)).size, kept.items.length)
+})
+
+test('a preferred city Yad2 does not know is skipped, and the next cities load', async () => {
+  const { get, calls } = fakeGet({ A: unknownPlace(), B: [page('B', 5)], C: [] })
+  const feed = createFeed(['A', 'B', 'C'].map(location => ({ location })), { skipUnknown: true })
+
+  await fillFeed(feed, 12, get)
+  assert.deepEqual(calls.map(c => c.location), ['A', 'B', 'C'])
+  assert.equal(feed.items.length, 5)
+  assert.equal(hasMorePages(feed), false)
+  // A (unknown) and C (no properties) have nothing to show
+  assert.deepEqual(emptyPlaces(feed), ['A', 'C'])
+
+  // Kept and restored: still skipped, never asked again
+  const kept = restoreFeed(JSON.parse(JSON.stringify(feedSnapshot(feed))))
+  assert.equal(kept.skipUnknown, true)
+  assert.deepEqual(emptyPlaces(kept), ['A', 'C'])
+})
+
+test('skipped unknown places are not counted in the 3 requests of one load', async () => {
+  const { get, calls } = fakeGet({
+    A: unknownPlace(), B: unknownPlace(), C: unknownPlace(), D: [page('D', 5)],
+  })
+  const feed = createFeed(['A', 'B', 'C', 'D'].map(location => ({ location })), { skipUnknown: true })
+
+  await fillFeed(feed, 12, get)
+  assert.deepEqual(calls.map(c => c.location), ['A', 'B', 'C', 'D'])
+  assert.equal(feed.items.length, 5)
+})
+
+test('a search or a chosen city that Yad2 does not know still fails', async () => {
+  const { get } = fakeGet({ A: unknownPlace() })
+  const feed = createFeed([{ location: 'A' }])
+  await assert.rejects(fillFeed(feed, 12, get), /Unknown location/)
+  assert.equal(hasMorePages(feed), true)
+  assert.deepEqual(emptyPlaces(feed), [])
+})
+
+test('a place not asked yet, or from a list kept before counting, is not empty', () => {
+  const feed = createFeed([{ location: 'A' }, { location: 'B' }])
+  assert.deepEqual(emptyPlaces(feed), [])
+  const old = restoreFeed({ sources: [{ params: { location: 'A' }, page: 3, done: true }], items: [{ id: 'x' }] })
+  assert.equal(old.sources[0].found, null)
+  assert.deepEqual(emptyPlaces(old), [])
 })
 
 test('keeps priced sales only, once each, with _id', async () => {

@@ -12,8 +12,12 @@ const snapshotFields = {
   dealType: { type: String, trim: true, maxlength: 20, default: null },
   price: { type: Number, min: 0, default: null },
   rooms: { type: Number, min: 0, default: null },
+  // The area used for price per m²: the built area, else the total one
   sizeSqm: { type: Number, min: 0, default: null },
   isBuiltSize: { type: Boolean, default: false },
+  // Both areas as Yad2 gives them (null in snapshots taken before)
+  builtSizeSqm: { type: Number, min: 0, default: null },
+  totalSizeSqm: { type: Number, min: 0, default: null },
   floor: { type: Number, default: null },
   estimatedMonthlyRent: { type: Number, min: 0, default: null },
   monthlyOperatingExpenses: { type: Number, min: 0, default: null },

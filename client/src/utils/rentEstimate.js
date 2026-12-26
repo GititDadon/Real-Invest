@@ -6,12 +6,14 @@
 //   4. price × the district's gross yield ÷ 12
 //   5. price × the national gross yield ÷ 12
 // Without enough data there is no estimate: a number is never invented.
+// A plot (מגרש / קרקע) has no estimate at all, and no Yad2 search.
 //
 // A property here uses the app's field names:
 //   { city, neighborhood, propertyType, rooms, sizeSqm, price }
 // An estimate is a plain object, so it can be stored with an analysis:
 //   { amount, method: 'comparables' | 'cbs' | 'yield' | 'national', ...details }
 import cbsRent from '../data/cbsRent.json' with { type: 'json' }
+import { isLand } from './propertyType.js'
 
 export const MIN_COMPARABLES = 3
 export const MAX_ROOMS_GAP = 0.5
@@ -116,14 +118,19 @@ export function estimateFromYield(property) {
   }
 }
 
-/** Steps 3-5: shown at once, before (or without) the Yad2 search. */
+/**
+ * Steps 3-5: shown at once, before (or without) the Yad2 search.
+ * A plot has no rent estimate: these are rents of homes.
+ */
 export function estimateBaseRent(property) {
+  if (isLand(property)) return null
   return estimateFromCbs(property) ?? estimateFromYield(property)
 }
 
-/** Step 2 needs all of these; without them no request is sent. */
+/** Step 2 needs all of these (and not a plot); without them no request is sent. */
 export function canSearchComparables(property) {
   return Boolean(
+    !isLand(property) &&
     normalizeCityName(property?.city) &&
     text(property?.neighborhood) &&
     text(property?.propertyType) &&
@@ -246,18 +253,24 @@ export function sameRentEstimate(a, b) {
  * source: 'estimate' (the default) | 'user' (typed by the user) |
  *         'saved' (an analysis saved before the source was kept: treated as the user's)
  * amount: the rent shown ('' when the field is empty)
+ * land: a plot, which never has an estimate
  * Returns { title, lines, note }.
  */
-export function explainRent({ source, amount, estimate }) {
+export function explainRent({ source, amount, estimate, land = false }) {
   const described = describeRentEstimate(estimate)
   const estimateLines = described
     ? [described.source, described.calculation].filter(Boolean)
     : []
+  const noEstimate = land ? 'לנכס מסוג מגרש אין הערכת שכירות.' : 'אין מספיק נתונים להערכה.'
 
   if (source === 'estimate') {
     return described
       ? { title: 'איך חושבה השכירות?', lines: estimateLines, note: 'זו הערכה בלבד, ואפשר לשנות אותה.' }
-      : { title: 'איך חושבה השכירות?', lines: ['אין מספיק נתונים להערכה.'], note: 'אפשר להזין שכירות בעצמך.' }
+      : {
+        title: 'איך חושבה השכירות?',
+        lines: [noEstimate],
+        note: land ? 'ניתן להזין שכירות ידנית.' : 'אפשר להזין שכירות בעצמך.',
+      }
   }
 
   const hasAmount = amount !== '' && amount != null && Number.isFinite(Number(amount))
@@ -275,7 +288,7 @@ export function explainRent({ source, amount, estimate }) {
     title,
     lines: described
       ? [intro, `ההערכה שלנו: ${formatShekels(estimate.amount)}`, ...estimateLines]
-      : [intro, 'אין מספיק נתונים להערכה.'],
+      : [intro, noEstimate],
     note: null,
   }
 }

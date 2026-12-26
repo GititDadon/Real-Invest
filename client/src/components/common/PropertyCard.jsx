@@ -8,6 +8,7 @@ import {
   Trees,
 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import { areaBasis, areaWord } from '../../utils/propertyType'
 import PropertyImageGallery from '../compare/PropertyImageGallery'
 import '../../styles/compare.css'
 
@@ -19,11 +20,22 @@ function PropertyTypeIcon({ type = '', ...props }) {
   return <Building2 {...props} />                                 // דירה
 }
 
+// "80 מ״ר בנוי · 120 מ״ר כולל" when both are known, else one area with its word
+function sizeText(property) {
+  if (!property.sizeSqm) return 'שטח לא צוין'
+  const main = `${property.sizeSqm} מ״ר ${areaWord(property)}`
+  const total = Number(property.totalSizeSqm)
+  return areaBasis(property) === 'built' && total > property.sizeSqm
+    ? `${main} · ${total} מ״ר כולל`
+    : main
+}
+
 /**
  * A property card, as on the Compare page: the property's images (with the
  * full-size viewer), a save mark, city, type, address and rooms, size and
  * price. Each page adds its own parts: `headerAction` next to the city and
- * `children` below the price. Other props (events, data-*) go on the card.
+ * `children` below the price. showImageLoading: a light passes over the
+ * picture until it loads. Other props (events, data-*) go on the card.
  */
 export default function PropertyCard({
   property,
@@ -32,6 +44,7 @@ export default function PropertyCard({
   isSavePending = false,
   onToggleSave,
   onViewerClose,
+  showImageLoading = false,
   headerAction = null,
   children,
   ...cardProps
@@ -48,6 +61,7 @@ export default function PropertyCard({
             : [property.imageUrl].filter(Boolean)}
           city={property.city}
           onViewerClose={onViewerClose}
+          showLoading={showImageLoading}
         />
         {onToggleSave && (
           <button
@@ -93,9 +107,7 @@ export default function PropertyCard({
             </p>
             <p className="compare-property-line compare-property-size">
               <Ruler size={15} aria-hidden="true" />
-              {property.sizeSqm
-                ? `${property.sizeSqm} מ״ר${property.isBuiltSize ? ' בנוי' : ''}`
-                : 'שטח לא צוין'}
+              {sizeText(property)}
             </p>
           </div>
           {headerAction}

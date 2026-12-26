@@ -78,7 +78,7 @@ export default function InvestorProfile() {
     const cities = profile.preferredCities
     const adding = !cities.includes(city)
     if (adding && cities.length >= MAX_CITIES)
-      return draft.warn('אפשר לבחור עד 20 ערים מועדפות')
+      return draft.warn(`אפשר לבחור עד ${MAX_CITIES} ערים מועדפות`)
     updateField(
       'preferredCities',
       adding ? [...cities, city] : cities.filter((c) => c !== city),

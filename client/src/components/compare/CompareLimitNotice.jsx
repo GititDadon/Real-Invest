@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Building2, Info, X } from 'lucide-react'
+import { ArrowLeftRight, Building2 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import Notice from '../common/Notice'
 
 export function PropertyThumbnail({ src }) {
   const [failed, setFailed] = useState(false)
@@ -17,8 +18,9 @@ export function PropertyThumbnail({ src }) {
 }
 
 /**
- * Shown when someone tries to add a property while the comparison is full.
- * Lets them pick which current property to swap for the new one.
+ * Shown when someone tries to add a property while the comparison is full,
+ * as a warning message. Lets them pick which current property to swap for
+ * the new one.
  */
 export default function CompareLimitNotice({
   maxProperties,
@@ -44,39 +46,8 @@ export default function CompareLimitNotice({
     }
   }
 
-  return (
-    <div
-      ref={noticeRef}
-      className="compare-limit-notice"
-      role="alertdialog"
-      aria-labelledby="compare-limit-title"
-      aria-describedby="compare-limit-text"
-      onKeyDown={handleKeyDown}
-    >
-      <div className="compare-limit-header">
-        <span className="compare-limit-icon" aria-hidden="true">
-          <Info size={18} />
-        </span>
-        <div>
-          <h3 id="compare-limit-title">
-            ההשוואה מלאה ({maxProperties} מתוך {maxProperties} נכסים)
-          </h3>
-          <p id="compare-limit-text">
-            {candidateLabel
-              ? <>כדי להוסיף את <strong>{candidateLabel}</strong>, בחרו נכס להחלפה:</>
-              : 'בחרו נכס להחלפה:'}
-          </p>
-        </div>
-        <button
-          className="compare-limit-close"
-          type="button"
-          aria-label="סגירת ההודעה"
-          onClick={onClose}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
-      </div>
-
+  const choices = (
+    <>
       <ul className="compare-limit-options">
         {selectedProperties.map(property => (
           <li key={property.id}>
@@ -106,6 +77,27 @@ export default function CompareLimitNotice({
       <p className="compare-limit-hint">
         אפשר גם להסיר נכס ישירות מהכרטיס שלו באמצעות ה־X.
       </p>
-    </div>
+    </>
+  )
+
+  return (
+    <Notice
+      ref={noticeRef}
+      tone="warning"
+      className="compare-limit-notice"
+      role="alertdialog"
+      aria-labelledby="compare-limit-title"
+      aria-describedby="compare-limit-text"
+      onKeyDown={handleKeyDown}
+      title={`ההשוואה מלאה (${maxProperties} מתוך ${maxProperties} נכסים)`}
+      titleId="compare-limit-title"
+      textId="compare-limit-text"
+      extra={choices}
+      onClose={onClose}
+    >
+      {candidateLabel
+        ? <>כדי להוסיף את <strong>{candidateLabel}</strong>, בחרו נכס להחלפה:</>
+        : 'בחרו נכס להחלפה:'}
+    </Notice>
   )
 }

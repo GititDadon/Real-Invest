@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import { areaWord } from '../../utils/propertyType'
 import { getApiErrorMessage } from '../../services/api'
 import AnalysisPropertyGallery from './AnalysisPropertyGallery'
 
@@ -250,7 +251,7 @@ export default function PropertySelector({
               .filter(Boolean)
               .join(' · ')}
             {selectedProperty.sizeSqm
-              ? ` · ${selectedProperty.sizeSqm} מ״ר`
+              ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
               : ''}
           </p>
           <strong className="analysis-property-price financial-number">

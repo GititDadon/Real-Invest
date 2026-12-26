@@ -11,13 +11,15 @@ import {
   SearchX,
 } from 'lucide-react'
 
-import { cityRegions } from '../../data/cities'
+import useCityRegions from '../../hooks/useCityRegions'
 
 export default function PreferredCities({
   selectedCities = [],
   onToggle,
   onClear,
 }) {
+  // Every locality by district (from data.gov.il, as on the properties page)
+  const cityRegions = useCityRegions()
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [activeRegion, setActiveRegion] = useState('הכול')

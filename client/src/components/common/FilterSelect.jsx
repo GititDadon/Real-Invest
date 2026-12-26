@@ -17,6 +17,10 @@ const isLetter = (event) =>
  *
  * Keyboard and screen readers as a select-only combobox: arrows, Home and
  * End move, Enter or Space chooses, Escape closes, letters jump to a choice.
+ *
+ * With `searchLabel` (for a long list) the open menu starts with a search
+ * box that narrows the choices by name; `searchEmpty` is said when nothing
+ * matches. A letter typed on the closed menu opens it and starts the search.
  */
 export default function FilterSelect({
   label,
@@ -24,20 +28,39 @@ export default function FilterSelect({
   items,
   onChange,
   className = '',
+  searchLabel = '',
+  searchEmpty = 'לא נמצאו תוצאות',
 }) {
   const id = useId()
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
   const listRef = useRef(null)
+  const searchRef = useRef(null)
   const typedRef = useRef({ text: '', at: 0 })
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  const [query, setQuery] = useState('')
+  const searchable = Boolean(searchLabel)
+  const text = searchable ? query.trim() : ''
 
-  // The choices in menu order, and each group's place among them
+  // The chosen one, from the whole list (the closed menu shows it)
+  const selected =
+    items
+      .flatMap((item) => item.options ?? [item])
+      .find((choice) => choice.value === value) ??
+    (items[0]?.options?.[0] ?? items[0])
+
+  // The choices in menu order (those that match the search), and each
+  // group's place among them. While searching, a choice outside the groups
+  // ("all") and groups with no match are left out.
   const choices = []
   const sections = []
   for (const item of items) {
-    const options = item.options ?? [item]
+    if (text && !item.options) continue
+    const options = (item.options ?? [item]).filter(
+      (choice) => !text || choice.label.includes(text),
+    )
+    if (!options.length) continue
     sections.push({ group: item.options ? item.group : null, start: choices.length, options })
     choices.push(...options)
   }
@@ -45,11 +68,11 @@ export default function FilterSelect({
     0,
     choices.findIndex((choice) => choice.value === value),
   )
-  const selected = choices[selectedIndex]
   const listId = `${id}-list`
   const optionId = (index) => `${id}-option-${index}`
 
   const openMenu = (index = selectedIndex) => {
+    setQuery('')
     setActive(index)
     setOpen(true)
   }
@@ -60,6 +83,17 @@ export default function FilterSelect({
     triggerRef.current?.focus()
     if (choice && choice.value !== value) onChange(choice.value)
   }
+
+  // A new search starts from its first match
+  const search = (next) => {
+    setQuery(next)
+    setActive(0)
+  }
+
+  // The search box takes the typing once the menu opens
+  useEffect(() => {
+    if (open && searchable) searchRef.current?.focus()
+  }, [open, searchable])
 
   // Closes on a click or tap outside the menu
   useEffect(() => {
@@ -104,6 +138,10 @@ export default function FilterSelect({
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
         event.preventDefault()
         openMenu()
+      } else if (isLetter(event) && searchable) {
+        event.preventDefault()
+        openMenu()
+        search(event.key)
       } else if (isLetter(event)) {
         jumpTo(event)
       }
@@ -143,6 +181,33 @@ export default function FilterSelect({
     }
   }
 
+  // In the search box: arrows move through the matches, Enter chooses,
+  // Escape closes; letters, Space, Home and End stay with the typing
+  const handleSearchKeyDown = (event) => {
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault()
+        setActive((index) => Math.min(index + 1, choices.length - 1))
+        break
+      case 'ArrowUp':
+        event.preventDefault()
+        setActive((index) => Math.max(index - 1, 0))
+        break
+      case 'Enter':
+        event.preventDefault()
+        if (choices.length) choose(active)
+        break
+      case 'Escape':
+        event.preventDefault()
+        setOpen(false)
+        triggerRef.current?.focus()
+        break
+      case 'Tab':
+        setOpen(false)
+        break
+    }
+  }
+
   const renderChoice = (choice, index) => {
     const isSelected = choice.value === value
     return (
@@ -164,41 +229,19 @@ export default function FilterSelect({
     )
   }
 
-  return (
+  // The listbox; its choices are drawn only when withChoices (a long list
+  // only while the menu is open)
+  const renderList = (listClass, withChoices, hidden = false) => (
     <div
-      ref={rootRef}
-      className={['filter-select', open && 'is-open', className]
-        .filter(Boolean)
-        .join(' ')}
+      ref={listRef}
+      id={listId}
+      role="listbox"
+      aria-label={label}
+      className={listClass}
+      hidden={hidden}
     >
-      <div
-        ref={triggerRef}
-        role="combobox"
-        tabIndex={0}
-        aria-label={label}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-activedescendant={open ? optionId(active) : undefined}
-        className="filter-select-trigger"
-        onClick={() => (open ? setOpen(false) : openMenu())}
-        onKeyDown={handleKeyDown}
-      >
-        <span className="filter-select-value">
-          {selected?.display ?? selected?.label}
-        </span>
-        <ChevronDown size={16} className="filter-select-chevron" aria-hidden="true" />
-      </div>
-
-      <div
-        ref={listRef}
-        id={listId}
-        role="listbox"
-        aria-label={label}
-        className="filter-select-list"
-        hidden={!open}
-      >
-        {sections.map((section, sectionIndex) =>
+      {withChoices &&
+        sections.map((section, sectionIndex) =>
           section.group ? (
             <div
               key={section.group}
@@ -223,7 +266,69 @@ export default function FilterSelect({
             )
           ),
         )}
+    </div>
+  )
+
+  return (
+    <div
+      ref={rootRef}
+      className={['filter-select', open && 'is-open', className]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div
+        ref={triggerRef}
+        role="combobox"
+        tabIndex={0}
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={
+          open && !searchable ? optionId(active) : undefined
+        }
+        className="filter-select-trigger"
+        onClick={() => (open ? setOpen(false) : openMenu())}
+        onKeyDown={handleKeyDown}
+      >
+        <span className="filter-select-value">
+          {selected?.display ?? selected?.label}
+        </span>
+        <ChevronDown size={16} className="filter-select-chevron" aria-hidden="true" />
       </div>
+
+      {searchable ? (
+        <div className="filter-select-list has-search" hidden={!open}>
+          <div className="filter-select-search">
+            <input
+              ref={searchRef}
+              type="text"
+              role="combobox"
+              aria-label={searchLabel}
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                open && choices.length ? optionId(active) : undefined
+              }
+              placeholder={searchLabel}
+              autoComplete="off"
+              value={query}
+              onChange={(event) => search(event.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+          </div>
+          {/* A long list is drawn only while the menu is open */}
+          {renderList('filter-select-options', open)}
+          {open && !choices.length && (
+            <p className="filter-select-empty" role="status">
+              {searchEmpty}
+            </p>
+          )}
+        </div>
+      ) : (
+        renderList('filter-select-list', true, !open)
+      )}
     </div>
   )
 }

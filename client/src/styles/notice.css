@@ -1,0 +1,191 @@
+/* Messages (Notice, NoticeLine): one style for every message on a page.
+   An icon in a white circle, a title in the message's colour, grey text,
+   and at the left end a close X or a refresh icon. Only the colour changes
+   with the kind: info (green), warning (orange), error (red), success
+   (green). The rules and sizes are in docs/MESSAGES_DESIGN.md. */
+.notice {
+  --notice-tone: var(--primary);
+  --notice-bg: var(--primary-light);
+  --notice-line: #c9dbd3;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--notice-line);
+  border-radius: var(--radius-md);
+  background: var(--notice-bg);
+  text-align: start;
+}
+
+.notice.is-warning {
+  --notice-tone: var(--warning);
+  --notice-bg: var(--warning-bg);
+  --notice-line: #e6cba2;
+}
+
+.notice.is-error {
+  --notice-tone: var(--danger);
+  --notice-bg: var(--danger-bg);
+  --notice-line: #edc3c3;
+}
+
+.notice.is-success {
+  --notice-tone: var(--success);
+  --notice-bg: var(--success-bg);
+  --notice-line: #bfdccd;
+}
+
+.notice-icon {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--notice-tone);
+}
+
+/* The text starts level with the middle of the icon */
+.notice-body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+/* Two classes, so a page's own rules for p and h3 do not override them */
+.notice .notice-title {
+  margin: 0;
+  color: var(--notice-tone);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.notice .notice-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice .notice-text strong {
+  color: var(--text-primary);
+}
+
+/* Without a title, an error or a warning is said in its colour */
+.notice.is-error .notice-body > .notice-text:only-child,
+.notice.is-warning .notice-body > .notice-text:only-child {
+  color: var(--notice-tone);
+}
+
+/* Content under the text, such as choices */
+.notice-extra {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.notice-close {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.notice-close:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+/* Try again: the refresh icon alone, in the middle of the left end */
+.notice-refresh {
+  display: grid;
+  flex: 0 0 32px;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--notice-line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--notice-tone);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.notice-refresh:hover {
+  border-color: var(--notice-tone);
+  background: var(--notice-bg);
+}
+
+.notice-close:focus-visible,
+.notice-refresh:focus-visible {
+  outline: 2px solid var(--notice-tone);
+  outline-offset: 2px;
+}
+
+/* The refresh icon turns once when clicked */
+.notice-spin {
+  animation: notice-spin 600ms ease;
+}
+
+@keyframes notice-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* One short line, e.g. under a field: grey help, or a red error and a
+   green success with their icons */
+.notice-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notice-line svg {
+  flex: 0 0 auto;
+}
+
+/* display above would otherwise show a message marked hidden */
+.notice[hidden],
+.notice-line[hidden] {
+  display: none;
+}
+
+.notice-line.is-error {
+  color: var(--danger);
+}
+
+.notice-line.is-success {
+  color: var(--success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-spin {
+    animation: none;
+  }
+}

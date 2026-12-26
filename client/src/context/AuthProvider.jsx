@@ -5,6 +5,7 @@ import * as authApi from '../services/authApi'
 import * as userApi from '../services/userApi'
 import { getToken } from '../services/tokenStorage'
 import { clearPropertiesSessions } from '../utils/propertiesSession'
+import { clearCompareSessions } from '../utils/compareSession'
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -36,9 +37,13 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
-  // The server rejected the token (expired or invalid): log out
+  // The server rejected the token (expired or invalid): log out. The
+  // comparison kept in this tab goes too, as on logout.
   useEffect(() => {
-    const handleUnauthorized = () => setUser(null)
+    const handleUnauthorized = () => {
+      clearCompareSessions()
+      setUser(null)
+    }
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
@@ -56,11 +61,12 @@ export default function AuthProvider({ children }) {
     return newUser
   }
 
-  // The properties page's kept filters go too: after a new login it starts
-  // from its defaults
+  // The properties page's kept filters and the kept comparison go too:
+  // after a new login both start from their defaults
   const logout = () => {
     authApi.logout()
     clearPropertiesSessions()
+    clearCompareSessions()
     setUser(null)
   }
 
