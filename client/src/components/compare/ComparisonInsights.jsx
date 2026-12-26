@@ -1,7 +1,6 @@
 import {
   Check,
   CircleAlert,
-  RefreshCw,
   Sparkles,
   Target,
   UserRound,
@@ -9,6 +8,8 @@ import {
 import useCompareInsights from '../../hooks/useCompareInsights'
 import formatCurrency from '../../utils/formatCurrency'
 import { MIN_INSIGHT_PROPERTIES } from '../../utils/compareInsightsPayload'
+import Notice from '../common/Notice'
+import Skeleton, { SkeletonStatus } from '../common/Skeleton'
 
 const FIT_LABELS = { good: 'מתאים מאוד', mid: 'מתאים', low: 'פחות מתאים' }
 const FIT_ORDER = { good: 0, mid: 1, low: 2 }
@@ -37,7 +38,51 @@ export default function ComparisonInsights({ properties, profile, onAnalyze }) {
   const enough = properties.length >= MIN_INSIGHT_PROPERTIES
 
   return (
-    <section className="compare-insights" aria-labelledby="compare-insights-title">
+    <InsightsFrame footnote={enough}>
+      {!enough ? (
+        <Notice tone="info">
+          התובנות יופיעו כשיהיו לפחות שני נכסים בהשוואה.
+        </Notice>
+      ) : status === 'error' ? (
+        // The refresh icon asks again for the same data
+        <Notice tone="error" role="alert" onRetry={refresh}>
+          לא הצלחנו לטעון את ניתוח ה־AI.
+        </Notice>
+      ) : status === 'ready' ? (
+        <InsightsResult
+          insights={insights}
+          properties={properties}
+          profile={profile}
+          onAnalyze={onAnalyze}
+        />
+      ) : (
+        <InsightsLoading count={properties.length} />
+      )}
+    </InsightsFrame>
+  )
+}
+
+/**
+ * The card while the page loads: the same card and loading as while the
+ * AI analysis loads. count: the properties expected.
+ */
+export function ComparisonInsightsSkeleton({ count = 3 }) {
+  return (
+    <InsightsFrame footnote={count >= MIN_INSIGHT_PROPERTIES} placeholder>
+      <InsightsLoading count={count} announce={false} />
+    </InsightsFrame>
+  )
+}
+
+// The card's heading, its body and the footnote. placeholder: shown while
+// the page loads, so hidden from screen readers (the page says it loads).
+function InsightsFrame({ children, footnote = false, placeholder = false }) {
+  return (
+    <section
+      className="compare-insights"
+      aria-labelledby="compare-insights-title"
+      aria-hidden={placeholder || undefined}
+    >
       <div className="compare-insights-heading">
         <Sparkles size={20} aria-hidden="true" />
         <h2 id="compare-insights-title">תובנות מההשוואה</h2>
@@ -46,39 +91,9 @@ export default function ComparisonInsights({ properties, profile, onAnalyze }) {
         ניתוח AI של ההשוואה והתאמה לפרופיל המשקיע שלכם.
       </p>
 
-      <div className="compare-insights-body">
-        {!enough ? (
-          <p className="compare-insights-note">
-            התובנות יופיעו כשיהיו לפחות שני נכסים בהשוואה
-          </p>
-        ) : status === 'error' ? (
-          <div className="compare-insights-error" role="alert">
-            <span>
-              <CircleAlert size={16} aria-hidden="true" />
-              לא הצלחנו לטעון את ניתוח ה־AI. נסו לרענן.
-            </span>
-            <button
-              className="compare-insights-refresh"
-              type="button"
-              onClick={refresh}
-            >
-              <RefreshCw size={14} aria-hidden="true" />
-              רענון
-            </button>
-          </div>
-        ) : status === 'ready' ? (
-          <InsightsResult
-            insights={insights}
-            properties={properties}
-            profile={profile}
-            onAnalyze={onAnalyze}
-          />
-        ) : (
-          <InsightsLoading count={properties.length} />
-        )}
-      </div>
+      <div className="compare-insights-body">{children}</div>
 
-      {enough && (
+      {footnote && (
         <p className="compare-insights-footnote">
           הניתוח נוצר ב־AI מהנתונים וההערכות שבדף, ומתעדכן בכל שינוי. תשואה
           גבוהה אינה מעידה לבדה על כדאיות השקעה, והניתוח אינו ייעוץ השקעות.
@@ -88,20 +103,21 @@ export default function ComparisonInsights({ properties, profile, onAnalyze }) {
   )
 }
 
-// The same loading the first time and after every change
-function InsightsLoading({ count }) {
+// The same loading the first time and after every change. announce: says
+// so to screen readers (not while the whole page loads and says it).
+function InsightsLoading({ count, announce = true }) {
   return (
-    <div className="compare-insights-loading" role="status">
-      <span className="compare-insights-sr-only">טוענים את התובנות…</span>
-      <div className="compare-insights-skeleton" />
-      <div className="compare-insights-skeleton" />
-      <div className="compare-insights-skeleton" />
+    <div className="compare-insights-loading">
+      {announce && <SkeletonStatus>טוענים את התובנות…</SkeletonStatus>}
+      <Skeleton height={12} />
+      <Skeleton width="88%" height={12} />
+      <Skeleton width="58%" height={12} />
       <div
         className="compare-insights-skeleton-row"
         style={{ '--compare-insights-count': count }}
       >
         {Array.from({ length: count }, (_, index) => (
-          <div className="compare-insights-skeleton" key={index} />
+          <Skeleton key={index} height={120} radius="var(--radius-md)" />
         ))}
       </div>
     </div>

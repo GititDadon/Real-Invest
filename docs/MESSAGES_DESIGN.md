@@ -1,0 +1,105 @@
+# Messages and headings
+
+How every message on a page looks, and the text sizes it shares with the
+headings. Approved on 2026-12-26 for the Compare page, where it is in use. It
+is meant to become the design for every page: other pages still have their own
+styles until they move to it.
+
+The approved mockup, case by case (today vs. proposed), is in
+[design/compare-messages-mockup.html](design/compare-messages-mockup.html).
+
+## Components
+
+| Component | File | Use |
+|---|---|---|
+| `Notice` | `client/src/components/common/Notice.jsx` | A message box |
+| `NoticeLine` | same file | One short line, e.g. under a field |
+| `InfoHint` | `client/src/components/common/RentHint.jsx` | "?" next to a label or value that opens an explanation |
+
+The styles of `Notice` and `NoticeLine` are in `client/src/styles/notice.css`,
+which the component imports. They do not depend on any page's CSS.
+
+```jsx
+<Notice tone="error" role="alert" onRetry={reload}>לא הצלחנו לטעון את ניתוח ה־AI.</Notice>
+<Notice tone="warning" title="ההשוואה מלאה (3 מתוך 3 נכסים)" extra={choices} onClose={close}>
+  בחרו נכס להחלפה:
+</Notice>
+<NoticeLine tone="success" role="status">הנכס בחיפה נוסף להשוואה.</NoticeLine>
+```
+
+## A message: one structure, four kinds
+
+- An icon in a white 30px circle at the start (the right side).
+- An optional title: 15px, weight 700, in the kind's colour.
+- The text: 14px, `--text-secondary`. Without a title, an error or a warning is
+  written in its own colour.
+- Actions at the end (the left side):
+  - a close X, for a message that can be dismissed;
+  - or a refresh icon alone, with no text, vertically centred, for "try again".
+    Its accessible name and tooltip are "רענון". It turns once when clicked.
+- A 1px border, `--radius-md`, padding 12px 14px.
+
+| Kind | When | Colour | Background | Border | Icon |
+|---|---|---|---|---|---|
+| `info` | What is missing and what to do next | `--primary` | `--primary-light` | `#c9dbd3` | "i" |
+| `warning` | A decision is needed before going on (e.g. the comparison is full) | `--warning` | `--warning-bg` | `#e6cba2` | "i" |
+| `error` | Something failed | `--danger` | `--danger-bg` | `#edc3c3` | "!" |
+| `success` | Something worked | `--success` | `--success-bg` | `#bfdccd` | ✓ |
+
+A success is shown only as a `NoticeLine` under the field it belongs to. It
+fades out after 7 seconds.
+
+## One line (`NoticeLine`)
+
+13px. `help`: grey (`--text-muted`), no icon. `error`: red with "!".
+`success`: green with ✓.
+
+## Text sizes
+
+| Role | Size and weight | Colour |
+|---|---|---|
+| Page title | 28–40px, 800 | `--text-primary` |
+| Section heading | 20px, 800 | `--text-primary` |
+| Line under a section heading | 13px | `--text-secondary` |
+| Message title | 15px, 700 | the kind's colour |
+| Message text | 14px | `--text-secondary` |
+| Help line, footnote | 13px | `--text-muted` |
+| A missing value (e.g. "לא רלוונטי למגרש") | 14px, 500 | `--text-muted` |
+
+## Writing rules
+
+- Every sentence ends with a period. A title has none.
+- Numbers are written in digits: "עד 3 נכסים".
+- The same message appears in one place only at any moment. A field's
+  placeholder is not repeated in a help line under it.
+- "!" means an error. An explanation is always "?" (`InfoHint`).
+- "Try again" is the refresh icon with no text.
+- An error that was left over from another page is not shown.
+
+## Decisions on the Compare page
+
+These are the page-specific choices made while reviewing it:
+
+- **Saved properties failed to load:** a single error notice with the API's
+  message. The refresh icon reloads the saved list without reloading the page.
+  There is no separate empty-state box.
+- **How to search is said once:** in the field's placeholder ("חיפוש לפי עיר,
+  שכונה או כתובת, או הדבקת קישור מיד 2"). The line under the field is empty
+  until there is a message: a success, "no match", or "ההשוואה מלאה…". While
+  typing, the open list explains what happens (e.g. "לחצו על + כדי להוסיף את
+  הנכס מהקישור.").
+- **Comparison is full:** a `warning` notice with the properties to swap. While
+  it is open, the line under the field is hidden. Changing the field
+  closes it.
+- **Search with no match:** the same text in the open list (red, "!") and,
+  after +, under the field (the list closes).
+- **One property:** "הוסיפו נכס נוסף" keeps its dashed green box, with no icon.
+  The note in the insights card is an `info` notice.
+- **No properties** ("עוד לא שמרתם נכסים" / "בחרו נכסים להשוואה"): the same
+  dashed green box, centred.
+- **A plot has no rent:** the table and the chart both show "לא רלוונטי למגרש",
+  with a "?" that explains why. The chart is always shown, with no message in
+  its place.
+- **Nothing to add from the list:** the list opens and says why.
+- **Success messages:** "הנכס ב… נוסף להשוואה." and
+  "הנכס ב… נוסף במקום הנכס ב…".

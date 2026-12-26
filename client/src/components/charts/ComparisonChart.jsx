@@ -1,6 +1,9 @@
 import formatCurrency from '../../utils/formatCurrency'
 import propertyTitle from '../../utils/propertyTitle'
+import { PLOT_RENT_HINT } from '../../utils/compareMessages'
 import { propertyColor } from './chartColors'
+import { InfoHint } from '../common/RentHint'
+import Skeleton from '../common/Skeleton'
 
 function formatValue(value, metric) {
   if (metric === 'grossYield') return `${value.toFixed(2)}%`
@@ -27,18 +30,19 @@ export default function ComparisonChart({
         ? property.monthlyRent
         : property.price,
   }))
-  const maxValue = Math.max(...values.map(property => property.value), 0)
-  // Rent and yield of a property with no rent and no estimate: "—"
-  const isMissing = property => metric !== 'price' && property.rentMissing
-  const hasData = metric === 'price' || values.some(property => !isMissing(property))
-
-  if (!hasData) {
-    return (
-      <p className="compare-chart-empty">
-        הזינו שכירות חודשית בכרטיסי הנכסים כדי להציג את ההשוואה.
-      </p>
-    )
-  }
+  // Rent and yield while similar rentals are looked up: grey bars
+  const isLoading = property => metric !== 'price' && property.rentLoading
+  // Rent and yield of a property with no rent: the table's text and an
+  // empty bar. The chart shows even when no property has a rent.
+  const isMissing = property =>
+    metric !== 'price' && property.rentMissing && !property.rentLoading
+  // The highest value fills the bar; a value still loading takes no part
+  const maxValue = Math.max(
+    ...values
+      .filter(property => !isLoading(property))
+      .map(property => property.value),
+    0
+  )
 
   return (
     <div
@@ -50,10 +54,16 @@ export default function ComparisonChart({
       onMouseLeave={() => onActivate(null)}
     >
       {values.map((property, index) => {
+        const loading = isLoading(property)
         const missing = isMissing(property)
+        // As in the table: a plot has no rent estimate; an apartment always
+        // has one, so "לא הוזנה" is only a fallback
+        const missingText = property.isLand ? 'לא רלוונטי למגרש' : 'לא הוזנה'
         const title = propertyTitle(property)
         // The share of the bar that is filled, in percent
-        const share = !missing && maxValue ? property.value / maxValue * 100 : 0
+        const share = !missing && !loading && maxValue
+          ? property.value / maxValue * 100
+          : 0
 
         return (
           <div
@@ -64,9 +74,11 @@ export default function ComparisonChart({
             onMouseEnter={() => onActivate(property.id)}
             role="listitem"
             aria-label={`${title}: ${
-              missing
-                ? property.isLand ? 'לא רלוונטי למגרש' : 'חסרה שכירות'
-                : formatValue(property.value, metric)
+              loading
+                ? 'טוען…'
+                : missing
+                  ? missingText
+                  : formatValue(property.value, metric)
             }`}
           >
             <div className="compare-bar-head">
@@ -78,20 +90,50 @@ export default function ComparisonChart({
                 />
                 {title}
               </span>
-              <strong
-                className={`compare-bar-value financial-number${
-                  missing ? ' is-missing' : ''
-                }`}
-              >
-                {missing ? '—' : formatValue(property.value, metric)}
-              </strong>
+              {loading ? (
+                <Skeleton width={52} />
+              ) : missing ? (
+                <span className="compare-bar-value is-missing">
+                  {missingText}
+                  {property.isLand && <InfoHint {...PLOT_RENT_HINT} />}
+                </span>
+              ) : (
+                <strong className="compare-bar-value financial-number">
+                  {formatValue(property.value, metric)}
+                </strong>
+              )}
             </div>
-            <div className="compare-bar-track" aria-hidden="true">
+            <div
+              className={`compare-bar-track${loading ? ' is-loading skeleton-shimmer' : ''}`}
+              aria-hidden="true"
+            >
               <span className="compare-bar-fill" style={{ '--fill': `${share}%` }} />
             </div>
           </div>
         )
       })}
+    </div>
+  )
+}
+
+/**
+ * The chart while the page loads: grey bars in place of the titles and the
+ * values, over the bar's ticks in grey. count: the rows.
+ */
+export function ComparisonChartSkeleton({ count = 3 }) {
+  return (
+    <div className="compare-bars" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div className="compare-bar-row" key={index}>
+          <div className="compare-bar-head">
+            <span className="compare-bar-label">
+              <Skeleton width={130} height={15} />
+            </span>
+            <Skeleton width={52} />
+          </div>
+          <div className="compare-bar-track is-loading skeleton-shimmer" />
+        </div>
+      ))}
     </div>
   )
 }

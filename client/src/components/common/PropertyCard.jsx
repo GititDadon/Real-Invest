@@ -34,7 +34,8 @@ function sizeText(property) {
  * A property card, as on the Compare page: the property's images (with the
  * full-size viewer), a save mark, city, type, address and rooms, size and
  * price. Each page adds its own parts: `headerAction` next to the city and
- * `children` below the price. Other props (events, data-*) go on the card.
+ * `children` below the price. showImageLoading: a light passes over the
+ * picture until it loads. Other props (events, data-*) go on the card.
  */
 export default function PropertyCard({
   property,
@@ -43,6 +44,7 @@ export default function PropertyCard({
   isSavePending = false,
   onToggleSave,
   onViewerClose,
+  showImageLoading = false,
   headerAction = null,
   children,
   ...cardProps
@@ -59,6 +61,7 @@ export default function PropertyCard({
             : [property.imageUrl].filter(Boolean)}
           city={property.city}
           onViewerClose={onViewerClose}
+          showLoading={showImageLoading}
         />
         {onToggleSave && (
           <button

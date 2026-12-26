@@ -45,11 +45,6 @@
   font-size: 15px;
 }
 
-.compare-section-heading p {
-  color: var(--text-secondary);
-  font-size: 15px;
-}
-
 /* "נכסים להשוואה" above the cards, with "x מתוך 3 נכסים" under it */
 .compare-cards-heading {
   display: grid;
@@ -57,8 +52,9 @@
   gap: 1px;
 }
 
+/* Every section heading on the page: 20px, 800; the line under it 13px */
 .compare-cards-heading h2 {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
 }
 
@@ -321,6 +317,7 @@
   outline-offset: 2px;
 }
 
+/* The red strip of the Properties page (Compare uses Notice instead) */
 .compare-saved-error {
   display: flex;
   align-items: center;
@@ -404,16 +401,10 @@
   font-size: 18px;
 }
 
-/* Gross yield: the label with its "!" while the expenses are 0 */
 .compare-property-yield-label {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-}
-
-.rent-hint-button.is-alert {
-  color: var(--warning);
-  opacity: 1;
 }
 
 .compare-panel {
@@ -431,10 +422,12 @@
 
 .compare-section-heading h2 {
   font-size: 20px;
+  font-weight: 800;
 }
 
 .compare-section-heading p {
   margin-top: 3px;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
@@ -640,9 +633,19 @@
   white-space: nowrap;
 }
 
+/* No rent: the table's text in grey, with its question mark */
 .compare-bar-value.is-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: var(--text-muted);
+  font-family: var(--font-primary);
+  font-size: 14px;
   font-weight: 500;
+}
+
+.compare-bar-value.is-missing .rent-hint-button {
+  margin-block: -4px;
 }
 
 /* The whole track is cut into thin ticks: the grey ones are the empty part,
@@ -672,23 +675,32 @@
   transition: clip-path 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.compare-chart-empty,
+/* No properties to compare: the same dashed green box as "הוסיפו נכס
+   נוסף" beside a single card, in the middle, with the message sizes */
 .compare-empty-state {
-  padding: 20px;
+  padding: 30px 20px;
+  border: 1.5px dashed var(--border-hover);
   border-radius: var(--radius-md);
-  background: var(--background);
-  color: var(--text-secondary);
+  background: var(--primary-light);
   text-align: center;
 }
 
-.compare-empty-state {
-  padding: 38px 20px;
-  border: 1px dashed var(--border-hover);
-  background: var(--surface);
+.compare-empty-state h2 {
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .compare-empty-state p {
-  margin-top: 7px;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.compare-empty-state a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 /* Insights: one white card with the AI analysis of the comparison */
@@ -710,7 +722,8 @@
 .compare-insights-heading h2 {
   margin: 0;
   color: var(--text-primary);
-  font-size: 21px;
+  font-size: 20px;
+  font-weight: 800;
 }
 
 .compare-insights-subtitle {
@@ -725,40 +738,11 @@
   margin-top: 16px;
 }
 
-.compare-insights-note {
-  color: var(--text-secondary);
-  font-size: 15px;
-}
-
-.compare-insights-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Loading: the same the first time and after every change */
+/* Loading: the same the first time and after every change. The grey bars
+   come from skeleton.css. */
 .compare-insights-loading {
   display: grid;
   gap: 9px;
-}
-
-.compare-insights-skeleton {
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #eeeeea 0%, #f8f8f5 50%, #eeeeea 100%);
-  background-size: 200% 100%;
-  animation: compare-insights-shimmer 1.3s ease-in-out infinite;
-}
-
-.compare-insights-loading > .compare-insights-skeleton:nth-of-type(2) {
-  width: 88%;
-}
-
-.compare-insights-loading > .compare-insights-skeleton:nth-of-type(3) {
-  width: 58%;
 }
 
 .compare-insights-skeleton-row {
@@ -768,37 +752,6 @@
   margin-top: 6px;
 }
 
-.compare-insights-skeleton-row .compare-insights-skeleton {
-  height: 120px;
-  border-radius: var(--radius-md);
-}
-
-@keyframes compare-insights-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
-
-/* Error: only the message and a refresh button */
-.compare-insights-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--danger-bg);
-  color: var(--danger);
-  font-size: 14px;
-}
-
-.compare-insights-error > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.compare-insights-refresh,
 .compare-insights-open {
   display: inline-flex;
   align-items: center;
@@ -815,14 +768,6 @@
     box-shadow var(--transition-fast);
 }
 
-.compare-insights-refresh {
-  padding: 6px 14px;
-  border: 1px solid var(--border-hover);
-  background: var(--surface);
-  color: var(--primary);
-}
-
-.compare-insights-refresh:focus-visible,
 .compare-insights-open:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -994,7 +939,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .compare-insights-skeleton,
   .compare-insights-result {
     animation: none;
   }
@@ -1276,11 +1220,6 @@
     background: var(--primary);
     color: var(--text-inverse);
     box-shadow: var(--shadow-sm);
-  }
-
-  .compare-insights-refresh:hover {
-    border-color: var(--primary);
-    background: var(--primary-light);
   }
 }
 
@@ -1795,76 +1734,9 @@ body:has(.compare-viewer[open]) {
   }
 }
 
+/* A warning Notice (notice.css) that slides in */
 .compare-limit-notice {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--warning);
-  border-radius: var(--radius-md);
-  background: var(--warning-bg);
   animation: compareNoticeIn 220ms ease both;
-}
-
-.compare-limit-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.compare-limit-header > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.compare-limit-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--warning);
-}
-
-.compare-limit-header h3 {
-  color: var(--warning);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.compare-picker .compare-limit-header p {
-  margin-top: 2px;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
-.compare-limit-header strong {
-  color: var(--text-primary);
-}
-
-.compare-limit-close {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.compare-limit-close:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text-primary);
 }
 
 .compare-limit-options {
@@ -1959,8 +1831,7 @@ body:has(.compare-viewer[open]) {
     color var(--transition-fast);
 }
 
-.compare-limit-option:focus-visible,
-.compare-limit-close:focus-visible {
+.compare-limit-option:focus-visible {
   outline: 2px solid #648d80;
   outline-offset: 2px;
 }
@@ -2031,17 +1902,6 @@ body:has(.compare-viewer[open]) {
 .compare-add-more > div {
   flex: 1;
   min-width: 0;
-}
-
-.compare-add-more-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--primary);
 }
 
 .compare-add-more h3 {
@@ -2317,6 +2177,11 @@ body:has(.compare-viewer[open]) {
   color: #648d80;
 }
 
+.compare-combobox-hint.is-error,
+.compare-combobox-hint.is-error svg {
+  color: var(--danger);
+}
+
 @media (max-width: 640px) {
   .compare-picker .compare-combobox input {
     font-size: 16px; /* prevents iOS zoom on focus */
@@ -2397,4 +2262,65 @@ body:has(.compare-viewer[open]) {
   min-height: 0;
   margin-bottom: 0;
   padding-top: 4px;
+}
+
+/* ------------------------------------------------------------------
+   The page while the saved properties load (CompareSkeleton): the page
+   as it is, with grey bars from skeleton.css in place of the data
+   ------------------------------------------------------------------ */
+
+.compare-picker-skeleton-field {
+  flex: 1;
+}
+
+/* As tall as the line of text under the field */
+.compare-picker-skeleton-help {
+  padding-block: 3px;
+}
+
+/* As tall as the "x מתוך 3 נכסים" line */
+.compare-count-skeleton {
+  margin-block: 3px;
+}
+
+.compare-card-skeleton-lines {
+  display: grid;
+  gap: 9px;
+}
+
+/* The price sits on the left, as on a card */
+.compare-card-skeleton-price {
+  margin-inline-start: auto;
+}
+
+.compare-table-skeleton-head {
+  display: grid;
+  gap: 6px;
+}
+
+/* The chart's ticks in grey */
+.compare-bar-track.is-loading {
+  background: #e6eae7;
+}
+
+.compare-chart-tabs button:disabled {
+  cursor: default;
+}
+
+/* A card picture still loading: hidden while the light passes over its
+   frame, then it fades in */
+.compare-gallery img {
+  transition:
+    transform var(--transition-normal),
+    opacity 200ms ease;
+}
+
+.compare-gallery img.is-loading {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-gallery img {
+    transition: none;
+  }
 }
