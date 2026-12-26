@@ -104,6 +104,15 @@
   flex: none;
 }
 
+/* A choice's count (e.g. analyses in the city), at the far end */
+.filter-select-count {
+  margin-inline-start: auto;
+  color: #9aa1a6;
+  font-family: var(--font-numbers);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
 /* A long list: a search box on top that stays in place, the choices
    scrolling under it */
 .filter-select-list.has-search {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { analysisTitle } from '../../utils/analysisDisplay'
+import { analysisCardTitle } from '../../utils/analysisDisplay'
 
 export default function DeleteAnalysisDialog({
   analysis,
@@ -23,14 +23,6 @@ export default function DeleteAnalysisDialog({
   if (!analysis) return null
 
   const analysisId = analysis._id || analysis.id
-  const prop = analysis.property || analysis.propertySnapshot || {}
-  const propertyName =
-    analysis.propertyTitle ||
-    analysis.propertyName ||
-    prop.title ||
-    prop.name ||
-    analysis.propertyLocation ||
-    'הנכס הנבחר'
 
   return (
     <div
@@ -65,7 +57,7 @@ export default function DeleteAnalysisDialog({
         </div>
 
         <p className="saved-empty__desc">
-          למחוק את הניתוח עבור <strong>{analysisTitle(analysis)}</strong>? הניתוח יימחק מההיסטוריה.
+          למחוק את הניתוח עבור <strong>{analysisCardTitle(analysis)}</strong>? הניתוח יימחק מההיסטוריה.
         </p>
 
         <div className="saved-dialog__actions">
