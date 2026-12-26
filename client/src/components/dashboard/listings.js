@@ -1,3 +1,5 @@
+import { regions } from './localQuery.js'
+import { normalizeCityName } from '../../utils/rentEstimate.js'
 import { calculateInvestment } from '../../utils/investmentCalculations.js'
 import { estimateBaseRent } from '../../utils/rentEstimate.js'
 
@@ -18,7 +20,9 @@ export function toRentSubject(item) {
  * otherwise the estimate is the default ('estimate'). The estimate is kept
  * in both cases, so it can be shown next to the amount.
  */
-export function withRent(item, rentEstimate = estimateBaseRent(toRentSubject(item))) {
+export function withRent(item, rentEstimate) {
+  if (isPlot(item)) return { ...item, rent: 0, rentSource: null, rentEstimate: null }
+  if (rentEstimate === undefined) rentEstimate = estimateBaseRent(toRentSubject(item))
   if (item.rentSource === 'user') return { ...item, rentEstimate }
   return {
     ...item,
@@ -39,6 +43,25 @@ export function imageUrls(row) {
     )
     .filter(Boolean)
   return [...new Set(photos)]
+}
+
+export function metric(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+// Presentation only. Never substitute plot area in the rent or analysis inputs.
+function displayArea(row) {
+  const land = /מגרש|קרקע|חלקה|^land$|^plot$/i.test(row.property_type ?? row.propertyType)
+  const first = (...values) => values.map(metric).find(n => n > 0) ?? null
+  const built = first(row.built_size_m2, row.isBuiltSize ? row.sizeSqm : null)
+  const general = first(row.size_m2, row.sizeSqm, row.size)
+  const plot = first(row.land_size_m2, row.plot_size_m2)
+  if (land || (!built && !general && plot))
+    return { displaySize: plot ?? general, sizeLabel: 'שטח קרקע' }
+  if (built) return { displaySize: built, sizeLabel: 'שטח בנוי' }
+  return { displaySize: general, sizeLabel: 'שטח מדווח' }
 }
 
 export function normalizeListings(rows) {
@@ -64,13 +87,10 @@ export function normalizeListings(rows) {
       price: Number(row.price),
       rooms: row.rooms,
       type: row.property_type ?? row.propertyType,
-      // The area of the card, the map and price per m² (and the rent
-      // estimate): built first, like the rest of the app
+      size: Number(row.sizeSqm ?? row.size_m2 ?? row.built_size_m2) || null,
+      // For the rent estimate: built area first, like the rest of the app
       sizeSqm: Number(row.built_size_m2) || Number(row.sizeSqm ?? row.size_m2) || null,
-      // Whether sizeSqm is the built area (every display says which it is)
-      isBuiltSize: Number(row.built_size_m2) > 0 || Boolean(row.isBuiltSize),
-      builtSizeSqm: Number(row.built_size_m2 ?? row.builtSizeSqm) || null,
-      totalSizeSqm: Number(row.size_m2 ?? row.totalSizeSqm) || null,
+      ...displayArea(row),
       floor: row.location?.floor ?? row.floor,
       title: row.title || row.city || 'נכס למכירה',
       image: images[0],
@@ -86,86 +106,24 @@ export function normalizeListings(rows) {
 
 const normalize = (text) =>
   text.toLowerCase().replace(/[,₪]/g, '').replace(/[-־]/g, ' ').trim()
-const regions = {
-  דרום: [
-    'אשקלון',
-    'באר שבע',
-    'אשדוד',
-    'נתיבות',
-    'דימונה',
-    'שדרות',
-    'אופקים',
-    'אילת',
-    'ערד',
-  ],
-  צפון: ['חיפה', 'עכו', 'נהריה', 'טבריה', 'עפולה', 'כרמיאל', 'צפת'],
-}
-
-export function searchListings(list, query, filter, profile, favorites, terms) {
-  const text = normalize(query)
-  const rooms = text.match(/(\d+(?:\.\d+)?)\s*חדר/)
-  const amount = text.match(
-    /עד(?=\s|\d)\s*(\d+(?:\.\d+)?)?\s*(מיליון|מליון|אלף)?/,
-  )
-  const limit =
-    amount && (amount[1] || amount[2])
-      ? Number(amount[1] || 1) *
-        (amount[2] === 'אלף' ? 1000 : amount[2] ? 1e6 : 1)
-      : Infinity
-  const region = Object.keys(regions).find((key) =>
-    text.split(' ').some((word) => word === key || word === 'ב' + key),
-  )
-  const positive = /תזרים חיובי/.test(text)
-  // Preserve unknown locations as constraints even if the API page lacks that city.
-  const place = text
-    .replace(/עד(?=\s|\d)\s*(?:\d+(?:\.\d+)?)?\s*(?:מיליון|מליון|אלף)?/, ' ')
-    .replace(/\d+(?:\.\d+)?\s*חדר(?:ים)?/, ' ')
-    .replace(/\d+(?:\.\d+)?\s*(?:אלף|מיליון)?\s*הון עצמי/, ' ')
-    .replace(
-      /(?:^|\s)(?:יש|לי|ואני|אני|עם|מחפש(?:ת)?|מצא|תמצא|תמצאי|חפש|דירה|דירות|נכס|נכסים|להשקעה|בתקציב שלי|תזרים חיובי|בדרום|בצפון|דרום|צפון|שקל|ש״ח)(?=\s|$)/g,
-      ' ',
-    )
-    .trim()
-    .replace(/\s+/g, ' ')
-  const places = place.split(/\s+או\s+/)
-  return list.filter((item) => {
-    if (
-      (filter === 'budget' || text.includes('בתקציב שלי')) &&
-      !(item.price <= profile.budget)
-    )
-      return false
-    if (filter === 'preferred' && !profile.preferredCities?.includes(item.city))
-      return false
+export function searchListings(list, criteria, filter, profile, favorites, terms) {
+  return list.filter(item => {
+    if (filter === 'budget' && !(item.price <= profile.budget)) return false
+    if (filter === 'preferred' && !profile.preferredCities?.includes(item.city)) return false
     if (filter === 'favorites' && !favorites.includes(item.id)) return false
-    if (rooms && Number(item.rooms) !== Number(rooms[1])) return false
-    if (item.price > limit || (region && !regions[region].includes(item.city)))
-      return false
-
-    if (
-      positive &&
-      (!item.rent ||
-        terms.equity > item.price ||
-        calculateInvestment({
-          ...terms,
-          purchasePrice: item.price,
-          monthlyRent: item.rent,
-        }).monthlyCashFlow <= 0)
-    )
-      return false
-    const description = normalize(
-      [item.city, item.area, item.address, item.title].join(' '),
-    )
-    return places.some(
-      (value) =>
-        description.includes(value) ||
-        (value.startsWith('ב') &&
-          value.length > 2 &&
-          description.includes(value.slice(1))),
-    )
+    if (!criteria) return true
+    if (!matchCriteria(item, criteria, terms, profile.budget)) return false
+    const description = normalize([item.city, item.area, item.address, item.title].join(' '))
+    return !criteria.keywords?.length || criteria.keywords.some(word =>
+      description.includes(normalize(word.replace(/^ב?(?:רחוב|שכונת|שכונה) /, ''))))
   })
 }
 
 // The model extracts criteria only. All matching and arithmetic stay local.
+export function grossYield(rent, price) {
+  return (rent * 12 / price) * 100
+}
+
 export function matchCriteria(item, f, terms, budget) {
   if (f.myBudget && !(item.price <= budget)) return false
   if (item.price < (f.minPrice ?? 0) || item.price > (f.maxPrice ?? Infinity))
@@ -178,29 +136,51 @@ export function matchCriteria(item, f, terms, budget) {
     )
       return false
   }
-  if (f.region && !regions[f.region]?.includes(item.city)) return false
-  if (
-    f.places.length &&
-    !f.places.some((place) =>
-      [item.city, item.area, item.address].some((value) =>
-        normalize(String(value || '')).includes(normalize(place)),
-      ),
-    )
-  )
+  const city = normalizeCityName(item.city)
+  if (f.region && !regions[f.region]?.some(name => normalizeCityName(name) === city))
     return false
+  if (f.places.length && !f.places.some(place => {
+    const target = normalizeCityName(place)
+    // A known city must not match a street named after it in a different city.
+    if (f.cities?.includes(place)) return city === target ||
+      (target === 'מודיעין' && city === 'מודיעין מכבים רעות')
+    return [city, item.area, item.address].some(value =>
+      normalize(normalizeCityName(value)).includes(normalize(target)))
+  })) return false
   if (f.positive || f.minYield !== null) {
     if (!(item.rent > 0)) return false
+    if (f.minYield !== null && grossYield(item.rent, item.price) < f.minYield) return false
+    if (!f.positive) return true
+    if (!Number.isFinite(terms.equity) || terms.equity > item.price) return false
     const metrics = calculateInvestment({
       ...terms,
       purchasePrice: item.price,
       monthlyRent: item.rent,
     })
-    if (
-      f.positive &&
-      (terms.equity > item.price || metrics.monthlyCashFlow <= 0)
-    )
-      return false
-    if (f.minYield !== null && metrics.grossYield < f.minYield) return false
+    return metrics.monthlyCashFlow > 0
   }
   return true
+}
+export function isPlot(item) {
+  return item.sizeLabel === 'שטח קרקע' ||
+    /מגרש|קרקע|חלקה|\b(?:land|plot)\b/i.test(item.type ?? item.title)
+}
+
+const homes = new Set([
+  'דירה', 'דירת מגורים', 'דירת גן', 'דירת גג', 'גג/פנטהאוז', 'פנטהאוז',
+  'מיני פנטהאוז', 'דופלקס', 'טריפלקס', 'בית פרטי', 'בית פרטי/קוטג',
+  'קוטג', 'וילה', 'דו משפחתי', 'בית דו משפחתי', 'יחידת דיור', 'דירת סטודיו',
+  'apartment', 'flat', 'garden apartment', 'penthouse', 'duplex', 'triplex',
+  'house', 'private house', 'detached house', 'semi detached', 'semi detached house',
+  'villa', 'cottage', 'townhouse', 'studio apartment',
+])
+
+export function isResidential(row) {
+  if (!row || isPlot(row)) return false
+  const type = [row?.property_type, row?.propertyType, row?.type]
+    .find(value => typeof value === 'string' && value.trim())
+  if (!type) return false
+  const key = type.toLowerCase().replace(/['’׳]/g, '').replace(/[-־_–]/g, ' ')
+    .replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim()
+  return homes.has(key)
 }

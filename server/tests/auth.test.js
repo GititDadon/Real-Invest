@@ -246,7 +246,7 @@ describe("PUT /api/users/me/investor-profile", () => {
   it("saves the profile (duplicate cities removed)", async () => {
     const user = await makeUser();
     const update = vi
-      .spyOn(User, "findByIdAndUpdate")
+      .spyOn(User, "findOneAndUpdate")
       .mockImplementation(async (id, change) => user.set(change.$set));
 
     const res = await request(app)
@@ -261,8 +261,8 @@ describe("PUT /api/users/me/investor-profile", () => {
 
   it.each([
     ["equity greater than the budget", { equity: 2000000 }],
-    ["zero equity", { equity: 0 }],
-    ["equity without a budget (a missing budget is 0)", { budget: undefined }],
+    ["too many years", { investmentYears: 51 }],
+    ["amount above limit", { budget: 1000000001 }],
     ["an unknown risk level", { riskTolerance: "minmum" }],
     ["a negative amount", { monthlyIncome: -1 }],
     ["an unknown field", { userId: "someone-else" }],
@@ -277,3 +277,26 @@ describe("PUT /api/users/me/investor-profile", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('partial profile saves', () => {
+  it('keeps unsubmitted fields and distinguishes zero from a cleared amount', async () => {
+    const user = await makeUser()
+    user.set('investorProfile.budget', 900000)
+    const update = vi.spyOn(User, 'findOneAndUpdate').mockImplementation(async (_, change) => user.set(change.$set))
+    const patch = { equity: 0, monthlyIncome: null, monthlyExpenses: 0, investmentYears: 50 }
+    const res = await request(app).put('/api/users/me/investor-profile').set('Authorization', signIn(user)).send(patch)
+    expect(res.status).toBe(200)
+    expect(res.body.data.user.investorProfile).toMatchObject({ ...patch, budget: 900000 })
+    const [where, change] = update.mock.calls[0]
+    expect(where._id).toEqual(user._id)
+    expect(where.$or).toContainEqual({'investorProfile.budget':{$gte:0}})
+    expect(change.$set).not.toHaveProperty('investorProfile.budget')
+    expect(change.$set).not.toHaveProperty('investorProfile')
+  })
+  it('checks a changed budget atomically against saved equity', async () => {
+    const user = await makeUser()
+    const update = vi.spyOn(User, 'findOneAndUpdate').mockResolvedValue(null)
+    await request(app).put('/api/users/me/investor-profile').set('Authorization', signIn(user)).send({budget:1000}).expect(409)
+    expect(update.mock.calls[0][0].$or).toContainEqual({'investorProfile.equity':{$lte:1000}})
+  })
+})

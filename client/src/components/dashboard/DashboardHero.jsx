@@ -5,6 +5,7 @@ export default function DashboardHero({
   onToggle,
   busy,
   draft,
+  inputRef,
   onDraft,
   onSearch,
 }) {
@@ -20,6 +21,7 @@ export default function DashboardHero({
       >
         <Sparkle fill="currentColor" aria-hidden="true" />
         <input
+          ref={inputRef}
           value={draft}
           onChange={(event) => onDraft(event.target.value)}
           name="query"

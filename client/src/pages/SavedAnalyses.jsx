@@ -13,12 +13,15 @@ import '../styles/saved.css'
 
 export default function SavedAnalyses() {
   const navigate = useNavigate()
-
-  // The user's analyses from the server, in its structure:
-  // { propertySnapshot, inputs, results, source, createdAt, updatedAt, ... }
   const [analyses, setAnalyses] = useState([])
   const [status, setStatus] = useState('loading')
   const [pageError, setPageError] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [riskFilter, setRiskFilter] = useState('all')
+  const [sortBy, setSortBy] = useState('date')
+  const [selectedDetails, setSelectedDetails] = useState(null)
+  const [selectedForDelete, setSelectedForDelete] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -39,24 +42,51 @@ export default function SavedAnalyses() {
       active = false
     }
   }, [])
-  const [searchQuery, setSearchQuery] = useState('')
-  const [riskFilter, setRiskFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('date')
-  const [selectedDetails, setSelectedDetails] = useState(null)
-  const [selectedForDelete, setSelectedForDelete] = useState(null)
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || riskFilter !== 'all' || sortBy !== 'date'
+  const hasSearchQuery = searchQuery.trim().length > 0
+
+  function normalizeSearchText(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/[^\u0590-\u05ff0-9a-z]+/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
+
+  function normalizeSearchTokens(value) {
+    const stopWords = new Set([
+      'דירה',
+      'דירת',
+      'דירות',
+      'נכס',
+      'נכסים',
+      'של',
+    ])
+
+    return normalizeSearchText(value)
+      .split(' ')
+      .filter(Boolean)
+      .map((token) => {
+        if (token.startsWith('בב') && token.length > 2) return token.slice(1)
+        if (token.startsWith('לב') && token.length > 2) return token.slice(1)
+        if (token.startsWith('מב') && token.length > 2) return token.slice(1)
+        if (token.startsWith('ה') && token.length > 3) return token.slice(1)
+        return token
+      })
+      .filter((token) => !stopWords.has(token))
+  }
 
   const filteredAnalyses = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase()
+    const queryTokens = normalizeSearchTokens(searchQuery)
 
     const matches = analyses.filter((item) => {
       const matchesRisk =
         riskFilter === 'all' || item.results?.riskLevel === riskFilter
 
       if (!matchesRisk) return false
-      if (!normalizedQuery) return true
+      if (queryTokens.length === 0) return true
 
       const searchableText = [
         analysisTitle(item),
@@ -67,12 +97,19 @@ export default function SavedAnalyses() {
       ]
         .filter(Boolean)
         .join(' ')
-        .toLowerCase()
 
-      return searchableText.includes(normalizedQuery)
+      const searchableNormalized = normalizeSearchText(searchableText)
+      const searchableTokens = normalizeSearchTokens(searchableText)
+
+      return queryTokens.every((token) =>
+        searchableNormalized.includes(token) ||
+        searchableTokens.some((candidate) =>
+          candidate.includes(token) || token.includes(candidate)
+        )
+      )
     })
 
-    const sorted = [...matches].sort((a, b) => {
+    return [...matches].sort((a, b) => {
       if (sortBy === 'yield') {
         return (b.results?.grossYield ?? -Infinity) - (a.results?.grossYield ?? -Infinity)
       }
@@ -83,8 +120,6 @@ export default function SavedAnalyses() {
       const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime()
       return dateB - dateA
     })
-
-    return sorted
   }, [analyses, searchQuery, riskFilter, sortBy])
 
   const averageYield = useMemo(() => {
@@ -113,6 +148,9 @@ export default function SavedAnalyses() {
   }
 
   async function handleConfirmDelete(analysisId) {
+    if (isDeleting) return
+
+    setIsDeleting(true)
     setSelectedForDelete(null)
     setPageError('')
 
@@ -120,12 +158,13 @@ export default function SavedAnalyses() {
       await deleteAnalysis(analysisId)
       setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
     } catch (err) {
-      // Already gone (e.g. deleted in another tab): drop it from the list too
       if (err.response?.status === 404) {
         setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
       } else {
         setPageError(getApiErrorMessage(err))
       }
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -139,9 +178,6 @@ export default function SavedAnalyses() {
           <h1 id="saved-analyses-heading" className="saved-header__title">
             היסטוריית ניתוחים
           </h1>
-          <p className="saved-header__subtitle">
-            כל ניתוח שעשיתם נשמר כאן אוטומטית. פתחו ניתוח כדי להמשיך לעדכן אותו.
-          </p>
         </div>
 
         <button
@@ -155,19 +191,26 @@ export default function SavedAnalyses() {
 
       <div className="saved-summary-grid">
         <div className="saved-summary-card">
-          <div className="saved-summary-card__label">ניתוחים בהיסטוריה</div>
-          <div className="saved-summary-card__value saved-num">
-            {analyses.length}
-          </div>
+          {hasSearchQuery ? (
+            <div className="saved-summary-card__text" dir="rtl">
+              <span className="saved-num">{filteredAnalyses.length}</span>
+              {' מתוך '}
+              <span className="saved-num">{analyses.length}</span>
+              {' ניתוחים'}
+            </div>
+          ) : (
+            <div className="saved-summary-card__text" dir="rtl">
+              <span className="saved-num">{analyses.length}</span>
+              {' ניתוחים בהיסטוריה'}
+            </div>
+          )}
         </div>
-
         <div className="saved-summary-card">
           <div className="saved-summary-card__label">תשואה ברוטו ממוצעת</div>
           <div className="saved-summary-card__value saved-num">
             {averageYield}
           </div>
         </div>
-
         <div className="saved-summary-card">
           <div className="saved-summary-card__label">תזרים חודשי מצרפי</div>
           <div
@@ -214,6 +257,7 @@ export default function SavedAnalyses() {
       ) : (
         <SavedEmptyState
           hasActiveFilters={hasActiveFilters}
+          hasSearchQuery={hasSearchQuery}
           onResetFilters={handleResetFilters}
           onNewAnalysis={handleNewAnalysis}
         />
@@ -227,6 +271,7 @@ export default function SavedAnalyses() {
 
       <DeleteAnalysisDialog
         analysis={selectedForDelete}
+        isDeleting={isDeleting}
         onCancel={() => setSelectedForDelete(null)}
         onConfirm={handleConfirmDelete}
       />

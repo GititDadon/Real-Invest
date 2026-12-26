@@ -1,3 +1,4 @@
+import { financialSummary } from './profileDraft'
 import {
   Wallet,
   Landmark,
@@ -20,7 +21,6 @@ const financialFields = [
     name: 'equity',
     label: 'הון עצמי זמין',
     placeholder: '450000',
-    required: true,
   },
   {
     name: 'monthlyIncome',
@@ -38,17 +38,8 @@ export default function FinancialDetails({
   profile,
   onChange,
 }) {
-  const budget = Number(profile.budget) || 0
-  const equity = Number(profile.equity) || 0
-  const income = Number(profile.monthlyIncome) || 0
-  const expenses = Number(profile.monthlyExpenses) || 0
-
-  const funding = Math.max(0, budget - equity)
-
-  const equityPercentage =
-    budget > 0 ? (equity / budget) * 100 : 0
-
-  const disposableIncome = income - expenses
+  const { equity, budget } = profile
+  const { funding, equityPercentage, disposableIncome } = financialSummary(profile)
 
   const chartPercentage = Math.min(
     100,
@@ -60,7 +51,7 @@ export default function FinancialDetails({
   const offset =
     circumference * (1 - chartPercentage / 100)
 
-  const hasBudget = budget > 0
+  const hasBudget = equityPercentage !== null
 
   return (
     <article className="profile-card financial-card">
@@ -104,17 +95,15 @@ export default function FinancialDetails({
                 className="form-input"
                 type="number"
                 min="0"
-                required={field.required}
-                step="1"
+                max="1000000000"
+                step="any"
                 dir="ltr"
                 placeholder={field.placeholder}
-                value={profile[field.name] ?? ''}
+                value={Number.isFinite(profile[field.name]) ? profile[field.name] : ''}
                 onChange={(event) =>
                   onChange(
                     field.name,
-                    event.target.value === ''
-                      ? ''
-                      : Number(event.target.value)
+                    event.target.validity.badInput ? NaN : event.target.value === '' ? null : event.target.valueAsNumber
                   )
                 }
               />
@@ -144,7 +133,7 @@ export default function FinancialDetails({
             <span>מימון נדרש</span>
 
             <strong dir="ltr">
-              {currencyFormatter.format(funding)}
+              {funding === null ? '—' : currencyFormatter.format(funding)}
             </strong>
 
           </div>
@@ -156,7 +145,7 @@ export default function FinancialDetails({
             <span>שיעור הון עצמי</span>
 
             <strong dir="ltr">
-              {equityPercentage.toFixed(1)}%
+              {equityPercentage === null ? '—' : equityPercentage.toFixed(1) + '%'}
             </strong>
 
           </div>
@@ -175,7 +164,7 @@ export default function FinancialDetails({
                   : ''
               }
             >
-              {currencyFormatter.format(disposableIncome)}
+              {disposableIncome === null ? '—' : currencyFormatter.format(disposableIncome)}
             </strong>
 
             <small>
@@ -248,7 +237,7 @@ export default function FinancialDetails({
               <span>מימון חיצוני נדרש</span>
 
               <strong dir="ltr">
-                {currencyFormatter.format(funding)}
+                {funding === null ? '—' : currencyFormatter.format(funding)}
               </strong>
 
             </div>

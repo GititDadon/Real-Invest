@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Calculator, History, Info, Loader2 } from 'lucide-react'
+import { AlertCircle, Calculator, Download, Eye, History, Info, Loader2, X } from 'lucide-react'
 import PropertySelector from '../components/analysis/PropertySelector'
 import PropertyLinkForm from '../components/analysis/PropertyLinkForm'
 import InvestmentForm from '../components/analysis/InvestmentForm'
@@ -23,10 +23,16 @@ import {
 import { getApiErrorMessage } from '../services/api'
 import { loadYad2Property } from '../services/propertyApi'
 import { parseYad2AdId } from '../utils/yad2Property'
+import { exportElementToPdf } from '../utils/exportAnalysisPdf'
 import { isLand } from '../utils/propertyType'
 import {
+  applyDepreciation,
   calculateInvestment,
+  calculateInvestmentScore,
+  calculateProjectedInvestment,
+  projectPropertyValue,
 } from '../utils/investmentCalculations'
+import formatCurrency from '../utils/formatCurrency'
 import '../styles/analysis.css'
 
 // The history is saved once the values stay unchanged this long,
@@ -74,7 +80,7 @@ function buildInitialInputs(property, profileEquity) {
   return {
     purchasePrice: price,
     equity: equityFromProfile(profileEquity, price),
-    monthlyRent: '',
+    monthlyRent: 0,
     rentSource: 'estimate',
     monthlyExpenses: property?.monthlyOperatingExpenses
       ?? property?.monthlyExpenses
@@ -95,8 +101,13 @@ function withRent(inputs, { estimate, searching, failed }, savedEstimate) {
   return {
     ...inputs,
     monthlyRent: inputs.rentSource === 'estimate'
-      ? rentEstimate?.amount ?? ''
-      : inputs.monthlyRent,
+      ? rentEstimate?.amount ?? 0
+      : inputs.monthlyRent === '' || inputs.monthlyRent == null
+        ? 0
+        : inputs.monthlyRent,
+    monthlyExpenses: inputs.monthlyExpenses === '' || inputs.monthlyExpenses == null
+      ? 0
+      : inputs.monthlyExpenses,
     rentEstimate,
   }
 }
@@ -150,6 +161,10 @@ function DealAnalyzerPage() {
   const [history, setHistory] = useState(null)
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [])
+
+  useEffect(() => {
     let active = true
 
     Promise.all([
@@ -172,10 +187,68 @@ function DealAnalyzerPage() {
 
   if (status === 'loading' || status === 'idle' || !history) {
     return (
-      <div className="route-loading" role="status">
-        <Loader2 className="animate-spin" size={32} aria-hidden="true" />
-        <span>טוענים את הניתוח…</span>
-      </div>
+      <section
+        className="analysis-page analysis-loading"
+        role="status"
+        aria-label="טוענים את דף ניתוח הכדאיות"
+      >
+        <header className="analysis-page-header">
+          <div>
+            <div className="analysis-breadcrumb">
+              <Calculator size={15} aria-hidden="true" />
+              סביבת המשקיע / ניתוח השקעה
+            </div>
+            <h1>ניתוח כדאיות השקעה</h1>
+            <p>קבלו החלטות על בסיס נתונים, לא תחושות. כל ניתוח נשמר אוטומטית בהיסטוריה.</p>
+          </div>
+          <span className="analysis-loading-export" aria-hidden="true" />
+        </header>
+
+        <div className="analysis-loading-property" aria-hidden="true">
+          <div className="analysis-loading-property-image analysis-loading-shimmer" />
+          <div className="analysis-loading-property-details">
+            <span className="analysis-loading-bar analysis-loading-bar-title analysis-loading-shimmer" />
+            <span className="analysis-loading-bar analysis-loading-bar-location analysis-loading-shimmer" />
+            <span className="analysis-loading-bar analysis-loading-bar-price analysis-loading-shimmer" />
+          </div>
+        </div>
+
+        <div className="analysis-loading-metrics" aria-hidden="true">
+          {[0, 1, 2, 3].map(index => (
+            <div className="analysis-loading-metric" key={index}>
+              <span className="analysis-loading-bar analysis-loading-bar-small analysis-loading-shimmer" />
+              <span className="analysis-loading-bar analysis-loading-bar-value analysis-loading-shimmer" />
+            </div>
+          ))}
+        </div>
+
+        <div className="analysis-card analysis-loading-card" aria-hidden="true">
+          <div className="analysis-card-heading">
+            <span className="analysis-loading-icon analysis-loading-shimmer" />
+            <div>
+              <span className="analysis-loading-bar analysis-loading-bar-heading analysis-loading-shimmer" />
+              <span className="analysis-loading-bar analysis-loading-bar-copy analysis-loading-shimmer" />
+            </div>
+          </div>
+          <div className="analysis-loading-fields">
+            {[0, 1, 2, 3].map(index => (
+              <div className="analysis-loading-field" key={index}>
+                <span className="analysis-loading-bar analysis-loading-bar-label analysis-loading-shimmer" />
+                <span className="analysis-loading-input analysis-loading-shimmer" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="analysis-loading-bottom" aria-hidden="true">
+          {[0, 1].map(index => (
+            <div className="analysis-card analysis-loading-card" key={index}>
+              <span className="analysis-loading-bar analysis-loading-bar-heading analysis-loading-shimmer" />
+              <span className="analysis-loading-chart analysis-loading-shimmer" />
+            </div>
+          ))}
+        </div>
+      </section>
     )
   }
 
@@ -190,6 +263,58 @@ function DealAnalyzerPage() {
 
 function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   const { user } = useAuth()
+  const analysisPageRef = useRef(null)
+  const [exportingPdf, setExportingPdf] = useState(false)
+  const [exportError, setExportError] = useState('')
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const previewRef = useRef(null)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [])
+  const [pdfSections, setPdfSections] = useState({
+    baselineProfit: false,
+    scenario: true,
+    scenarioProfit: false,
+  })
+  const [pdfHoldingYears, setPdfHoldingYears] = useState({
+    5: false,
+    10: false,
+    20: false,
+    25: false,
+    30: false,
+  })
+  const [pdfScenarioHoldingYears, setPdfScenarioHoldingYears] = useState({
+    5: false,
+    10: false,
+    20: false,
+    25: false,
+    30: false,
+  })
+  const [baselineHoldingYears, setBaselineHoldingYears] = useState(10)
+  const [scenarioHoldingYears, setScenarioHoldingYears] = useState(10)
+  useEffect(() => {
+    if (!pdfSections.baselineProfit) return
+    setPdfHoldingYears({
+      5: false,
+      10: false,
+      20: false,
+      25: false,
+      30: false,
+      [baselineHoldingYears]: true,
+    })
+  }, [baselineHoldingYears, pdfSections.baselineProfit])
+
+  useEffect(() => {
+    if (!pdfSections.scenarioProfit) return
+    setPdfScenarioHoldingYears({
+      5: false,
+      10: false,
+      20: false,
+      25: false,
+      30: false,
+      [scenarioHoldingYears]: true,
+    })
+  }, [scenarioHoldingYears, pdfSections.scenarioProfit])
   const {
     isSaved,
     isPending,
@@ -286,6 +411,10 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     start.property?._id || ''
   )
   const [inputs, setInputs] = useState(start.inputs)
+  const [scenarioRateChange, setScenarioRateChange] = useState(0)
+  const [scenarioAdditionalEquity, setScenarioAdditionalEquity] = useState(0)
+  const [scenarioVacantMonths, setScenarioVacantMonths] = useState(0)
+  const [scenarioDepreciationPercent, setScenarioDepreciationPercent] = useState(0)
   // The latest analysis of each property: state for showing, a ref for saving
   const [historyByProperty, setHistoryByProperty] = useState(start.byProperty)
   const historyRef = useRef(new Map(start.byProperty))
@@ -312,8 +441,44 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   const savedEstimate = currentAnalysis?.inputs?.rentEstimate ?? null
   const values = withRent(inputs, rent, savedEstimate)
 
-  const ready = isValidInputs(values)
-  const metrics = calculateInvestment(values)
+  const purchasePriceValid =
+    Number.isFinite(Number(values.purchasePrice)) && Number(values.purchasePrice) > 0
+  const ready = purchasePriceValid && isValidInputs(values)
+  const metrics = purchasePriceValid ? calculateInvestment(values) : null
+  const remainingEquityCapacity = Math.max(
+    0,
+    purchasePriceValid
+      ? Number(values.purchasePrice) - Number(values.equity)
+      : 0
+  )
+  const additionalEquityMax = Math.min(500000, remainingEquityCapacity)
+  const cappedAdditionalEquity = Math.min(
+    scenarioAdditionalEquity,
+    additionalEquityMax
+  )
+  const scenarioInterestRate = Math.max(
+    0,
+    Number(values.interestRate) + scenarioRateChange
+  )
+  const scenarioMetrics = ready
+    ? applyDepreciation(
+      calculateInvestment({
+        ...values,
+        interestRate: scenarioInterestRate,
+        equity: Number(values.equity) + cappedAdditionalEquity,
+        monthlyRent: (
+          Number(values.monthlyRent) *
+          (12 - scenarioVacantMonths)
+        ) / 12,
+      }),
+      scenarioDepreciationPercent
+    )
+    : null
+  const hasScenarioChange =
+    scenarioRateChange !== 0 ||
+    scenarioAdditionalEquity !== 0 ||
+    scenarioVacantMonths !== 0 ||
+    scenarioDepreciationPercent !== 0
 
   const hasChanges = Boolean(selectedProperty) && ready &&
     !(currentAnalysis && hasSameInputs(currentAnalysis, values))
@@ -345,7 +510,10 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
         setSave({
           status: 'error',
           propertyId: property._id,
-          message: getApiErrorMessage(error, SAVE_ERROR_MESSAGES),
+          message: getApiErrorMessage(error, {
+            ...SAVE_ERROR_MESSAGES,
+            CONFLICT: 'הניתוח עודכן במקביל. פתחו אותו מחדש ונסו שוב.',
+          }),
         })
       }
     }
@@ -467,6 +635,76 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   }
 
   const saveForProperty = save.propertyId === selectedProperty?._id ? save : null
+  function openPdfPreview() {
+    if (!selectedProperty || !ready) return
+    setExportError('')
+    setPreviewOpen(true)
+  }
+
+  function togglePdfSection(section) {
+    setPdfSections(current => {
+      const next = !current[section]
+      if (section === 'baselineProfit' && next) {
+        setPdfHoldingYears({
+          5: false,
+          10: false,
+          20: false,
+          25: false,
+          30: false,
+          [baselineHoldingYears]: true,
+        })
+      }
+      if (section === 'scenarioProfit' && next) {
+        setPdfScenarioHoldingYears({
+          5: false,
+          10: false,
+          20: false,
+          25: false,
+          30: false,
+          [scenarioHoldingYears]: true,
+        })
+      }
+      return {
+        ...current,
+        [section]: next,
+      }
+    })
+  }
+
+  function togglePdfHoldingYear(year) {
+    setPdfHoldingYears(current => ({
+      ...current,
+      [year]: !current[year],
+    }))
+  }
+
+  function togglePdfScenarioHoldingYear(year) {
+    setPdfScenarioHoldingYears(current => ({
+      ...current,
+      [year]: !current[year],
+    }))
+  }
+
+  async function exportPdf() {
+    if (!previewRef.current || exportingPdf) return
+
+    setExportingPdf(true)
+    setExportError('')
+    try {
+      const title = selectedProperty?.title
+        || selectedProperty?.address
+        || selectedProperty?.city
+        || 'ניתוח-עסקה'
+      const filename = `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').slice(0, 80)}-ניתוח.pdf`
+      await exportElementToPdf(previewRef.current, filename)
+      setPreviewOpen(false)
+    } catch {
+      setExportError('לא הצלחנו לייצא את הניתוח לקובץ PDF. נסו שוב.')
+    } finally {
+      setExportingPdf(false)
+    }
+  }
+
   let saveStatus = null
   if (saveForProperty?.status === 'saving') {
     saveStatus = {
@@ -489,7 +727,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   }
 
   return (
-    <section className="analysis-page">
+    <section className="analysis-page" ref={analysisPageRef}>
       <header className="analysis-page-header">
         <div>
           <div className="analysis-breadcrumb">
@@ -499,9 +737,15 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
           <h1>ניתוח כדאיות השקעה</h1>
           <p>קבלו החלטות על בסיס נתונים, לא תחושות. כל ניתוח נשמר אוטומטית בהיסטוריה.</p>
         </div>
-        {currentAnalysis && (
-          <Link className="analysis-history-link" to="/saved">היסטוריה</Link>
-        )}
+        <button
+          type="button"
+          className="analysis-export-button"
+          onClick={openPdfPreview}
+          disabled={!selectedProperty || !ready || exportingPdf}
+        >
+          <Eye size={18} aria-hidden="true" />
+          <span>ייצוא ל-PDF</span>
+        </button>
         {saveStatus && (
           <div
             className={`analysis-autosave is-${saveStatus.tone}`}
@@ -514,6 +758,283 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
         )}
       </header>
 
+      {previewOpen && ready && (
+        <div className="analysis-pdf-overlay" role="dialog" aria-modal="true" aria-label="תצוגה מקדימה לפני ייצוא PDF">
+          <div className="analysis-pdf-dialog">
+            <div className="analysis-pdf-dialog-header">
+              <div>
+                <h2>תצוגה מקדימה של ה-PDF</h2>
+              </div>
+              <button
+                type="button"
+                className="analysis-pdf-close"
+                aria-label="סגירת התצוגה המקדימה"
+                onClick={() => setPreviewOpen(false)}
+                disabled={exportingPdf}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="analysis-pdf-section-picker" aria-label="בחירת סקשנים ל-PDF">
+              <strong>סקשנים שיופיעו ב-PDF</strong>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={pdfSections.baselineProfit}
+                  onChange={() => togglePdfSection('baselineProfit')}
+                />
+                רווח לאחר החזקה בנכס
+              </label>
+              {pdfSections.baselineProfit && [5, 10, 20, 25, 30].map(years => (
+                <label key={years}>
+                  <input
+                    type="checkbox"
+                    checked={pdfHoldingYears[years]}
+                    onChange={() => togglePdfHoldingYear(years)}
+                  />
+                  {years} שנים
+                </label>
+              ))}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={pdfSections.scenario}
+                  onChange={() => togglePdfSection('scenario')}
+                  disabled={!scenarioMetrics || !hasScenarioChange}
+                />
+                בדיקת תרחיש
+              </label>
+              {pdfSections.scenario && scenarioMetrics && hasScenarioChange && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={pdfSections.scenarioProfit}
+                    onChange={() => togglePdfSection('scenarioProfit')}
+                  />
+                  רווח התרחיש לאחר החזקה
+                </label>
+              )}
+              {pdfSections.scenario && pdfSections.scenarioProfit && scenarioMetrics && hasScenarioChange &&
+                [5, 10, 20, 25, 30].map(years => (
+                  <label key={years}>
+                    <input
+                      type="checkbox"
+                      checked={pdfScenarioHoldingYears[years]}
+                      onChange={() => togglePdfScenarioHoldingYear(years)}
+                    />
+                    תרחיש · {years} שנים
+                  </label>
+                ))}
+            </div>
+
+            <div className="analysis-pdf-preview" ref={previewRef} dir="rtl">
+              <header className="analysis-pdf-preview-header">
+                <h2>דוח ניתוח כדאיות השקעה</h2>
+                <p>{selectedProperty?.title || selectedProperty?.address || selectedProperty?.city || 'נכס'}</p>
+              </header>
+
+              <section className="analysis-pdf-section">
+                <h3>פרטי הנכס</h3>
+                <div className="analysis-pdf-grid">
+                  {[
+                    ['כתובת', selectedProperty?.address || selectedProperty?.location || 'לא צוין'],
+                    ['עיר', selectedProperty?.city || 'לא צוינה'],
+                    ['מחיר הנכס', formatCurrency(metrics.purchasePrice)],
+                    ['שטח', selectedProperty?.size ? `${selectedProperty.size} מ"ר` : 'לא צוין'],
+                    ['חדרים', selectedProperty?.rooms ? `${selectedProperty.rooms}` : 'לא צוין'],
+                    ['קומה', selectedProperty?.floor ? `${selectedProperty.floor}` : 'לא צוינה'],
+                  ].map(([label, value]) => (
+                    <div key={label}><span>{label}</span><strong>{value}</strong></div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="analysis-pdf-section">
+                <h3>נתוני העסקה והחישוב</h3>
+                <div className="analysis-pdf-grid">
+                  {[
+                    ['מחיר רכישה', formatCurrency(metrics.purchasePrice)],
+                    ['הון עצמי', formatCurrency(metrics.equity)],
+                    ['שכירות חודשית', formatCurrency(metrics.monthlyRent)],
+                    ['הוצאות חודשיות', formatCurrency(metrics.monthlyExpenses)],
+                    ['ריבית שנתית', `${metrics.interestRate}%`],
+                    ['תקופת משכנתה', `ל ${metrics.mortgageYears} שנה`],
+                    ['סכום מימון', formatCurrency(metrics.loanAmount)],
+                    ['החזר משכנתה חודשי', formatCurrency(metrics.monthlyMortgagePayment)],
+                  ].map(([label, value]) => (
+                    <div key={label}><span>{label}</span><strong dir="ltr">{value}</strong></div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="analysis-pdf-section">
+                <h3>מדדי כדאיות</h3>
+                <div className="analysis-pdf-grid">
+                  {[
+                    ['ציון כדאיות', `${calculateInvestmentScore(metrics)}/100`],
+                    ['תשואה שנתית ברוטו', `${metrics.grossYield.toFixed(2)}%`],
+                    ['תשואה נטו', `${metrics.netYield.toFixed(2)}%`],
+                    ['Cap Rate', `${metrics.capRate.toFixed(2)}%`],
+                    ['תזרים חודשי', formatCurrency(metrics.monthlyCashFlow)],
+                    ['Cash-on-Cash', `${metrics.cashOnCash.toFixed(2)}%`],
+                    ['יחס מימון', `${metrics.loanToValue.toFixed(2)}%`],
+                    ['יחס כיסוי חוב', metrics.debtCoverageRatio === Infinity
+                      ? 'ללא חוב'
+                      : `${metrics.debtCoverageRatio.toFixed(2)}x`],
+                  ].map(([label, value]) => (
+                    <div key={label}><span>{label}</span><strong dir="ltr">{value}</strong></div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="analysis-pdf-section">
+                <h3>תחזית שווי הנכס</h3>
+                <p className="analysis-pdf-growth-note">אחוז עליית ערך שנתי: {annualGrowthRate}%</p>
+                <div className="analysis-pdf-grid analysis-pdf-growth-grid">
+                  {[0, 5, 10, 15].map(year => (
+                    <div key={year}>
+                      <span>{year === 0 ? 'היום' : `שנה ${year}`}</span>
+                      <strong dir="ltr">
+                        {formatCurrency(projectPropertyValue(metrics.purchasePrice, annualGrowthRate, year))}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {pdfSections.baselineProfit && (
+              <section className="analysis-pdf-section">
+                <h3>רווח לאחר החזקה בנכס</h3>
+                <p className="analysis-pdf-growth-note">
+                  החישוב כולל עליית ערך שנתית של {annualGrowthRate}%,
+                  תזרים שכירות והוצאות קבועים, ובניכוי יתרת המשכנתה בסוף התקופה.
+                </p>
+                {[5, 10, 20, 25, 30].filter(years => pdfHoldingYears[years]).map(years => {
+                  const projected = calculateProjectedInvestment(
+                    metrics,
+                    annualGrowthRate,
+                    years
+                  )
+                  const investedEquity = Number(metrics.equity) || 0
+                  const profitPercent = investedEquity > 0
+                    ? (projected.netProfit / investedEquity) * 100
+                    : null
+
+                  return (
+                    <div className="analysis-pdf-projection" key={years}>
+                      <h4>{years} שנים</h4>
+                      <div className="analysis-pdf-grid">
+                        {[
+                          ['רווח לאחר החזקה', formatCurrency(projected.netProfit)],
+                          ['תשואה על ההון המושקע', profitPercent === null ? '—' : `${profitPercent.toFixed(1)}%`],
+                          ['שווי הנכס הצפוי', formatCurrency(projected.projectedPropertyValue)],
+                          ['עליית / ירידת ערך הנכס', formatCurrency(projected.propertyValueChange)],
+                          ['רווח / הפסד מתזרים השכירות', formatCurrency(projected.cumulativeCashFlow)],
+                          ['יתרת המשכנתה בסוף התקופה', formatCurrency(projected.remainingMortgageBalance)],
+                          ['הון עצמי שהושקע', formatCurrency(projected.equity)],
+                        ].map(([label, value]) => (
+                          <div key={label}><span>{label}</span><strong dir="ltr">{value}</strong></div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+              </section>
+              )}
+
+              {scenarioMetrics && hasScenarioChange && pdfSections.scenario && (
+                <>
+                  <section className="analysis-pdf-section">
+                    <h3>בדיקת תרחיש</h3>
+                    <p className="analysis-pdf-growth-note">
+                      שינוי בריבית: {scenarioRateChange > 0 ? '+' : ''}{scenarioRateChange}% ·
+                      {' '}הון עצמי נוסף: {formatCurrency(cappedAdditionalEquity)} ·
+                      {' '}חודשים ללא שוכר: {scenarioVacantMonths} ·
+                      {' '}ירידת ערך הנכס: {scenarioDepreciationPercent}%
+                    </p>
+                    <div className="analysis-pdf-grid">
+                      {[
+                        ['ריבית סופית', `${scenarioInterestRate}%`],
+                        ['הון עצמי סופי', formatCurrency(Number(values.equity) + cappedAdditionalEquity)],
+                        ['שכירות לתרחיש', formatCurrency(scenarioMetrics.monthlyRent)],
+                        ['תזרים חודשי · בסיס', formatCurrency(metrics.monthlyCashFlow)],
+                        ['תזרים חודשי · תרחיש', formatCurrency(scenarioMetrics.monthlyCashFlow)],
+                        ['שינוי בתזרים', `${scenarioMetrics.monthlyCashFlow - metrics.monthlyCashFlow >= 0 ? '+' : ''}${formatCurrency(scenarioMetrics.monthlyCashFlow - metrics.monthlyCashFlow)}`],
+                        ['ציון בתרחיש', `${calculateInvestmentScore(scenarioMetrics)}/100`],
+                        ['ערך הנכס בתרחיש', formatCurrency(scenarioMetrics.marketValue)],
+                      ].map(([label, value]) => (
+                        <div key={label}><span>{label}</span><strong dir="ltr">{value}</strong></div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {pdfSections.scenarioProfit && (
+                  <section className="analysis-pdf-section">
+                    <h3>רווח לאחר החזקה בנכס · תרחיש</h3>
+                    <p className="analysis-pdf-growth-note">
+                      החישוב לפי הנתונים המעודכנים בתרחיש, עם עליית ערך שנתית של {annualGrowthRate}%.
+                    </p>
+                    {[5, 10, 20, 25, 30].filter(years => pdfScenarioHoldingYears[years]).map(years => {
+                      const projected = calculateProjectedInvestment(
+                        scenarioMetrics,
+                        annualGrowthRate,
+                        years
+                      )
+                      const investedEquity = Number(scenarioMetrics.equity) || 0
+                      const profitPercent = investedEquity > 0
+                        ? (projected.netProfit / investedEquity) * 100
+                        : null
+
+                      return (
+                        <div className="analysis-pdf-projection" key={years}>
+                          <h4>{years} שנים</h4>
+                          <div className="analysis-pdf-grid">
+                            {[
+                              ['רווח לאחר החזקה', formatCurrency(projected.netProfit)],
+                              ['תשואה על ההון המושקע', profitPercent === null ? '—' : `${profitPercent.toFixed(1)}%`],
+                              ['שווי הנכס הצפוי', formatCurrency(projected.projectedPropertyValue)],
+                              ['עליית / ירידת ערך הנכס', formatCurrency(projected.propertyValueChange)],
+                              ['רווח / הפסד מתזרים השכירות', formatCurrency(projected.cumulativeCashFlow)],
+                              ['יתרת המשכנתה בסוף התקופה', formatCurrency(projected.remainingMortgageBalance)],
+                              ['הון עצמי שהושקע', formatCurrency(projected.equity)],
+                            ].map(([label, value]) => (
+                              <div key={label}><span>{label}</span><strong dir="ltr">{value}</strong></div>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </section>
+                  )}
+                </>
+              )}
+
+              <footer className="analysis-pdf-preview-footer">
+                החישובים להמחשה בלבד ואינם כוללים מסים, עלויות רכישה או הבטחת תשואה.
+              </footer>
+            </div>
+
+            <div className="analysis-pdf-dialog-footer">
+              <button type="button" className="analysis-pdf-cancel" onClick={() => setPreviewOpen(false)} disabled={exportingPdf}>
+                ביטול
+              </button>
+              <button type="button" className="analysis-pdf-save" onClick={exportPdf} disabled={exportingPdf}>
+                {exportingPdf
+                  ? <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+                  : <Download size={18} aria-hidden="true" />}
+                <span>{exportingPdf ? 'מייצא PDF…' : 'שמירת PDF'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {exportError && (
+        <p className="analysis-feedback is-error" role="alert">
+          {exportError}
+        </p>
+      )}
       {saveForProperty?.status === 'error' && (
         <p className="analysis-feedback is-error" role="alert">
           {saveForProperty.message}
@@ -535,7 +1056,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
           <PropertySelector
             properties={savedProperties}
             selectedProperty={selectedProperty}
-            purchasePrice={metrics.purchasePrice}
+            purchasePrice={metrics?.purchasePrice ?? 0}
             onSelect={selectProperty}
             onAddFromLink={addPropertyFromLink}
             isSaved={isSaved}
@@ -558,13 +1079,14 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
           {ready ? <InvestmentMetrics metrics={metrics} /> : (
             <p className="analysis-feedback" role="status">
-              {values.monthlyRent === ''
-                ? 'השלימו שכירות חודשית צפויה כדי לחשב תזרים, תשואה וציון לנכס.'
+              {!purchasePriceValid
+                ? 'הזינו מחיר רכישה תקין כדי להציג את החישובים והניתוחים.'
                 : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
             </p>
           )}
 
           <InvestmentForm
+            key={selectedProperty._id}
             values={values}
             onChange={updateInput}
             rent={{
@@ -576,7 +1098,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
             }}
             interestRate={inputs.interestRate}
             mortgageYears={inputs.mortgageYears}
-            loanAmount={metrics.loanAmount}
+            loanAmount={metrics?.loanAmount ?? 0}
             equityLocked
           />
 
@@ -589,6 +1111,8 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
             <InvestmentScore
               metrics={metrics}
               annualGrowthRate={annualGrowthRate}
+              holdingYears={baselineHoldingYears}
+              onHoldingYearsChange={setBaselineHoldingYears}
             />
           </div>}
 
@@ -597,11 +1121,21 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
             החישובים להמחשה בלבד ואינם כוללים מסים. התחזית אינה הבטחת
             תשואה.
           </p>
-          <ScenarioChecker
+          {purchasePriceValid && <ScenarioChecker
             inputs={inputs}
             disabled={!ready}
             annualGrowthRate={annualGrowthRate}
-          />
+            rateChange={scenarioRateChange}
+            onRateChange={setScenarioRateChange}
+            additionalEquity={scenarioAdditionalEquity}
+            onAdditionalEquity={setScenarioAdditionalEquity}
+            vacantMonths={scenarioVacantMonths}
+            onVacantMonths={setScenarioVacantMonths}
+            depreciationPercent={scenarioDepreciationPercent}
+            onDepreciationPercent={setScenarioDepreciationPercent}
+            holdingYears={scenarioHoldingYears}
+            onHoldingYearsChange={setScenarioHoldingYears}
+          />}
         </>
       ) : (
         <section className="analysis-empty-state" role="status">

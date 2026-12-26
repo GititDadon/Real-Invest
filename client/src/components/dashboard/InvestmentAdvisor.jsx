@@ -1,0 +1,781 @@
+import { Link } from 'react-router-dom'
+import { calculateMortgagePayment } from '../../utils/investmentCalculations.js'
+import { equityQuestion, personalInputs } from '../../utils/personalFinance.js'
+import { costFields, acquisitionCosts } from '../../utils/acquisitionCosts'
+import { useEffect, useRef, useState } from 'react'
+import { Sparkles, X, Send } from 'lucide-react'
+import { decision } from '../../utils/decision'
+import styles from './InvestmentAdvisor.module.css'
+import {
+  advisorAnswer,
+  advisorInputs,
+  localTopic,
+  investmentBrief,
+  rentConfidence,
+  stressAdvice,
+  flowComparison,
+  missingProfile,
+} from '../../utils/advisor'
+import money from '../../utils/formatCurrency'
+import api from '../../services/api'
+import {
+  estimateFromCbs,
+  describeRentEstimate,
+} from '../../utils/rentEstimate.js'
+
+function financingSummary(draft) {
+  const {
+    purchasePrice,
+    equity,
+    monthlyExpenses,
+    interestRate,
+    mortgageYears,
+  } = draft
+  const valid = [
+    purchasePrice,
+    equity,
+    monthlyExpenses,
+    interestRate,
+    mortgageYears,
+  ].every((n) => n != null && n !== '' && Number.isFinite(+n) && +n >= 0)
+  if (
+    !valid ||
+    !+purchasePrice ||
+    +equity > +purchasePrice ||
+    +interestRate > 100 ||
+    !Number.isInteger(+mortgageYears) ||
+    +mortgageYears < 1 ||
+    +mortgageYears > 50
+  )
+    return null
+  const loan = +purchasePrice - +equity
+  const payment = calculateMortgagePayment(loan, +interestRate, +mortgageYears)
+  return { loan, payment, balance: Math.ceil(payment + +monthlyExpenses) }
+}
+
+const topics = [
+  ['overview', 'האם העסקה משתלמת?'],
+  ['yield', 'איך מחושבת התשואה?'],
+  ['equity', 'כמה הון עצמי נדרש?'],
+  ['fit', 'האם העסקה מתאימה לפרופיל שלי?'],
+  ['risk', 'מהם הסיכונים?'],
+  ['improve', 'איך לשפר את העסקה?'],
+]
+const fields = [
+  ['equity', 'הון עצמי (₪)'],
+  ['monthlyExpenses', 'הוצאות הנכס לחודש (₪)'],
+  ['interestRate', 'ריבית שנתית (%)'],
+  ['mortgageYears', 'שנות הלוואה'],
+]
+export default function InvestmentAdvisor({
+  item,
+  inputs: deal,
+  profile,
+  searchEquity,
+  saved,
+  onClose,
+  onAnalyze,
+}) {
+  const inputs = advisorInputs(deal, profile, searchEquity)
+  const [rooms, setRooms] = useState(saved?.rooms ?? '')
+  const missingRooms = !(Number(item.rooms) > 0)
+  const subject =
+    missingRooms && rooms ? { ...item, rooms: Number(rooms) } : item
+  const stored =
+    inputs.monthlyRent != null &&
+    inputs.monthlyRent !== '' &&
+    +inputs.monthlyRent >= 0
+  const [draft, setDraft] = useState(() => ({
+    ...inputs,
+    monthlyRent: saved?.manual ?? (stored ? inputs.monthlyRent : ''),
+  }))
+  const [target, setTarget] = useState(4.5)
+  const [tab, setTab] = useState('overview')
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [edited, setEdited] = useState(saved?.manual != null)
+  const [editing, setEditing] = useState(false)
+  const dialog = useRef(null)
+  const estimate = stored
+    ? inputs.rentEstimate
+    : rooms
+      ? estimateFromCbs(subject)
+      : null
+  const rent = edited || stored ? draft.monthlyRent : (estimate?.amount ?? '')
+  const calculation = {
+    ...draft,
+    riskTolerance: profile.riskTolerance,
+    monthlyRent: rent,
+    rentSource: edited ? 'user' : inputs.rentSource,
+    rentEstimate: estimate,
+  }
+  const funding = financingSummary(draft)
+  const rentNote = edited
+    ? 'שכירות בהזנה ידנית'
+    : inputs.rentSource === 'estimate'
+      ? describeRentEstimate(estimate)?.source
+      : stored
+        ? 'שכירות מנתוני העסקה'
+        : ''
+  const answerRef = useRef(null)
+  useEffect(() => {
+    if (answer && tab === 'chat')
+      answerRef.current?.scrollIntoView({ block: 'start' })
+  }, [answer, tab])
+
+  useEffect(() => {
+    const el = dialog.current
+    el.showModal()
+    return () => el.close()
+  }, [])
+  const confidence = rentConfidence(calculation)
+  const result = decision(calculation, target)
+  const brief = result && investmentBrief(result, calculation, profile, target)
+  const metrics = result?.metrics,
+    scenarios = result?.stress
+  const missing = missingProfile(profile)
+  const flowNote = flowComparison(deal, calculation, metrics?.full)
+  const showScore = Boolean(
+    metrics?.full && result?.coverage >= 50 && Number.isFinite(result.score),
+  )
+  const scoreConfidence = brief?.weak
+    ? 'נמוכה'
+    : calculation.rentSource === 'estimate' &&
+        estimate?.method === 'comparables'
+      ? 'בינונית'
+      : 'מוגבלת'
+  const costs = acquisitionCosts(draft)
+  const personalGap =
+    draft.availableCapital == null
+      ? null
+      : Math.max(
+          0,
+          +draft.purchasePrice * 0.5 +
+            (costs?.known ?? 0) -
+            draft.availableCapital,
+        )
+  const updateCost = (key, value) => {
+    setDraft((d) => {
+      const next = { ...d, acquisition: { ...d.acquisition, [key]: value } }
+      return d.availableCapital == null
+        ? next
+        : {
+            ...next,
+            equity: Math.min(
+              +next.purchasePrice,
+              Math.max(
+                0,
+                d.availableCapital - (acquisitionCosts(next)?.known ?? 0),
+              ),
+            ),
+          }
+    })
+    setAnswer(null)
+  }
+  const update = (key, value) => {
+    setDraft((d) => ({
+      ...d,
+      [key]: value,
+      ...(key === 'equity' ? { availableCapital: null } : {}),
+    }))
+    setAnswer(null)
+    if (key === 'monthlyRent') {
+      setEditing(true)
+      setEdited(true)
+    }
+  }
+  const local = (id, label) => {
+    let text = advisorAnswer(id, calculation, target)
+    if (brief) {
+      if (id === 'overview')
+        text = [brief.headline, brief.reason, brief.fit, brief.actions[0]].join(
+          '\n\n',
+        )
+      if (id === 'improve')
+        text = [
+          'מחיר תיאורטי ליעד ברוטו של ' +
+            target +
+            '% היא ' +
+            money(brief.ceiling) +
+            '. אין כאן הערכת שווי שוק.',
+          ...brief.actions,
+        ].join('\n\n')
+      if (id === 'risk' && scenarios) {
+        const worst = scenarios.rows.reduce((a, b) =>
+          a.cash <= b.cash ? a : b,
+        )
+        text = [
+          'הסיכון התזרימי הגדול ביותר בסימולציה הוא ' + worst.name + '.',
+          'התזרים החודשי במקרה זה הוא ' + money(worst.cash) + '.',
+          stressAdvice(worst, metrics.full.monthlyCashFlow),
+        ].join('\n\n')
+      }
+      if (id === 'fit') text = brief.fit
+      if (id === 'rent')
+        text =
+          'השכירות בחישוב היא ' + money(+rent) + ' לחודש. ' + (rentNote || '')
+    }
+    const action = {
+      overview: 'בדקו את השכירות מול חוזה עדכני ואת הוצאות הנכס בפועל.',
+      yield: 'השוו את השכירות לדירות דומות באזור לפני קביעת מחיר ההצעה.',
+      equity: 'השלימו את עלויות הרכישה ובדקו כמה הון יישאר למימון הנכס.',
+      fit: missing.length
+        ? 'השלימו את הפרופיל כדי לדייק את ההשוואה.'
+        : 'בדקו כמה יישאר בתקציב החודשי לאחר ההחזר.',
+    }[id]
+    setAnswer({
+      question: label,
+      text,
+      action,
+    })
+  }
+  async function ask(e) {
+    e.preventDefault()
+    const q = question.trim()
+    if (!q || busy) return
+    const known = topics.find(([id]) => id === localTopic(q))
+    if (known) {
+      local(...known)
+      setQuestion('')
+      return
+    }
+    const personal = equityQuestion(q, calculation, target)
+    if (personal) {
+      setDraft(personalInputs(q, calculation))
+      setAnswer({ question: q, text: personal })
+      setQuestion('')
+      return
+    }
+    if (/פער.*תזרים|תזרים.*(?:שונה|דשבורד|פער)/.test(q)) {
+      setAnswer({ question: q, text: flowNote })
+      setQuestion('')
+      return
+    }
+    if (/מחיר מומלץ|כמה להציע|כמה כדאי לשלם|מחיר רכישה|מה המחיר/.test(q)) {
+      local('improve', q)
+      setQuestion('')
+      return
+    }
+    if (/מקור השכירות|אומדן השכירות|השכירות המשוערת/.test(q)) {
+      local('rent', q)
+      setQuestion('')
+      return
+    }
+    if (/הכנסה|משכורת|שכר נטו|פרופיל|מתאים לי|מתאימה לי|בתקציב/.test(q)) {
+      setAnswer({
+        question: q,
+        text: [
+          brief?.fit,
+          profile.monthlyIncome != null && profile.monthlyExpenses != null
+            ? 'היתרה מבוססת על הכנסות והוצאות הפרופיל. אין בכך אישור מימון.'
+            : 'חסרים נתוני הכנסה או הוצאות מאומתים לבדיקת היתרה החודשית.',
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+      })
+      return
+    }
+    if (q.length < 2) return
+    setBusy(true)
+    setAnswer(null)
+    try {
+      const { data } = await api.post(
+        '/ai/advisor',
+        {
+          question: q,
+          context: {
+            price: +draft.purchasePrice,
+            grossYield: metrics?.grossYield ?? null,
+            cashFlow: metrics?.full?.monthlyCashFlow ?? null,
+            stressScore: scenarios?.score ?? null,
+          },
+        },
+        { timeout: 15000 },
+      )
+      setAnswer({
+        question: q,
+        text: String(data.answer).replace(/\*\*/g, '').replace(/`/g, ''),
+        ai: true,
+      })
+      setQuestion('')
+    } catch {
+      setAnswer({
+        error: true,
+        question: q,
+        text: 'המענה החופשי אינו זמין כרגע. אפשר להמשיך עם השאלות המובנות והסימולציות ללא AI.',
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const close = () =>
+    onClose({
+      rooms,
+      manual: edited && rent !== '' && +rent >= 0 ? rent : null,
+    })
+  return (
+    <dialog
+      ref={dialog}
+      className="rv-advisor"
+      dir="rtl"
+      aria-labelledby="rv-advisor-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+    >
+      <header>
+        <div>
+          <small>REALVEST INTELLIGENCE</small>
+          <h2 id="rv-advisor-title">
+            <Sparkles size={20} /> יועץ השקעות חכם
+          </h2>
+        </div>
+        <button aria-label="סגירת היועץ" onClick={close}>
+          <X size={20} />
+        </button>
+      </header>
+      <div className="rv-advisor-property">
+        {item.image && <img src={item.image} alt="" />}
+        <div>
+          <strong>
+            {[
+              subject.rooms ? `${subject.rooms} חדרים` : item.type,
+              item.area,
+              item.city,
+            ]
+              .filter(Boolean)
+              .join(' · ') || item.title}
+          </strong>
+          <h3>{money(+draft.purchasePrice)}</h3>
+        </div>
+      </div>
+      <nav aria-label="תצוגת היועץ">
+        {[
+          ['overview', 'סקירה'],
+          ['chat', 'שאלות ליועץ'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            aria-pressed={tab === id}
+            onClick={() => {
+              setTab(id)
+              dialog.current.scrollTop = 0
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="rv-advisor-content">
+        {tab === 'overview' && (
+          <section className={styles.verdict}>
+            <div className={styles.summary}>
+              <div>
+                <small>{showScore ? 'ציון השקעה ראשוני' : 'ציון השקעה'}</small>
+                <h3>{brief?.headline ?? 'חסר נתון שכירות לחישוב הציון'}</h3>
+              </div>
+              <div
+                className={styles.score}
+                role="img"
+                aria-label={
+                  showScore
+                    ? 'ציון ראשוני ' + result.score + ' מתוך 100'
+                    : 'אין מספיק נתונים לציון'
+                }
+              >
+                <b>{showScore ? result.score : '—'}</b>
+                {showScore && <span>מתוך 100</span>}
+              </div>
+            </div>
+            {brief && <p>{brief.reason}.</p>}
+            {metrics && (
+              <div className={styles.metrics}>
+                <div>
+                  <small>תשואה ברוטו</small>
+                  <b>{metrics.grossYield.toFixed(2)}%</b>
+                </div>
+                <div>
+                  <small>תזרים חודשי</small>
+                  <b>
+                    {metrics.full ? money(metrics.full.monthlyCashFlow) : '—'}
+                  </b>
+                </div>
+                <div>
+                  <small>שכירות לחודש</small>
+                  <b>{money(+rent)}</b>
+                </div>
+              </div>
+            )}
+            <small>
+              {showScore ? (
+                <>
+                  <strong>
+                    אמינות {scoreConfidence} · כיסוי מדדים {result.coverage}%
+                  </strong>
+                  {brief.weak
+                    ? 'השכירות נגזרה מתשואה כללית. יש לאמת אותה מול חוזה או מודעות דומות לפני החלטה.'
+                    : calculation.rentSource !== 'estimate'
+                      ? 'הציון מבוסס על שכירות שהוזנה ולא אומתה מול השוק.'
+                      : estimate?.method === 'comparables'
+                        ? 'ההשוואה מבוססת על מחירים מבוקשים ולא על חוזים חתומים.'
+                        : estimate?.method === 'cbs'
+                          ? 'השכירות מבוססת על ממוצע עירוני ולא על חוזה בנכס.'
+                          : 'מקור השכירות לא אומת.'}
+                </>
+              ) : metrics ? (
+                'כדי להציג ציון יש להשלים הון עצמי והנחות מימון תקינות.'
+              ) : (
+                'אפשר להזין שכירות לסימולציה. עד אז לא יוצג ציון.'
+              )}
+            </small>
+          </section>
+        )}
+        {tab === 'overview' && !metrics && funding && (
+          <section className="rv-rent-estimate">
+            <small>שכירות חודשית לאיזון לפי הנחות המימון</small>
+            <strong>{money(funding.balance)}</strong>
+            <small>
+              סכום לכיסוי ההחזר וההוצאות בלבד. זה אינו אומדן שכירות בשוק.
+            </small>
+            <div className="rv-decision-part">
+              <span>הלוואה לפי ההון שהוזן</span>
+              <b>{money(funding.loan)}</b>
+            </div>
+            <div className="rv-decision-part">
+              <span>החזר חודשי משוער</span>
+              <b>{money(funding.payment)}</b>
+            </div>
+          </section>
+        )}
+        {tab === 'overview' && draft.availableCapital != null && (
+          <section className="rv-rent-estimate">
+            <div className="rv-decision-part">
+              <span>הון זמין מהשיחה</span>
+              <b>{money(draft.availableCapital)}</b>
+            </div>
+            <div className="rv-decision-part">
+              <span>פער הון במימון 50% {costs?.complete ? '' : '(חלקי)'}</span>
+              <b className={personalGap > 0 ? 'rv-negative' : ''}>
+                {money(personalGap)}
+              </b>
+            </div>
+            <small>תרחיש המחשה בלבד, לא אישור מימון.</small>
+          </section>
+        )}
+        {tab === 'overview' && brief && (
+          <>
+            <div className={styles.explain}>
+              <p>{flowNote}</p>
+              {showScore && (
+                <details>
+                  <summary>
+                    איך נקבע הציון? · כיסוי של {result.coverage}%
+                  </summary>
+                  <p>
+                    הציון משקלל את הקרבה ליעד התשואה, את התזרים שנשאר מהשכירות
+                    ואת עמידות העסקה לשינויים. התאמת ההון נכללת רק כשהעלויות
+                    וההון הזמין ידועים.
+                  </p>
+                  {result.parts.map((p) => (
+                    <div className="rv-decision-part" key={p.label}>
+                      <span>
+                        {p.label} ({p.weight}%)
+                      </span>
+                      <b>
+                        {p.value === null
+                          ? 'חסר מידע'
+                          : Math.round(p.value) + '/100'}
+                      </b>
+                    </div>
+                  ))}
+                  <small>
+                    משקלים וספים להמחשה, לא מודל מכויל. הציון מנורמל לפי המדדים
+                    הזמינים.
+                  </small>
+                </details>
+              )}
+            </div>
+            <section className={styles.plan}>
+              <label>
+                יעד תשואה ברוטו לסימולציה
+                <select
+                  aria-label="יעד תשואה ברוטו לסימולציה"
+                  disabled={busy}
+                  value={target}
+                  onChange={(e) => {
+                    setTarget(+e.target.value)
+                    setAnswer(null)
+                  }}
+                >
+                  {[2.5, 3, 3.5, 4, 4.5, 5, 6, 7].map((v) => (
+                    <option key={v} value={v}>
+                      {v}%
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <small>מחיר תיאורטי להשגת יעד התשואה</small>
+              <strong>
+                {brief.ceiling > 0
+                  ? money(brief.ceiling)
+                  : 'אין מחיר חיובי שעומד ביעד'}
+              </strong>
+              <p>{brief.actions[0]}</p>
+              <small>
+                המחיר מניח שכירות קבועה. כדי להעריך מחיר שוק יש להשוות לעסקאות
+                מכירה דומות באזור.
+              </small>
+              <details>
+                <summary>איך לשפר את העסקה?</summary>
+                {brief.actions.slice(1).map((action) => (
+                  <p key={action}>{action}</p>
+                ))}
+              </details>
+            </section>
+            <section className={styles.fit}>
+              <h3>התאמה לפרופיל שלך</h3>
+              <p>{brief.fit}</p>
+            </section>
+          </>
+        )}
+        {missing.length > 0 && (
+          <div className={styles.profile}>
+            <small>להתאמה אישית יש להשלים או לאשר {missing.join(', ')}.</small>
+            <Link to="/profile">להשלמת פרופיל המשקיע</Link>
+          </div>
+        )}
+        {missingRooms && !stored && (!estimate || rooms) && tab !== 'chat' && (
+          <label className="rv-advisor-field">
+            מספר החדרים חסר במודעה · אפשר להשלים אם ידוע
+            <select
+              value={rooms}
+              disabled={busy}
+              onChange={(e) => {
+                setRooms(e.target.value)
+                setAnswer(null)
+              }}
+            >
+              <option value="">בחירת מספר חדרים לצורך אומדן</option>
+              {Array.from({ length: 15 }, (_, i) => 1 + i / 2).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {tab !== 'chat' && (
+          <>
+            <section className="rv-rent-estimate">
+              <div className="rv-rent-heading">
+                <small>שכירות חודשית</small>
+                {rent !== '' && (
+                  <button disabled={busy} onClick={() => setEditing((v) => !v)}>
+                    {editing ? 'סיום' : 'עריכה'}
+                  </button>
+                )}
+              </div>
+              {rent !== '' && +rent >= 0 && <strong>{money(+rent)}</strong>}
+              <small role="status">
+                {rentNote ||
+                  'אין אומדן שכירות עצמאי. אפשר להזין שכירות ידועה או הנחה לסימולציה.'}
+              </small>
+              {(editing || rent === '') && (
+                <label className="rv-advisor-field">
+                  שכירות חודשית (₪)
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    disabled={busy}
+                    value={rent ?? ''}
+                    placeholder="סכום ידוע או הנחה לסימולציה"
+                    onChange={(e) => update('monthlyRent', e.target.value)}
+                  />
+                </label>
+              )}
+              {+rent < 0 && (
+                <small role="alert">יש להזין סכום שאינו שלילי.</small>
+              )}
+              {edited && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    setEdited(false)
+                    setEditing(false)
+                    setDraft((d) => ({ ...d, monthlyRent: inputs.monthlyRent }))
+                    setAnswer(null)
+                  }}
+                >
+                  {stored || estimate ? 'חזרה לערך המקורי' : 'איפוס הזנה'}
+                </button>
+              )}
+            </section>
+            <details>
+              <summary>הנחות מימון והוצאות</summary>
+              <small>
+                הריבית, התקופה והוצאות הנכס הן הנחות הדשבורד וניתנות לעריכה.
+                הוצאות הנכס אינן הוצאות משק הבית.
+              </small>
+              <div className="rv-advisor-fields">
+                {fields.map(([key, label]) => (
+                  <label className="rv-advisor-field" key={key}>
+                    {label}
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      disabled={busy}
+                      value={draft[key] ?? ''}
+                      onChange={(e) => update(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+            </details>
+            {!funding && (
+              <p role="alert">יש להשלים הון עצמי והנחות מימון תקינות.</p>
+            )}
+          </>
+        )}
+        {tab === 'overview' && costs && (
+          <section className="rv-rent-estimate">
+            <details>
+              <summary>עלות רכישה והון נדרש</summary>
+              <small>
+                {costs.complete
+                  ? 'מחיר כולל עלויות שהוזנו'
+                  : 'מחיר בתוספת עלויות שהוזנו · החישוב חלקי'}
+              </small>
+              <strong>{money(costs.total)}</strong>
+              {costs.equity !== null && (
+                <p>
+                  הון עצמי בסימולציה בתוספת עלויות שהוזנו:{' '}
+                  <b>{money(costs.equity)}</b>
+                </p>
+              )}
+
+              <small>
+                הזיני סכומים מאומתים או הנחות עבודה. אפס פירושו שאין הוצאה; שדה
+                ריק פירושו לא ידוע.
+              </small>
+              {costFields.map(([key, label]) => (
+                <label className="rv-advisor-field" key={key}>
+                  {label}
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    disabled={busy}
+                    value={draft.acquisition?.[key] ?? ''}
+                    onChange={(e) => updateCost(key, e.target.value)}
+                  />
+                </label>
+              ))}
+              {costs.rows.map(([label, value]) => (
+                <div className="rv-decision-part" key={label}>
+                  <span>{label}</span>
+                  <b>{value === null ? 'לא ידוע' : money(value)}</b>
+                </div>
+              ))}
+            </details>
+          </section>
+        )}
+        {tab === 'chat' && (
+          <>
+            <p>מה תרצי לבדוק לגבי הנכס{item.city ? ' ב' + item.city : ''}?</p>
+            <div className="rv-advisor-topics">
+              {topics.map(([id, label]) => (
+                <button
+                  key={id}
+                  disabled={busy}
+                  onClick={() => local(id, label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div
+              className={styles.response}
+              ref={answerRef}
+              role="status"
+              aria-live="polite"
+            >
+              {busy
+                ? 'מכין תשובה…'
+                : answer && (
+                    <div className="rv-advisor-scenario">
+                      <strong>{answer.question}</strong>
+                      <div className="rv-answer-body">
+                        {answer.text
+                          .split(
+                            /\n+|(?<=\.)\s+(?=בדקו|יש לאמת|כדי |לאיזון|לחלופין)/,
+                          )
+                          .map((part, index) => (
+                            <p key={index}>
+                              {part
+                                .split(
+                                  /([+-]?\d[\d,]*(?:\.\d+)?(?:[\s\u200e\u200f]*[₪%])?)/g,
+                                )
+                                .map((chunk, i) =>
+                                  i % 2 ? <b key={i}>{chunk}</b> : chunk,
+                                )}
+                            </p>
+                          ))}
+                      </div>
+                      {answer.action && (
+                        <p>
+                          <b>הצעד הבא</b> · {answer.action}
+                        </p>
+                      )}
+                      <small>
+                        {!answer.error && <>{confidence} · </>}
+                        {answer.error
+                          ? 'שירות AI'
+                          : answer.ai
+                            ? 'תשובת AI · יש לאמת'
+                            : 'חישוב מקומי'}
+                      </small>
+                    </div>
+                  )}
+            </div>
+          </>
+        )}
+        {tab === 'chat' && (
+          <form onSubmit={ask}>
+            <label className="rv-advisor-field">
+              שאלה חופשית (אם אין מענה מקומי, השאלה ומדדי העסקה יישלחו לשירות AI
+              חיצוני. אין להזין פרטים מזהים)
+              <input
+                maxLength={350}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="מה תרצי לדעת?"
+              />
+            </label>
+            <button type="submit" disabled={busy || question.trim().length < 2}>
+              <Send size={16} /> שליחה
+            </button>
+          </form>
+        )}
+      </div>
+      <footer className={styles.footer}>
+        <small>
+          החישובים לפני מס ועלויות רכישה שלא הוזנו. אין מדובר בייעוץ אישי.
+        </small>
+        <button
+          className="rd-primary"
+          onClick={() =>
+            onAnalyze({ ...calculation, rentEdited: edited, rentNote }, subject)
+          }
+          disabled={busy || +rent < 0 || !funding}
+        >
+          {metrics?.full ? 'לניתוח העסקה המלא' : 'להמשך בדיקת המימון'}
+        </button>
+      </footer>
+    </dialog>
+  )
+}

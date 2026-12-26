@@ -30,7 +30,7 @@ const riskOptions = [
   },
 ]
 
-const yearOptions = [5, 10, 15, 20, 30]
+const yearOptions = [1, 5, 10, 15, 20, 30]
 
 export default function RiskPreference({
   risk,
@@ -41,7 +41,7 @@ export default function RiskPreference({
     item => item.id === risk
   )
 
-  const years = Number(investmentYears) || 10
+  const years = investmentYears ?? null
 
   const riskLevel =
     risk === 'low' ? 1 :
@@ -49,13 +49,13 @@ export default function RiskPreference({
     risk === 'high' ? 5 : 0
 
   const investmentPeriod =
-    years <= 5
+    years === null ? 'טרם נבחר טווח' : years <= 5
       ? 'השקעה לטווח קצר'
       : years <= 15
         ? 'השקעה לטווח בינוני'
         : 'השקעה לטווח ארוך'
 
-  const sliderProgress = ((years - 1) / 29) * 100
+  const sliderProgress = (((years ?? 1) - 1) / 49) * 100
 
   return (
     <article className="profile-card risk-card">
@@ -164,7 +164,7 @@ export default function RiskPreference({
 
           <span>תקופת השקעה מתוכננת</span>
 
-          <strong>{years}</strong>
+          <strong>{years ?? '—'}</strong>
 
           <span>שנים</span>
 
@@ -178,9 +178,10 @@ export default function RiskPreference({
             type="range"
             className="investment-slider"
             min="1"
-            max="30"
+            max="50"
             step="1"
-            value={years}
+            value={years ?? 1}
+            aria-valuetext={years == null ? 'טרם נבחר טווח' : years + ' שנים'}
             aria-label="טווח השקעה בשנים"
             style={{
               '--slider-progress': `${sliderProgress}%`,
@@ -197,7 +198,7 @@ export default function RiskPreference({
             <span>שנה אחת</span>
             <span>10</span>
             <span>20</span>
-            <span>30 שנים</span>
+            <span>50 שנים</span>
           </div>
 
         </div>

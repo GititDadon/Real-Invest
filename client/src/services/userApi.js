@@ -1,4 +1,5 @@
 import api from './api'
+import { getToken } from './tokenStorage'
 
 // The logged-in user, with the investor profile
 export async function getMe() {
@@ -12,8 +13,10 @@ export async function updateMe(changes) {
   return data.data.user
 }
 
-// Replaces the whole investor profile: fields left out are cleared
+// Discard late profile responses if the signed-in session changed.
 export async function updateInvestorProfile(profile) {
+  const session = getToken()
   const { data } = await api.put('/users/me/investor-profile', profile)
+  if (session !== getToken()) throw new Error('Session changed')
   return data.data.user
 }
