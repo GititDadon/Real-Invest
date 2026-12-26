@@ -83,11 +83,12 @@ export default function Notice({
   )
 }
 
-const LINE_ICONS = { error: CircleAlert, success: CircleCheck }
+const LINE_ICONS = { info: Info, error: CircleAlert, success: CircleCheck }
 
 /**
  * One short line, e.g. under a field. tone: 'help' (grey, no icon),
- * 'error' or 'success' (with their icon). Other props go on the <p>.
+ * 'info', 'error' or 'success' (with their icon). An action in the line is
+ * a <button className="notice-line-action">. Other props go on the <p>.
  */
 export function NoticeLine({ tone = 'help', className = '', children, ...props }) {
   const Icon = LINE_ICONS[tone]
