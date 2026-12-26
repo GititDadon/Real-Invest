@@ -1,30 +1,25 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  Bookmark,
-  X,
-  RefreshCw,
-} from 'lucide-react'
-import { useNavigate, useNavigationType } from 'react-router-dom'
+import { ArrowLeft, Bookmark } from 'lucide-react'
+import { Link, useNavigate, useNavigationType } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
 import { marketPlaces, parseLocalQuery, validLocation } from '../components/dashboard/localQuery'
 import api from '../services/api'
-import {
-  calculateInvestment,
-  calculateInvestmentScore,
-} from '../utils/investmentCalculations'
-import { RentHint } from '../components/common/RentHint'
+import { calculateInvestment } from '../utils/investmentCalculations'
+import { InfoHint, RentHint } from '../components/common/RentHint'
+import Notice, { NoticeLine } from '../components/common/Notice'
+import { PLOT_RENT_HINT } from '../utils/compareMessages'
 import money from '../utils/formatCurrency'
 import SmartRecommendations from '../components/dashboard/SmartRecommendations'
 import { recommendAlternatives } from '../components/dashboard/recommendations'
-import { cachedMarketGet, loadMarket, resultsInfo } from '../components/dashboard/market'
-import SearchSummary from '../components/dashboard/SearchSummary'
+import { cachedMarketGet, loadMarket } from '../components/dashboard/market'
+import { describeEmpty, describeStatus } from '../components/dashboard/dashboardStatus'
 import DashboardHero from '../components/dashboard/DashboardHero'
 import DashboardCardSkeleton from '../components/dashboard/DashboardCardSkeleton'
 import DashboardCardGallery from '../components/dashboard/DashboardCardGallery'
 import OpportunityMap from '../components/dashboard/OpportunityMap'
 import {
+  areaWordOf,
   grossYield,
   isResidential,
   isPlot,
@@ -66,13 +61,26 @@ function toMapProperty(item) {
     price: item.price,
     sizeSqm: item.displaySize,
     rooms: item.rooms,
-    sizeLabel: item.sizeLabel,
+    areaWord: areaWordOf(item),
   }
 }
 
-function useListings(placesKey, paused) {
+// Why a plot has no rent, as on the Compare page; here the rent is entered
+// in the deal check
+const PLOT_HINT = {
+  ...PLOT_RENT_HINT,
+  note: 'אם ידועה שכירות, אפשר להזין אותה בבדיקת העסקה, והתשואה תחושב לפיה.',
+}
+
+/**
+ * The listings of the places (JSON). With fallback, places that have no
+ * listings at all are replaced by Yad2 without a city, and fallbackFrom
+ * names them.
+ */
+function useListings(placesKey, paused, fallback = false) {
   const [get] = useState(() => cachedMarketGet(api.get.bind(api)))
   const [source, setSource] = useState({ items: [], status: 'loading', key: null })
+  const key = placesKey + (fallback ? '|fallback' : '')
   const [attempt, retry] = useState(0)
   useEffect(() => {
     if (paused) return
@@ -83,17 +91,21 @@ function useListings(placesKey, paused) {
       await Promise.resolve()
       if (signal.aborted) return
       try {
-        const data = await loadMarket(get, JSON.parse(placesKey), signal)
-        if (!signal.aborted) setSource({ ...data, key: placesKey, status: 'live' })
+        const places = JSON.parse(placesKey)
+        let data = await loadMarket(get, places, signal)
+        if (fallback && places.length && !data.items.length && !data.failed) {
+          data = { ...(await loadMarket(get, [], signal)), fallbackFrom: places }
+        }
+        if (!signal.aborted) setSource({ ...data, key, status: 'live' })
       } catch {
-        if (!signal.aborted) setSource({ items: [], key: placesKey, status: 'error' })
+        if (!signal.aborted) setSource({ items: [], key, status: 'error' })
       }
     }
     load()
     return () => controller.abort()
-  }, [attempt, placesKey, get, paused])
+  }, [attempt, placesKey, key, fallback, get, paused])
   return {
-    ...(source.key === placesKey ? source : { items: [], status: 'loading' }),
+    ...(source.key === key ? source : { items: [], status: 'loading' }),
     refresh: () => {
       setSource({ items: [], status: 'loading' })
       retry((n) => n + 1)
@@ -145,7 +157,6 @@ function PropertyCard({
     inputs.monthlyRent !== '' && Number.isFinite(inputs.equity) && +inputs.equity <= +inputs.purchasePrice
       ? calculateInvestment(inputs)
       : null
-  const score = result && calculateInvestmentScore(result)
   return (
     <article
       className={
@@ -179,32 +190,25 @@ function PropertyCard({
         <div className="rd-row">
           <div>
             <h3>
-              {item.rooms && item.city
-                ? item.rooms + ' חדרים ב' + item.city
-                : item.title}
+              {isPlot(item) && item.city
+                ? 'מגרש ב' + item.city
+                : item.rooms && item.city
+                  ? item.rooms + ' חדרים ב' + item.city
+                  : item.title}
             </h3>
             {item.area && <small>{item.area}</small>}
             <strong>{money(+inputs.purchasePrice)}</strong>
           </div>
-          {featured && result && (
-            <div
-              className="rd-score"
-              aria-label={'ציון המחשה ' + score + ' מתוך 100'}
-              style={{ '--progress': score + '%' }}
-            >
-              <b>{score}</b>
-            </div>
-          )}
         </div>
         <div className="rd-facts">
-          {item.displaySize ? <span>{item.displaySize} מ״ר · {item.sizeLabel}</span> : <span>שטח —</span>}
+          {item.displaySize ? <span>{item.displaySize} מ״ר {areaWordOf(item)}</span> : <span>שטח —</span>}
           {item.floor != null && item.floor !== '' && (
             <span>
               {Number(item.floor) === 0 ? 'קומת קרקע' : 'קומה ' + item.floor}
             </span>
           )}
           {item.displaySize > 0 && (
-            <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר</span>
+            <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר {areaWordOf(item)}</span>
           )}
           {budget != null && (
             <span className="rd-budget">
@@ -213,7 +217,18 @@ function PropertyCard({
           )}
         </div>
         {isPlot(item) ? (
-          <p className="rd-rent">מגרש · ניתוח שכירות למגורים אינו חל על נכס זה.</p>
+          // No automatic rent for a plot; it can still be checked as a deal
+          <>
+            <p className="rd-rent rent-label">
+              שכירות: לא רלוונטי למגרש
+              <InfoHint {...PLOT_HINT} />
+            </p>
+            <div className="rd-card-actions">
+              <button className="rd-primary" onClick={onOpen}>
+                לבדיקת העסקה <ArrowLeft size={18} />
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <p className="rd-rent rent-label">
@@ -286,7 +301,7 @@ export default function Dashboard() {
     try {
       sessionStorage.setItem(
         returnKey,
-        JSON.stringify({ query, filter, limit, ai: ai?.filters ? ai : null }),
+        JSON.stringify({ query, filter, limit, picked, ai: ai?.filters ? ai : null }),
       )
     } catch {
       /* optional */
@@ -310,28 +325,49 @@ export default function Dashboard() {
     window.scrollTo(0, 0)
   }
   const profile = user?.investorProfile ?? {}
+  const preferred = [...new Set((profile.preferredCities ?? [])
+    .map(city => String(city).trim()).filter(Boolean))]
+  // The search, the opportunity map and the list always show one source:
+  // the search, or the chosen tab (by default the preferred cities)
+  const defaultFilter = preferred.length ? 'preferred' : 'all'
   const [ai, setAi] = useState(previous?.ai || null)
   const [query, setQuery] = useState(previous?.query || '')
-  const [draft, setDraft] = useState('')
+  // The field keeps the search while its results are shown
+  const [draft, setDraft] = useState(previous?.query || '')
   const input = useRef(null)
   const results = useRef(null)
+  // Set by a click on the map: on a narrow screen the list is below the map
+  const pickScroll = useRef(false)
   const [clarify, setClarify] = useState(false)
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = useState(
-    previous?.filter === 'last' ? 'all' : previous?.filter || 'all',
+    previous?.filter && previous.filter !== 'last' ? previous.filter : defaultFilter,
   )
+  // A tab the user chose. Only the default tab, when its preferred cities
+  // have no listings, falls back to all properties
+  const [chosen, setChosen] = useState(Boolean(previous?.filter))
   const criteria = ai?.filters ?? (query ? parseLocalQuery(query) : null)
-  const preferred = [...new Set((profile.preferredCities ?? [])
-    .map(city => String(city).trim()).filter(Boolean))]
-  const places = marketPlaces(criteria, preferred)
-  const favoritesOnly = filter === 'favorites'
-  const market = useListings(JSON.stringify(places), favoritesOnly)
-  const { items } = market
+  const favoritesOnly = !query && filter === 'favorites'
+  // "ערים מועדפות" without preferred cities loads nothing
+  const noPreferred = !query && filter === 'preferred' && !preferred.length
+  // "כל הנכסים" is Yad2 without a city; "ערים מועדפות" and "בתקציב שלי"
+  // load the preferred cities
+  const places = criteria
+    ? marketPlaces(criteria, preferred)
+    : filter === 'all' ? [] : preferred
+  const market = useListings(
+    JSON.stringify(places),
+    favoritesOnly || noPreferred,
+    !query && filter === 'preferred' && !chosen,
+  )
+  const items = noPreferred ? [] : market.items
+  // The tab that is marked: "כל הנכסים" after a fall back
+  const shownFilter = !favoritesOnly && market.fallbackFrom ? 'all' : filter
   // The apartment chosen on the opportunity map
-  const [mapSelected, setMapSelected] = useState(null)
+  const [mapSelected, setMapSelected] = useState(previous?.picked?.id ?? null)
   // The apartment clicked on the map ({ id, order }): its card first, then
-  // the apartments nearest to it on the map
-  const [picked, setPicked] = useState(null)
+  // the apartments nearest to it on the map. Kept on a return from the deal
+  const [picked, setPicked] = useState(previous?.picked || null)
   const [enabled, setEnabled] = useState(Boolean(previous?.ai?.filters))
   const pending = useRef(null)
   useEffect(() => () => pending.current?.abort(), [])
@@ -350,9 +386,9 @@ export default function Dashboard() {
   } = useSavedProperties()
   const status = favoritesOnly
     ? savedStatus === 'ready' ? 'live' : savedStatus === 'error' ? 'error' : 'loading'
-    : market.status
+    : noPreferred ? 'live' : market.status
   const refresh = favoritesOnly ? () => { clearSavedError(); reload() } : market.refresh
-  const partial = !favoritesOnly && market.partial
+  const partial = !favoritesOnly && Boolean(market.partial)
   const favorites = savedProperties.map((property) => property.id)
   // The "marked" filter shows the saved snapshots, even when a property is
   // not in the current search results or was removed from Yad2
@@ -377,10 +413,12 @@ export default function Dashboard() {
     ...defaults,
     equity: criteria?.equity ?? profile.equity ?? null,
   }
+  // The preferred cities are already what was loaded; a search has no tab
+  const listFilter = query || filter === 'preferred' ? 'all' : filter
   const matches = searchListings(
-    favoritesOnly ? savedListings : items, criteria, filter, profile, favorites, terms,
+    favoritesOnly ? savedListings : items, criteria, listFilter, profile, favorites, terms,
   )
-  const alternatives = !partial && status === 'live' && filter === 'all' && !matches.length
+  const alternatives = query && !partial && status === 'live' && !matches.length
     ? recommendAlternatives(items, ai?.filters, terms, profile.budget)
     : []
   // After a click on the map: the order the map gave, while that apartment is
@@ -397,6 +435,17 @@ export default function Dashboard() {
       })
     : matches
   const visible = ordered.slice(0, limit)
+  // On a narrow screen the chosen card is out of sight, under the map
+  useEffect(() => {
+    if (!pickScroll.current) return
+    pickScroll.current = false
+    const card = document.querySelector('.rd-card.rd-picked')
+    if (!card || !window.matchMedia('(max-width: 900px)').matches) return
+    const { top, bottom } = card.getBoundingClientRect()
+    if (top >= 0 && bottom <= window.innerHeight) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    card.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+  }, [picked])
   async function smartSearch(value) {
     if (!value || busy) return input.current?.focus()
     if (enabled && value === query && ai?.filters && !ai.adjusted) return search(value, ai)
@@ -423,6 +472,7 @@ export default function Dashboard() {
     input.current?.focus({ preventScroll: true })
     input.current?.scrollIntoView({ block: 'center' })
   }
+  /** A new search, or '' to leave it (back to the default tab). */
   function search(value, parsed = null) {
     const next = parsed?.filters ?? (value ? parseLocalQuery(value) : null)
     if (next?.unclear || next?.places.some(place => !validLocation(place))) {
@@ -435,11 +485,12 @@ export default function Dashboard() {
     pending.current?.abort()
     setAi(parsed)
     setBusy(false)
-    setDraft('')
+    setDraft(value)
     input.current?.focus({ preventScroll: true })
     setQuery(value)
     setMapSelected(null)
-    setFilter('all')
+    setFilter(value ? 'all' : defaultFilter)
+    setChosen(false)
     setLimit(4)
     setPicked(null)
     if (value) requestAnimationFrame(() => {
@@ -447,6 +498,64 @@ export default function Dashboard() {
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     })
   }
+  /** A tab: it leaves the search and a property picked on the map. */
+  function chooseFilter(id) {
+    if (query) search('')
+    setFilter(id)
+    setChosen(true)
+    setLimit(4)
+    setPicked(null)
+    setMapSelected(null)
+  }
+
+  // Where a search without a city looked (Yad2 is asked for four cities)
+  const asked = [...new Set(places)]
+  const searchedIn = !criteria || criteria.places.length ? null
+    : criteria.region
+      ? { kind: 'region', name: criteria.region, places: asked.slice(0, 4), total: asked.length }
+      : asked.length ? { kind: 'preferred', places: asked.slice(0, 4) } : { kind: 'default' }
+  const tabLabel = Object.fromEntries(filters.map(([id, label]) => [id, label]))
+  const line = status === 'error' ? null : describeStatus({
+    busy,
+    loading: status === 'loading',
+    query,
+    ai,
+    filter: shownFilter,
+    count: matches.length,
+    preferred,
+    failedPlaces: favoritesOnly ? [] : market.failedPlaces ?? [],
+    emptyPlaces: favoritesOnly ? [] : market.emptyPlaces ?? [],
+    fallbackFrom: favoritesOnly ? null : market.fallbackFrom,
+    budget: profile.budget ?? null,
+    picked: Boolean(pickedActive),
+    // A region names its cities instead
+    tooManyPlaces: Boolean(query) && !criteria?.region && asked.length > 4,
+    estimatedRent: Boolean(criteria?.positive || criteria?.minYield != null),
+    searchedIn,
+  })
+  const lineActions = {
+    retry: ['ניסיון נוסף', refresh],
+    unpick: ['ביטול הבחירה', () => {
+      setPicked(null)
+      setMapSelected(null)
+    }],
+    profile: ['בחירת ערים בפרופיל', () => navigate('/profile')],
+    local: ['מעבר לחיפוש מקומי', () => {
+      setEnabled(false)
+      search(query)
+    }],
+  }
+  const empty = !busy && !visible.length && status === 'live' && describeEmpty({
+    query,
+    filter: shownFilter,
+    preferred,
+    budget: profile.budget ?? null,
+    equity: terms.equity,
+    criteria,
+    failed: Boolean(market.failed) && !favoritesOnly,
+    searchedIn,
+  })
+
   return (
     <div className={'rd' + (query ? ' rd-searching' : '')}>
       {advisor && (
@@ -476,6 +585,12 @@ export default function Dashboard() {
           setDraft(value)
         }}
         onSearch={smartSearch}
+        onClear={() => {
+          setClarify(false)
+          if (query) search('')
+          else setDraft('')
+          input.current?.focus({ preventScroll: true })
+        }}
         busy={busy}
         enabled={enabled}
         onToggle={() => {
@@ -483,124 +598,99 @@ export default function Dashboard() {
           if (enabled && ai) search(query)
           setEnabled(!enabled)
         }}
-      />
-      {clarify && !busy && (
-        <p role="status">לא זיהינו את כל התנאים. נא לדייק את החיפוש, למשל ״בעיר קצרין עד מיליון וחצי״. התוצאות הקודמות נשמרו.</p>
-      )}
-      {query && !busy && (
-        <div className="rd-ai-summary">
-          <b>חיפוש פעיל</b> <bdi>{query}</bdi>
-          <button type="button" onClick={() => search('')}>איפוס חיפוש</button>
-        </div>
-      )}
-      <SearchSummary
-        state={busy ? { loading: true } : ai}
-        clear={() => {
-          setEnabled(false)
-          search(query)
-        }}
-      />
+      >
+        {clarify && !busy && (
+          <NoticeLine tone="error" className="rd-search-error" role="alert">
+            לא זיהינו את כל התנאים. נסו לדייק, למשל ״3 חדרים בחיפה עד מיליון וחצי״. התוצאות הקודמות נשארו.
+          </NoticeLine>
+        )}
+      </DashboardHero>
       <OpportunityMap
-        properties={matches.map(toMapProperty)}
+        properties={matches.filter(item => !isPlot(item)).map(toMapProperty)}
+        plotsHidden={matches.filter(isPlot).length}
         loading={Boolean(busy) || (status === 'loading' && !matches.length)}
         budget={profile.budget ?? null}
-        searching={Boolean(query) && status === 'live' && !partial}
+        sourceLabel={query ? 'תוצאות החיפוש' : tabLabel[shownFilter]}
         selectedId={mapSelected}
         onSelect={setMapSelected}
         pickedId={pickedActive ? picked.id : null}
         onPick={(id, order) => {
+          // A second click on the same apartment cancels the choice
+          if (pickedActive && picked.id === id) {
+            setPicked(null)
+            return
+          }
           setPicked({ id, order })
           setLimit(4)
+          pickScroll.current = true
         }}
       />
-      {busy ? (
-        <div className="rd-grid">{skeletonCards()}</div>
-      ) : (
-        <>
-          <div ref={results} className="rd-results" role="region" aria-label="רשימת נכסים">
-            <div className="rd-row rd-heading">
-              <h2>{query ? 'תוצאות החיפוש' : 'הזדמנויות להשקעה'}</h2>
-              {status === 'loading' && (
-                <p role="status">טוענים נכסים…</p>
-              )}
-              {status === 'error' && (
-                <div className="rd-source" role="alert">
-                  {favoritesOnly ? 'טעינת השמורים נכשלה' : 'טעינת הנכסים נכשלה'}
-                  <button title="ניסיון נוסף" aria-label="ניסיון נוסף" onClick={refresh}>
-                    <RefreshCw size={15} />
-                  </button>
-                </div>
-              )}
-              {/* After a search no option is marked: choosing one leaves the
-                  search and shows that option */}
-              <div className="rd-filters" role="group" aria-label="סינון נכסים">
-                {filters.map(([id, label, iconOnly]) => {
-                  const pressed = !query && id === filter
-                  return (
-                    <button
-                      key={id}
-                      aria-pressed={pressed}
-                      aria-label={iconOnly ? label : undefined}
-                      title={iconOnly ? label : undefined}
-                      className={iconOnly ? 'rd-filter-icon' : undefined}
-                      onClick={() => {
-                        if (query) search('')
-                        setFilter(id)
-                        setLimit(4)
-                      }}
-                    >
-                      {iconOnly ? (
-                        <Bookmark
-                          size={17}
-                          fill={pressed ? 'currentColor' : 'none'}
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        label
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div className="rd-results-meta">
-              {status === 'live' && (
-                <span role="status">{resultsInfo({
-                  saved: favoritesOnly,
-                  locations: favoritesOnly
-                    ? [...new Set(savedListings.map(item => item.city).filter(Boolean))]
-                    : market.locations,
-                  matches: matches.length,
-                  total: favoritesOnly ? savedListings.length : items.length,
-                  partial,
-                })}</span>
-              )}
-              {query && <button type="button" onClick={() => editSearch(query)}>עריכת החיפוש</button>}
-              {partial && market.failed && (
-                <span>חלק מהנתונים לא נטענו עבור {market.failedPlaces.join(', ')}. <button onClick={refresh}>ניסיון נוסף</button></span>
-              )}
-              {partial && places.length > 4 && <span>החיפוש מוגבל לארבעה מקומות.</span>}
-              {(criteria?.positive || criteria?.minYield != null) &&
-                <span>התזרים והתשואה מבוססים על שכירות משוערת.</span>}
-            </div>
+      <div ref={results} className="rd-results" role="region" aria-label="רשימת נכסים">
+        <div className="rd-row rd-heading">
+          <h2>{query ? 'תוצאות החיפוש' : 'הזדמנויות להשקעה'}</h2>
+          {/* After a search no option is marked: choosing one leaves the
+              search and shows that option */}
+          <div className="rd-filters" role="group" aria-label="סינון נכסים">
+            {filters.map(([id, label, iconOnly]) => {
+              const pressed = !query && id === shownFilter
+              return (
+                <button
+                  key={id}
+                  aria-pressed={pressed}
+                  aria-label={iconOnly ? label : undefined}
+                  title={iconOnly ? label : undefined}
+                  className={iconOnly ? 'rd-filter-icon' : undefined}
+                  onClick={() => chooseFilter(id)}
+                >
+                  {iconOnly ? (
+                    <Bookmark
+                      size={17}
+                      fill={pressed ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    label
+                  )}
+                </button>
+              )
+            })}
           </div>
-          <SmartRecommendations options={alternatives} onApply={(filters) => {
-            search(query, { ...ai, filters, adjusted: true })
-          }} />
-          {savedError && (
-            <p className="rd-saved-error" role="alert">
-              {savedError}
-              <button
-                type="button"
-                aria-label="סגירת ההודעה"
-                onClick={clearSavedError}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </p>
-          )}
-          <div className="rd-grid">
-            {visible.map((item) => {
+        </div>
+        {/* One line: what the search, the map and the list show now */}
+        {line && (
+          <NoticeLine tone={line.tone} className="rd-status" role="status" aria-live="polite">
+            <span>
+              {line.text}
+              {line.action && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="notice-line-action"
+                    onClick={lineActions[line.action][1]}
+                  >
+                    {lineActions[line.action][0]}
+                  </button>
+                </>
+              )}
+            </span>
+          </NoticeLine>
+        )}
+        {status === 'error' && (
+          <Notice tone="error" role="alert" className="rd-notice" onRetry={refresh}>
+            {favoritesOnly ? 'הנכסים השמורים לא נטענו.' : 'הנכסים לא נטענו.'}
+          </Notice>
+        )}
+      </div>
+      {savedError && (
+        <Notice tone="error" role="alert" className="rd-notice" onClose={clearSavedError}>
+          {savedError}
+        </Notice>
+      )}
+      <div className="rd-grid">
+        {busy
+          ? skeletonCards()
+          : visible.map((item) => {
               const inputs = listingInputs(terms, item)
               return (
                 <PropertyCard
@@ -620,25 +710,38 @@ export default function Dashboard() {
                 />
               )
             })}
-            {status === 'loading' && !visible.length && skeletonCards()}
-          </div>
-          {matches.length > limit && (
-            <button className="rd-more" onClick={() => setLimit(limit + 6)}>
-              הצגת נכסים נוספים
-            </button>
-          )}
-          {!visible.length && status === 'live' && (
-            <div className="rd-empty">
-              <p>{criteria?.positive && terms.equity == null ? 'לסינון לפי תזרים יש להשלים הון עצמי.'
-                : (criteria?.myBudget || filter === 'budget') && profile.budget == null ? 'יש להשלים תקציב השקעה בפרופיל.'
-                : partial ? 'אין התאמות בנתונים שנטענו.'
-                : favoritesOnly ? 'אין נכסים שמורים להצגה.'
-                : filter === 'preferred' && !preferred.length ? 'עדיין לא נבחרו ערים מועדפות.'
-                : 'לא נמצאו נכסים מתאימים ברשימה שנטענה.'}</p>
-            </div>
-          )}
-        </>
+        {!busy && status === 'loading' && !visible.length && skeletonCards()}
+      </div>
+      {!busy && matches.length > limit && (
+        <button className="rd-more" onClick={() => setLimit(limit + 6)}>
+          הצגת נכסים נוספים
+        </button>
       )}
+      {empty && (
+        <div className="rd-empty">
+          <h3>{empty.title}</h3>
+          <p>
+            {empty.text}
+            {empty.action === 'profile' && (
+              <>
+                {' '}
+                <Link to="/profile">מעבר לפרופיל</Link>
+              </>
+            )}
+            {empty.action === 'all' && (
+              <>
+                {' '}
+                <button type="button" className="rd-empty-action" onClick={() => chooseFilter('all')}>
+                  הצגת כל הנכסים
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+      )}
+      <SmartRecommendations options={alternatives} onApply={(filters) => {
+        search(query, { ...ai, filters, adjusted: true })
+      }} />
     </div>
   )
 }

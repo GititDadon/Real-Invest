@@ -51,8 +51,10 @@ fades out after 7 seconds.
 
 ## One line (`NoticeLine`)
 
-13px. `help`: grey (`--text-muted`), no icon. `error`: red with "!".
-`success`: green with ✓.
+13px. `help`: grey (`--text-muted`), no icon. `info`: grey-green with "i"
+(an explanation that is not an error). `error`: red with "!".
+`success`: green with ✓. An action inside a line is an underlined button
+(`notice-line-action`), e.g. "ביטול הבחירה" or "ניסיון נוסף".
 
 ## Text sizes
 
@@ -103,3 +105,33 @@ These are the page-specific choices made while reviewing it:
 - **Nothing to add from the list:** the list opens and says why.
 - **Success messages:** "הנכס ב… נוסף להשוואה." and
   "הנכס ב… נוסף במקום הנכס ב…".
+
+## Decisions on the dashboard
+
+- **One source:** the search field, the opportunity map and the list always
+  show the same properties: the search, or the marked tab (by default
+  "ערים מועדפות"). "כל הנכסים" is Yad2 without a city (מרכז והשרון).
+- **One line under the tabs** says what is shown (`components/dashboard/dashboardStatus.js`).
+  Order: an error (red, "ניסיון נוסף"), then a property picked on the map
+  ("ביטול הבחירה"), then the source with its notes (AI tags, "מוגבל לארבעה
+  מקומות", estimated rent).
+- **The search stays in the field** with an X; no separate "active search" row.
+  A search that is not understood: a red line under the field.
+- **Nothing to show:** the map stays empty with no text; one dashed box in the
+  list says why. Properties without price or size get a note under the map.
+- **Preferred cities with no listings:** the default tab falls back to
+  "כל הנכסים", which is then marked, and the line explains it.
+- **A plot:** "שכירות: לא רלוונטי למגרש" with "?", and "לבדיקת העסקה".
+- **Where a search looked:** a search without a city says so: "לא צוינה עיר,
+  ולכן החיפוש נעשה בערים המועדפות: …" (or במרכז והשרון). A region names the
+  four cities checked: "בדרום נבדקו 4 מתוך 13 ערים: …". With no results the
+  empty box says it instead of the line.
+- **The map:** plots are not drawn (their price per m² is of land), with a
+  note under the map. The tooltip and the green size line show only for the
+  apartment under the mouse or picked, and stay inside the map's frame. On a
+  narrow screen a pick scrolls to its card.
+- **Last analysis not loaded:** "לא נטען כרגע" with "ניסיון נוסף", never
+  "עדיין אין ניתוחים".
+- **AI wording:** no provider or key names. "חיפוש ה־AI לא זמין כרגע, ולכן
+  החיפוש נעשה בלי AI." The switch says the text goes to an external AI service.
+- **No score ring** on dashboard cards.

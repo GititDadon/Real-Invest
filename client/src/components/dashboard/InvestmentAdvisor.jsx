@@ -659,7 +659,7 @@ export default function InvestmentAdvisor({
               )}
 
               <small>
-                הזיני סכומים מאומתים או הנחות עבודה. אפס פירושו שאין הוצאה; שדה
+                הזינו סכומים מאומתים או הנחות עבודה. אפס פירושו שאין הוצאה; שדה
                 ריק פירושו לא ידוע.
               </small>
               {costFields.map(([key, label]) => (
@@ -686,7 +686,7 @@ export default function InvestmentAdvisor({
         )}
         {tab === 'chat' && (
           <>
-            <p>מה תרצי לבדוק לגבי הנכס{item.city ? ' ב' + item.city : ''}?</p>
+            <p>מה תרצו לבדוק לגבי הנכס{item.city ? ' ב' + item.city : ''}?</p>
             <div className="rv-advisor-topics">
               {topics.map(([id, label]) => (
                 <button
@@ -753,7 +753,7 @@ export default function InvestmentAdvisor({
                 maxLength={350}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="מה תרצי לדעת?"
+                placeholder="מה תרצו לדעת?"
               />
             </label>
             <button type="submit" disabled={busy || question.trim().length < 2}>

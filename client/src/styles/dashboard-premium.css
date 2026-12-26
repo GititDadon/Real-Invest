@@ -185,7 +185,6 @@
 }
 .rd-row,
 .rd h2,
-.rd-source,
 .rd-values {
   display: flex;
   align-items: center;
@@ -203,14 +202,6 @@
   letter-spacing: -0.6px;
   color: var(--ink);
   gap: 10px;
-}
-.rd-source {
-  gap: 4px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.rd-source button {
-  padding: 7px;
 }
 /* The title and the filters share a line; the filters wrap below when
    there is no room */
@@ -580,20 +571,6 @@ body:has(.rd-gallery-viewer[open]) {
 .rd-featured .rd-values {
   gap: 40px;
 }
-.rd-score {
-  border-radius: 50%;
-  padding: 6px;
-  background: conic-gradient(var(--pine) var(--progress), var(--wash) 0);
-}
-.rd-score b {
-  background: var(--paper);
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  font-size: 24px;
-}
 .rd-more {
   display: flex;
   margin: 20px auto;
@@ -833,8 +810,7 @@ body:has(.rd-gallery-viewer[open]) {
   }
 }
 .rd-ai-option,
-.rd-ai-option label,
-.rd-ai-summary {
+.rd-ai-option label {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -858,7 +834,6 @@ body:has(.rd-gallery-viewer[open]) {
 .rd-ai-option small {
   font-size: 13px;
 }
-.rd-ai-summary,
 .rd > p[role='status'] {
   padding: 12px 18px;
   background: var(--wash);
@@ -867,17 +842,8 @@ body:has(.rd-gallery-viewer[open]) {
   color: var(--pine);
   overflow-wrap: anywhere;
 }
-.rd-ai-summary {
-  justify-content: flex-start;
-  gap: 14px;
-}
-.rd-ai-summary button {
-  margin-inline-start: auto;
-  text-decoration: underline;
-  font-size: 14px;
-}
 
-/* Saved properties: a listing removed from Yad2, and a failed save */
+/* Saved properties: a listing removed from Yad2 */
 .rd-photo .rd-removed {
   position: absolute;
   z-index: 3;
@@ -894,24 +860,6 @@ body:has(.rd-gallery-viewer[open]) {
 .rd-photo .rd-mark:disabled {
   opacity: 0.6;
   cursor: progress;
-}
-.rd-saved-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-.rd-saved-error button {
-  display: inline-flex;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 .rd-recommendations {
@@ -1060,4 +1008,86 @@ dialog.rv-advisor[open] {
   color: var(--pine);
   background: var(--wash);
   font-weight: 650;
+}
+
+/* One source for the search, the map and the list (see docs/MESSAGES_DESIGN.md) */
+/* The X that clears the search; the browser's own X is hidden */
+.rd form input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+.rd form button.rd-clear {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: #eef1ef;
+  color: var(--muted);
+}
+.rd form button.rd-clear:hover {
+  background: var(--wash);
+  color: var(--pine);
+}
+/* A search that was not understood: red, under the field */
+.rd .rd-search-error {
+  justify-content: center;
+  margin-top: 10px;
+}
+/* The one line under the tabs */
+.rd .rd-status {
+  margin-block: -6px 14px;
+  font-size: 14px;
+}
+.rd .rd-status svg {
+  margin-top: 1px;
+}
+.rd .rd-status button.notice-line-action,
+.rd .rd-empty button.rd-empty-action {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.rd .rd-notice {
+  margin-bottom: 16px;
+}
+/* Nothing to show: one box, the map above it stays empty */
+.rd .rd-empty {
+  border: 1.5px dashed #b9cec5;
+  background: var(--wash);
+  box-shadow: none;
+}
+.rd .rd-empty h3 {
+  margin: 0;
+  color: var(--pine);
+  font-size: 16px;
+  font-weight: 700;
+}
+.rd .rd-empty p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.rd .rd-empty a,
+.rd .rd-empty button.rd-empty-action {
+  color: var(--pine);
+  font-weight: 600;
+  text-decoration: underline;
+}
+/* The "?" next to the rent: ".rd button" padding hid its icon */
+.rd button.rent-hint-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+.rd button.rent-hint-button:hover {
+  background: none;
+}
+
+/* A card scrolled to after a click on the map clears the sticky top bar */
+.rd-card {
+  scroll-margin-top: 88px;
 }

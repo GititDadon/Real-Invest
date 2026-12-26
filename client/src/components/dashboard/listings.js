@@ -1,4 +1,4 @@
-import { regions } from './localQuery.js'
+import { PROPERTY_TYPES, regions } from './localQuery.js'
 import { normalizeCityName } from '../../utils/rentEstimate.js'
 import { calculateInvestment } from '../../utils/investmentCalculations.js'
 import { estimateBaseRent } from '../../utils/rentEstimate.js'
@@ -147,6 +147,11 @@ export function matchCriteria(item, f, terms, budget) {
     return [city, item.area, item.address].some(value =>
       normalize(normalizeCityName(value)).includes(normalize(target)))
   })) return false
+  if (f.propertyTypes?.length && !f.propertyTypes.some(label => {
+    if (label === 'מגרש') return isPlot(item)
+    const key = typeKey(item.type)
+    return PROPERTY_TYPES.find(t => t.label === label)?.types.includes(key)
+  })) return false
   if (f.positive || f.minYield !== null) {
     if (!(item.rent > 0)) return false
     if (f.minYield !== null && grossYield(item.rent, item.price) < f.minYield) return false
@@ -161,6 +166,12 @@ export function matchCriteria(item, f, terms, budget) {
   }
   return true
 }
+// The word after "מ״ר", as on every page (utils/propertyType areaWord)
+const AREA_WORDS = { 'שטח בנוי': 'בנוי', 'שטח קרקע': 'קרקע', 'שטח מדווח': 'כולל' }
+export function areaWordOf(item) {
+  return AREA_WORDS[item?.sizeLabel] ?? 'כולל'
+}
+
 export function isPlot(item) {
   return item.sizeLabel === 'שטח קרקע' ||
     /מגרש|קרקע|חלקה|\b(?:land|plot)\b/i.test(item.type ?? item.title)
@@ -180,7 +191,10 @@ export function isResidential(row) {
   const type = [row?.property_type, row?.propertyType, row?.type]
     .find(value => typeof value === 'string' && value.trim())
   if (!type) return false
-  const key = type.toLowerCase().replace(/['’׳]/g, '').replace(/[-־_–]/g, ' ')
+  return homes.has(typeKey(type))
+}
+
+function typeKey(type) {
+  return String(type ?? '').toLowerCase().replace(/['’׳]/g, '').replace(/[-־_–]/g, ' ')
     .replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim()
-  return homes.has(key)
 }
