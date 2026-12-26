@@ -1,41 +1,33 @@
-export default function SaveEmptyState({
-  hasActiveFilters,
-  hasSearchQuery = false,
-  onResetFilters,
-  onNewAnalysis,
-}) {
+/**
+ * Nothing to show: the dashed green box of the Compare page, centred (see
+ * docs/MESSAGES_DESIGN.md). With a city chosen, a way back to every analysis;
+ * with no analyses at all, a way to the analysis page.
+ */
+export default function SavedEmptyState({ hasCityFilter, onResetFilters, onNewAnalysis }) {
   return (
-    <div className="saved-empty" role="status">
-      <h2 className="saved-empty__title">
-        {hasSearchQuery
-          ? 'אין תוצאות תואמות לחיפוש'
-          : hasActiveFilters
-            ? 'לא נמצאו ניתוחים מתאימים'
-            : 'עוד אין ניתוחים בהיסטוריה'}
-      </h2>
-      <p className="saved-empty__desc">
-        {hasActiveFilters
-          ? 'אפשר לנקות את הסינון או החיפוש כדי להציג את כל הניתוחים.'
-          : 'כל ניתוח השקעה שתעשו יישמר כאן אוטומטית, ותוכלו לחזור אליו בכל עת.'}
-      </p>
-      <div className="saved-empty__actions">
-        {hasActiveFilters && (
-          <button
-            type="button"
-            className="saved-btn btn"
-            onClick={onResetFilters}
-          >
-            איפוס סינון
-          </button>
-        )}
-        <button
-          type="button"
-          className="saved-btn saved-btn--primary btn"
-          onClick={onNewAnalysis}
-        >
-          לניתוח השקעה
-        </button>
-      </div>
-    </div>
+    <section className="saved-empty" role="status">
+      {hasCityFilter ? (
+        <>
+          <h2>אין ניתוחים בעיר הזו</h2>
+          <p>
+            בחרו עיר אחרת או{' '}
+            <button type="button" onClick={onResetFilters}>
+              הציגו את כל הניתוחים
+            </button>
+            .
+          </p>
+        </>
+      ) : (
+        <>
+          <h2>עוד אין ניתוחים שמורים</h2>
+          <p>
+            כל ניתוח השקעה שתעשו יישמר כאן.{' '}
+            <button type="button" onClick={onNewAnalysis}>
+              לניתוח השקעה
+            </button>
+          </p>
+        </>
+      )}
+    </section>
   )
 }

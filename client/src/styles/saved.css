@@ -1,6 +1,5 @@
 /* Saved analyses page */
-.saved-analyses-page,
-.saved-page {
+.saved-analyses-page {
   max-width: 1180px;
   margin: 0 auto;
   padding: 1.25rem 1rem 3rem;
@@ -9,615 +8,464 @@
   box-sizing: border-box;
 }
 
-.saved-analyses-page .saved-header {
-  min-height: 118px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  margin: 0 0 0.45rem;
-  text-align: center;
+/* Soft color behind the top of the page, as on Compare: a white glow over
+   the title, green on the left and peach on the right, by the cards */
+.dashboard-main:has(.saved-analyses-page) {
+  background:
+    radial-gradient(900px 260px at 50% 0, rgba(255, 255, 255, 0.9), transparent 75%),
+    radial-gradient(520px 380px at 0 440px, rgba(160, 196, 176, 0.4), transparent 70%),
+    radial-gradient(480px 360px at 100% 340px, rgba(242, 206, 168, 0.45), transparent 70%),
+    var(--background);
 }
 
-.saved-analyses-page .saved-header__title {
-  margin: 0;
-  color: var(--primary-dark);
-  font-size: clamp(2.15rem, 3.5vw, 3.15rem);
-  font-weight: 900;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-}
-
-.saved-analyses-page .saved-header__subtitle {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.98rem;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.saved-analyses-page .saved-header .saved-btn {
-  display: none;
-}
-
-/* Count summary above the search row */
-.saved-analyses-page .saved-summary-grid {
-  display: flex;
-  justify-content: center;
-  margin: 0 0 1.25rem;
-  direction: rtl;
-}
-
-.saved-analyses-page .saved-summary-card {
-  display: none;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.saved-analyses-page .saved-summary-card:first-child {
-  display: inline-flex;
-  align-items: center;
-  flex-direction: row;
-  gap: 0.35rem;
-  padding: 0.42rem 1.05rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: 0 4px 14px rgba(20, 37, 35, 0.04);
-}
-
-.saved-analyses-page .saved-summary-card:first-child .saved-summary-card__label,
-.saved-analyses-page .saved-summary-card:first-child .saved-summary-card__value,
-.saved-analyses-page .saved-summary-card:first-child .saved-summary-card__text {
-  margin: 0;
-  color: var(--primary-dark);
-  font-size: 0.88rem;
-  font-weight: 800;
-}
-
-/* Search and sort row */
-.saved-analyses-page .saved-filters {
+/* Page title, as on Compare (docs/MESSAGES_DESIGN.md): centred, the line
+   under it says how many analyses are shown */
+.saved-page-header {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) 230px;
-  align-items: center;
-  gap: 1.25rem;
-  width: 100%;
+  justify-items: center;
+  gap: 6px;
   margin: 0 0 1.5rem;
-  direction: rtl;
-  box-sizing: border-box;
+  text-align: center;
 }
 
-.saved-analyses-page .saved-search-box {
-  grid-column: 1;
-  grid-row: 1;
-  width: 100%;
-  min-width: 0;
-  position: relative;
-  direction: rtl;
-}
-
-.saved-analyses-page .saved-filters__input {
-  width: 100%;
-  min-width: 0;
-  min-height: 56px;
-  padding-inline: 2.75rem 2.8rem;
-  border: 1px solid #e5e5e2;
-  border-radius: 16px;
-  background: var(--surface);
+.saved-page-header h1 {
+  margin: 0;
   color: var(--text-primary);
-  box-shadow: 0 7px 20px rgba(20, 37, 35, 0.055);
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.saved-page-header p {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* Filter bar, as on the property pool: one rounded panel over the whole
+   width of the cards. Right to left: the city menu (in the room of the
+   pool's search box), the sort buttons and, while anything differs from
+   the default, the reset icon */
+.saved-analyses-page .saved-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0.85rem;
+  border: 1px solid #e7e3d9;
+  border-radius: 18px;
+  background: #f8f6f1;
   direction: rtl;
-  box-sizing: border-box;
 }
 
-.saved-analyses-page .saved-filters__input::-webkit-search-cancel-button {
-  display: none;
-  -webkit-appearance: none;
+.saved-analyses-page .saved-city-select {
+  flex: 2 1 320px;
+  min-width: 240px;
 }
 
-.saved-search-box__icon {
-  position: absolute;
-  z-index: 2;
-  inset-inline-end: 1.1rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.saved-search-box__clear {
-  position: absolute;
-  z-index: 3;
-  inset-inline-start: 0.75rem;
-  top: 50%;
-  width: 30px;
-  height: 30px;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.saved-search-box__clear:hover {
-  background: var(--primary-light);
-  color: var(--primary);
-}
-
-.saved-analyses-page .saved-filters__input::placeholder {
-  color: #9a9f9d;
-  text-align: right;
-}
-
-.saved-analyses-page .saved-filters__input:focus {
-  border-color: var(--border-hover);
-  outline: 1px solid var(--border-hover);
-  outline-offset: 1px;
+/* The open list is taller here, so more cities show without scrolling */
+.saved-analyses-page .saved-city-select .filter-select-options {
+  max-height: min(460px, 60vh);
 }
 
 .saved-analyses-page .saved-sort-group {
-  grid-column: 2;
-  grid-row: 1;
-  width: 100%;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: none;
+  display: flex;
   align-items: center;
-  gap: 0;
-  justify-self: end;
-  overflow: visible;
-  min-height: 48px;
-  padding: 0.28rem;
-  border-radius: 999px;
-  background: #ece9e2;
-  direction: rtl;
+  gap: 4px;
+  height: 48px;
+  padding: 4px;
+  border: 1px solid #e2e0d8;
+  border-radius: 12px;
+  background: var(--surface);
   box-sizing: border-box;
 }
 
 .saved-analyses-page .saved-sort-btn {
-  width: 100%;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0.38rem 0.2rem;
+  height: 38px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 800;
+  font: inherit;
+  font-size: 0.9rem;
   white-space: nowrap;
   cursor: pointer;
-  box-sizing: border-box;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background-color 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
-  position: relative;
-  z-index: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.saved-analyses-page .saved-sort-btn:hover {
+  color: var(--primary);
 }
 
 .saved-analyses-page .saved-sort-btn.is-active {
-  background: var(--surface);
-  color: var(--primary-dark);
-  box-shadow: 0 2px 8px rgba(20, 37, 35, 0.06);
-  isolation: isolate;
-  z-index: 1;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
 }
 
-.saved-analyses-page .saved-sort-btn:focus,
-.saved-analyses-page .saved-sort-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 2px 8px rgba(20, 37, 35, 0.06);
+.saved-analyses-page .saved-sort-btn:focus-visible,
+.saved-analyses-page .saved-reset-btn:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
 }
 
-.saved-analyses-page .risk-dropdown,
-.saved-analyses-page .saved-filters__select {
-  display: none;
-}
-
-.saved-analyses-page .saved-filters > .saved-btn {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-  min-height: 40px;
-  border-radius: 999px;
-}
-
-/* Card grid */
-.saved-analyses-page .saved-table-wrap {
-  width: 100%;
-  overflow: visible;
-  direction: rtl;
-  background: transparent;
-  box-shadow: none;
-  box-sizing: border-box;
-}
-
-.saved-analyses-page .saved-table {
-  width: 100%;
-  min-width: 0;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
-  direction: rtl;
-}
-
-.saved-analyses-page .saved-table thead {
-  display: none;
-}
-
-.saved-analyses-page .saved-table tbody {
+/* Reset: the turning arrows only, as on the property pool */
+.saved-analyses-page .saved-reset-btn {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  direction: rtl;
-  box-sizing: border-box;
-}
-
-.saved-analyses-page .saved-table tbody tr {
-  min-width: 0;
-  max-width: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: 76px 132px 54px 54px 140px;
-  height: 456px;
-  border: 1px solid #ebe8df;
-  border-radius: 18px;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #e2e0d8;
+  border-radius: 12px;
   background: var(--surface);
-  box-shadow: 0 10px 28px rgba(20, 37, 35, 0.055);
-  box-sizing: border-box;
-  overflow: visible;
-  padding-bottom: 0.9rem;
-  direction: rtl;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  color: #374151;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
 }
 
-.saved-analyses-page .saved-table tbody tr:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 36px rgba(20, 37, 35, 0.09);
+.saved-analyses-page .saved-reset-btn svg {
+  transition: transform 0.4s ease;
 }
 
-.saved-analyses-page .saved-table tbody td {
-  min-width: 0;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  box-sizing: border-box;
-  direction: rtl;
-  text-align: right;
-  vertical-align: middle;
+.saved-analyses-page .saved-reset-btn:hover {
+  border-color: var(--border-hover);
+  background: #f1f5f3;
+  color: var(--primary);
 }
 
-/* Card header */
-.saved-analyses-page .saved-table tbody td:nth-child(1) {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  min-height: 76px;
-  padding: 0.82rem 1.05rem 0.3rem;
+.saved-analyses-page .saved-reset-btn:hover svg {
+  transform: rotate(-180deg);
 }
 
-.saved-card-heading {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  direction: rtl;
+@media (prefers-reduced-motion: reduce) {
+  .saved-analyses-page .saved-reset-btn svg {
+    transition: none;
+  }
 }
 
-.saved-card-heading__text {
+/* Cards, ~300px and up: 3 in a row on a wide screen, 1 on a phone */
+.saved-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+/* One analysis, in the frame of the property pool's cards */
+.saved-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  text-align: right;
-}
-
-.saved-card-heading__text strong {
-  max-width: 100%;
-  color: var(--primary-dark);
-  display: -webkit-box;
-  max-height: 2.5em;
-  font-size: 0.98rem;
-  line-height: 1.28;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.saved-card-price {
-  color: var(--text-secondary);
-  font-family: var(--font-numbers);
-  font-size: 0.82rem;
+.saved-card:hover {
+  box-shadow: 0 10px 24px rgba(20, 37, 35, 0.08);
+  transform: translateY(-2px);
+}
+
+.saved-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 16px 0;
+}
+
+.saved-card__heading {
+  min-width: 0;
+}
+
+.saved-card__heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 18px;
   font-weight: 800;
-  direction: ltr;
-  unicode-bidi: isolate;
-  white-space: nowrap;
+}
+
+.saved-card__heading p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .saved-status {
-  flex: 0 0 auto;
+  flex: none;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   min-height: 26px;
-  padding: 0.28rem 0.52rem;
+  padding: 0 10px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
 
-.saved-status--positive {
+.saved-status.is-positive {
   background: #e7f3ec;
   color: #24745a;
 }
 
-.saved-status--negative {
+.saved-status.is-negative {
   background: #fdebec;
   color: #c32727;
 }
 
-.saved-analyses-page .saved-table tbody td:nth-child(5) {
-  display: none;
+/* The score chart: the line, the fan under it and the score's dot */
+.saved-score-chart {
+  position: relative;
+  height: 90px;
+  margin-top: 20px;
+  direction: ltr;
 }
 
-/* Minimal growth graph */
-.saved-analyses-page .saved-table tbody td.saved-growth-chart-cell {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  width: calc(100% - 2.1rem);
-  height: 132px;
-  margin: 0.1rem 1.05rem 0;
-  padding: 0;
-  border-bottom: 1px solid rgba(20, 37, 35, 0.08);
+.saved-score-chart svg {
   display: block;
-  overflow: hidden;
-}
-
-.saved-growth-chart {
   width: 100%;
   height: 100%;
-  display: block;
-  direction: ltr;
-  overflow: visible;
 }
 
-.saved-growth-chart__grid line {
-  stroke: rgba(36, 75, 67, 0.055);
-  stroke-width: 1;
-}
-
-.saved-growth-chart__area {
-  fill: url(#savedChartFade);
-}
-
-.saved-growth-chart__fan path {
+.saved-score-chart__fan path {
   fill: none;
-  stroke: rgba(83, 112, 100, 0.38);
-  stroke-width: 0.9;
+  stroke-opacity: 0.55;
+  stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
-.saved-growth-chart__line {
+.saved-score-chart__mark {
+  stroke: rgba(36, 75, 67, 0.12);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.saved-score-chart__line {
   fill: none;
-  stroke: #1e7a57;
-  stroke-width: 2.8;
+  stroke: #1e6b4f;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-/* Rent and gross yield rows */
-.saved-analyses-page .saved-table tbody td:nth-child(3),
-.saved-analyses-page .saved-table tbody td:nth-child(4) {
-  min-height: 54px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  padding: 0.34rem 1.05rem;
-  border-bottom: 1px solid #f0eee7;
+.saved-score-dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1e5f4a;
+  box-shadow: 0 1px 4px rgba(20, 37, 35, 0.25);
   box-sizing: border-box;
-  font-size: 0.88rem;
-  direction: rtl;
-}
-
-.saved-analyses-page .saved-table tbody td:nth-child(3) {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  justify-content: space-between;
-}
-
-.saved-analyses-page .saved-table tbody td:nth-child(3)::before {
-  content: "שכירות צפויה";
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.saved-analyses-page .saved-table tbody td:nth-child(4) {
-  grid-column: 1 / -1;
-  grid-row: 4;
-  justify-content: space-between;
-}
-
-.saved-analyses-page .saved-table tbody td:nth-child(4)::before {
-  content: "תשואה ברוטו";
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-/* Dark summary plus action buttons */
-.saved-analyses-page .saved-table tbody td:nth-child(6) {
-  grid-column: 1 / -1;
-  grid-row: 5;
-  min-width: 0;
-  min-height: 140px;
-  display: block;
-  padding: 0.58rem 1.05rem 0.82rem;
-  box-sizing: border-box;
-  overflow: visible;
-  background: transparent;
-}
-
-.saved-card-footer {
-  width: 100%;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.72rem;
-  direction: rtl;
-  box-sizing: border-box;
-  height: 100%;
-}
-
-.saved-card-footer__summary {
-  min-width: 0;
-  min-height: 70px;
-  display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.72rem;
-  border-radius: 12px;
-  background: #0f1f17;
-  color: var(--text-inverse);
-  box-sizing: border-box;
-  direction: rtl;
-  overflow: hidden;
-}
-
-.saved-card-footer__metric {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.12rem;
-  direction: rtl;
-  text-align: right;
-}
-
-.saved-card-footer__metric:first-child {
-  align-items: flex-start;
-  direction: ltr;
-  text-align: left;
-}
-
-.saved-card-footer__metric span {
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.72rem;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-.saved-card-footer__amount {
-  max-width: 100%;
-  color: #e6b44a;
-  font-family: var(--font-numbers);
-  font-size: 1.22rem;
-  line-height: 1.05;
-  direction: ltr;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.saved-card-footer__metric--cashflow .saved-card-footer__amount {
-  color: var(--text-inverse);
-  font-size: 1.22rem;
-}
-
-.saved-actions-group {
-  width: 100%;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  align-items: center;
-  align-content: center;
-  gap: 0.5rem;
-  direction: ltr;
-  box-sizing: border-box;
-  min-height: 44px;
-  margin-top: 0.22rem;
-  margin-top: auto;
-}
-
-.saved-icon-btn {
-  min-width: 0;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--text-muted);
   cursor: pointer;
+  outline: none;
+  transition: transform 0.15s ease;
+}
+
+/* A wider invisible ring, so the small dot is easy to point at */
+.saved-score-dot::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+
+.saved-score-dot:hover,
+.saved-score-dot:focus-visible {
+  transform: scale(1.2);
+}
+
+.saved-score-dot:focus-visible {
+  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.35);
+}
+
+/* A dark bubble above the dot or the cash flow, while pointing at it */
+.saved-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 5;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  direction: rtl;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.saved-tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--text-primary);
+}
+
+.saved-tip b {
+  font-weight: 700;
+}
+
+.saved-score-dot:hover .saved-tip,
+.saved-score-dot:focus-visible .saved-tip,
+.saved-cashflow:hover .saved-tip,
+.saved-cashflow:focus-visible .saved-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Near the card's edges the bubble opens inward */
+.saved-score-dot.is-start .saved-tip {
+  left: -6px;
+  transform: translate(0, 4px);
+}
+
+.saved-score-dot.is-start .saved-tip::after {
+  left: 13px;
+}
+
+.saved-score-dot.is-end .saved-tip {
+  left: auto;
+  right: -6px;
+  transform: translate(0, 4px);
+}
+
+.saved-score-dot.is-end .saved-tip::after {
+  left: auto;
+  right: 8px;
+}
+
+.saved-score-dot.is-start:is(:hover, :focus-visible) .saved-tip,
+.saved-score-dot.is-end:is(:hover, :focus-visible) .saved-tip {
+  transform: translate(0, 0);
+}
+
+/* Rent and gross yield */
+.saved-card__rows {
+  margin: 0;
+  padding: 0 16px;
+}
+
+.saved-card__rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid #eef0ed;
+}
+
+.saved-card__rows dt {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.saved-card__rows dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Cash flow, "ניתוח מלא" and delete */
+.saved-card__foot {
+  display: grid;
+  grid-template-columns: auto 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 6px 16px 16px;
+}
+
+.saved-cashflow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: #f6f1e7;
   box-sizing: border-box;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  outline: none;
 }
 
-.saved-icon-btn--view {
-  display: none;
+.saved-cashflow:focus-visible {
+  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.35);
 }
 
-.saved-icon-btn--delete {
-  grid-column: 1;
-  grid-row: 1;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  align-self: center;
-}
-
-.saved-icon-btn--analysis {
-  grid-column: 2;
-  grid-row: 1;
-  width: 100%;
-  height: 44px;
-  gap: 0.45rem;
-  color: var(--primary-dark);
+.saved-cashflow strong {
+  font-size: 19px;
   font-weight: 800;
-  text-align: center;
-  align-self: center;
+  line-height: 1.1;
 }
 
-.saved-icon-btn--analysis svg {
-  display: none;
+.saved-cashflow.is-positive strong {
+  color: var(--success);
 }
 
-.saved-full-analysis-label {
-  display: inline;
-  width: 100%;
-  text-align: center;
-  line-height: 44px;
+.saved-cashflow.is-negative strong {
+  color: var(--danger);
 }
 
-.saved-icon-btn--analysis:hover {
-  border-color: var(--border-hover);
+.saved-card__open,
+.saved-card__delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.saved-card__open {
+  border-color: #d5e3dc;
   background: var(--primary-light);
   color: var(--primary);
+  font-weight: 800;
 }
 
-.saved-icon-btn--delete:hover {
+.saved-card__open:hover {
+  border-color: var(--border-hover);
+  background: #dde9e3;
+}
+
+.saved-card__delete {
+  padding: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.saved-card__delete:hover {
   border-color: #efbcbc;
   background: var(--danger-bg);
   color: var(--danger);
 }
 
-.saved-num,
-.saved-cashflow--positive,
-.saved-cashflow--negative {
+.saved-card__open:focus-visible,
+.saved-card__delete:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
+}
+
+.saved-num {
   direction: ltr;
   unicode-bidi: isolate;
   font-family: var(--font-numbers);
@@ -625,74 +473,103 @@
   white-space: nowrap;
 }
 
-.saved-cashflow--positive {
-  color: var(--success);
-  font-weight: 800;
+@media (prefers-reduced-motion: reduce) {
+  .saved-card,
+  .saved-score-dot,
+  .saved-tip {
+    transition: none;
+  }
+
+  .saved-card:hover {
+    transform: none;
+  }
 }
 
-.saved-cashflow--negative {
-  color: var(--danger);
-  font-weight: 800;
+/* Loading, errors and nothing to show */
+
+/* While loading: the card's line is a lightly shaded strip */
+.saved-score-chart--skeleton {
+  margin-inline: 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f3f6f4 0%, #e9eeeb 100%);
 }
 
-/* Loading, error and empty states */
-.saved-analyses-page .saved-loading {
-  min-height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  color: var(--text-muted);
+.saved-card--skeleton .saved-card__rows > div {
+  gap: 12px;
 }
 
-.saved-analyses-page .saved-page-error {
-  margin: 0 0 1rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid #efbcbc;
-  border-radius: 12px;
-  background: var(--danger-bg);
-  color: var(--danger);
-  font-weight: 700;
-  direction: rtl;
+/* Then each part fades in from a little below as it scrolls into view,
+   as on the Compare page; cards one after another (--reveal-delay) */
+@keyframes savedReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
+/* Hidden only once JS is ready, so content never stays invisible */
+.saved-analyses-page[data-reveal-ready] [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+}
+
+/* backwards fill: once finished, the card's hover lift works normally */
+.saved-analyses-page [data-reveal][data-revealed] {
+  animation: savedReveal 300ms ease var(--reveal-delay, 0ms) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saved-analyses-page [data-reveal][data-revealed] {
+    animation: none;
+  }
+}
+
+.saved-analyses-page .saved-notice {
+  margin-bottom: 1rem;
+}
+
+/* The dashed green box of the Compare page, centred */
 .saved-analyses-page .saved-empty {
-  min-height: 280px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 2.5rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
+  padding: 30px 20px;
+  border: 1.5px dashed var(--border-hover);
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
   text-align: center;
 }
 
-.saved-analyses-page .saved-empty__title {
+.saved-analyses-page .saved-empty h2 {
   margin: 0;
-  color: var(--primary-dark);
-  font-size: 1.25rem;
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
+.saved-analyses-page .saved-empty p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.saved-analyses-page .saved-empty button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The text of the delete dialog */
 .saved-analyses-page .saved-empty__desc {
   max-width: 520px;
   margin: 0;
   color: var(--text-muted);
   line-height: 1.7;
-}
-
-.saved-analyses-page .saved-empty__actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 0.5rem;
 }
 
 /* Dialogs */
@@ -826,72 +703,17 @@
   color: var(--text-inverse);
 }
 
-@media (min-width: 1180px) {
-  .saved-analyses-page .saved-table tbody td:nth-child(6) {
-    padding-inline: 1.05rem;
-  }
-}
-
-@media (max-width: 1080px) {
-  .saved-analyses-page .saved-table tbody {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .saved-analyses-page .saved-filters {
-    grid-template-columns: minmax(220px, 1fr) 210px;
-  }
-
-  .saved-analyses-page .saved-search-box {
-    grid-column: 1;
-  }
-
-  .saved-analyses-page .saved-sort-group {
-    grid-column: 2;
-  }
-}
-
 @media (max-width: 680px) {
-  .saved-analyses-page,
-  .saved-page {
+  .saved-analyses-page {
     padding-inline: 0.75rem;
   }
 
-  .saved-analyses-page .saved-header {
-    min-height: 150px;
+  .saved-analyses-page .saved-city-select {
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
-  .saved-analyses-page .saved-header__title {
-    font-size: clamp(1.75rem, 9vw, 2.15rem);
-  }
-
-  .saved-analyses-page .saved-header .saved-btn {
-    display: inline-flex;
-  }
-
-  .saved-analyses-page .saved-summary-grid {
-    justify-content: center;
-  }
-
-  .saved-analyses-page .saved-filters {
-    grid-template-columns: 1fr;
-  }
-
-  .saved-analyses-page .saved-sort-group,
-  .saved-analyses-page .saved-search-box,
-  .saved-analyses-page .saved-filters > .saved-btn {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .saved-analyses-page .saved-sort-group {
-    width: 230px;
-    max-width: 100%;
-    justify-self: start;
-  }
-
-  .saved-analyses-page .saved-table tbody {
+  .saved-grid {
     grid-template-columns: 1fr;
   }
 

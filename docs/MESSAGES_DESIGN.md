@@ -71,7 +71,9 @@ fades out after 7 seconds.
 ## Writing rules
 
 - Every sentence ends with a period. A title has none.
-- Numbers are written in digits: "עד 3 נכסים".
+- Numbers are written in digits: "עד 3 נכסים". Except one, written as a
+  word after the noun, as Hebrew says it: "ניתוח אחד, מוכן לפתיחה.", not
+  "ניתוח 1".
 - The same message appears in one place only at any moment. A field's
   placeholder is not repeated in a help line under it.
 - "!" means an error. An explanation is always "?" (`InfoHint`).

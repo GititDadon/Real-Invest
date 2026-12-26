@@ -1,63 +1,47 @@
-import { RiskFilterDropdown } from './SavedUiControls'
+import { RefreshCcw } from 'lucide-react'
+import FilterSelect from '../common/FilterSelect'
 
+const SORT_OPTIONS = [
+  { value: 'date', label: 'החדש ביותר' },
+  { value: 'score', label: 'ציון' },
+  { value: 'yield', label: 'תשואה' },
+]
+
+/**
+ * The filter bar: the city menu (as on the property pool: a search box,
+ * districts as headings), the sort buttons and, while anything differs
+ * from the default, the reset icon. `cityItems` is the menu built by
+ * analysisCityMenu(). Other props (e.g. data-reveal) go on the bar.
+ */
 export default function SavedAnalysisFilters({
-  searchQuery,
-  onSearchChange,
-  riskFilter,
-  onRiskFilterChange,
+  city,
+  cityItems,
+  onCityChange,
   sortBy,
   onSortChange,
   onReset,
   hasActiveFilters,
+  ...barProps
 }) {
   return (
-    <div className="saved-filters" role="region" aria-label="סינון ומיון היסטוריית הניתוחים">
-      <div className="saved-search-box">
-        <svg
-          className="saved-search-box__icon"
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4 4" />
-        </svg>
-        <input
-          type="search"
-          className="saved-filters__input form-input"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="חיפוש לפי עיר או שם נכס..."
-          aria-label="חיפוש לפי עיר או שם נכס"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            className="saved-search-box__clear"
-            onClick={() => onSearchChange('')}
-            aria-label="ניקוי חיפוש"
-            title="ניקוי חיפוש"
-          >
-            ×
-          </button>
-        )}
-      </div>
-
-      <RiskFilterDropdown
-        value={riskFilter}
-        onChange={onRiskFilterChange}
+    <div
+      className="saved-filters"
+      role="region"
+      aria-label="סינון ומיון הניתוחים"
+      {...barProps}
+    >
+      <FilterSelect
+        className="saved-city-select"
+        label="סינון לפי עיר"
+        value={city}
+        items={cityItems}
+        searchLabel="חיפוש עיר..."
+        searchEmpty="לא נמצאה עיר בשם הזה בניתוחים שלך."
+        onChange={onCityChange}
       />
 
       <div className="saved-sort-group" role="group" aria-label="מיון ניתוחים">
-        {[
-          { value: 'date', label: 'החדש ביותר' },
-          { value: 'yield', label: 'ציון' },
-          { value: 'cashFlow', label: 'תזרים' },
-        ].map((option) => (
+        {SORT_OPTIONS.map((option) => (
           <button
             key={option.value}
             type="button"
@@ -73,10 +57,12 @@ export default function SavedAnalysisFilters({
       {hasActiveFilters && (
         <button
           type="button"
-          className="saved-btn btn"
+          className="saved-reset-btn"
           onClick={onReset}
+          aria-label="איפוס סינונים"
+          title="איפוס סינונים"
         >
-          איפוס
+          <RefreshCcw size={18} aria-hidden="true" />
         </button>
       )}
     </div>
