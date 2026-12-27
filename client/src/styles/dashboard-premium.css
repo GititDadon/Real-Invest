@@ -387,7 +387,7 @@
   height: 39px;
   padding: 0;
 }
-/* Top left, as in the deal analysis; below the "removed" badge when shown */
+/* Top left, as in the deal analysis */
 .rd-gallery > .rd-gallery-count {
   position: absolute;
   z-index: 2;
@@ -402,9 +402,6 @@
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;
-}
-.rd-gallery.has-removed > .rd-gallery-count {
-  top: 50px;
 }
 /* Without hover only the save button shows: the arrows, the counter and the
    expand button appear on hover or keyboard focus, as in the deal analysis */
@@ -843,20 +840,6 @@ body:has(.rd-gallery-viewer[open]) {
   overflow-wrap: anywhere;
 }
 
-/* Saved properties: a listing removed from Yad2 */
-.rd-photo .rd-removed {
-  position: absolute;
-  z-index: 3;
-  top: 14px;
-  left: 14px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--danger-bg);
-  color: var(--danger);
-  font-size: 0.8rem;
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-}
 .rd-photo .rd-mark:disabled {
   opacity: 0.6;
   cursor: progress;

@@ -25,15 +25,25 @@ function alreadySaved(savedPropertyId) {
 // request (the list's largest page), so all of them are always shown
 export const MAX_SAVED_PROPERTIES = 50;
 
+// The saved properties the user sees: a listing removed from Yad2 is kept
+// in the database (with its snapshot) but is no longer part of the list,
+// and does not count toward the limit
+function visibleFilter(userId) {
+  return { userId, "availability.status": { $ne: "removed" } };
+}
+
 /** Saves a Yad2 listing for the user (one save per listing, up to 50). */
 export async function saveProperty(userId, { adId, note }) {
-  const existing = await SavedProperty.findOne({ userId, adId }).select("_id").lean();
-  if (existing) {
+  const existing = await SavedProperty.findOne({ userId, adId })
+    .select("_id availability.status")
+    .lean();
+  const hiddenExisting = existing?.availability?.status === "removed";
+  if (existing && !hiddenExisting) {
     throw alreadySaved(existing._id);
   }
 
   // Checked before Yad2 is asked, so a refused save spends no ReefAPI credit
-  const savedCount = await SavedProperty.countDocuments({ userId });
+  const savedCount = await SavedProperty.countDocuments(visibleFilter(userId));
   if (savedCount >= MAX_SAVED_PROPERTIES) {
     throw new AppError("Saved properties limit reached", {
       statusCode: 409,
@@ -43,7 +53,14 @@ export async function saveProperty(userId, { adId, note }) {
   }
 
   // Reuses another user's fresh copy when there is one (no ReefAPI credit)
+  // (a listing removed from Yad2 is refused here as not found)
   const { snapshot, checkedAt } = await getListingSnapshot(adId);
+
+  // The hidden copy of a listing that is back on Yad2 makes room for the
+  // new save (one save per listing)
+  if (hiddenExisting) {
+    await SavedProperty.deleteOne({ _id: existing._id, userId });
+  }
 
   try {
     return await SavedProperty.create({
@@ -65,16 +82,19 @@ export async function saveProperty(userId, { adId, note }) {
   }
 }
 
-/** The user's saved properties, newest first; stale ones are refreshed first. */
+/**
+ * The user's saved properties, newest first; stale ones are refreshed first,
+ * so a listing found removed now is already left out of this answer.
+ */
 export async function listSavedProperties(userId, { page, limit }) {
   const sync = await refreshStaleForUser(userId);
 
   const [items, total] = await Promise.all([
-    SavedProperty.find({ userId })
+    SavedProperty.find(visibleFilter(userId))
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
-    SavedProperty.countDocuments({ userId }),
+    SavedProperty.countDocuments(visibleFilter(userId)),
   ]);
 
   return {

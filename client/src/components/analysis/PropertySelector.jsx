@@ -227,7 +227,6 @@ export default function PropertySelector({
                       <strong>{displayTitle(property)}</strong>
                       <small>
                         {formatCurrency(property.price)}
-                        {property.isRemoved ? ' · הוסר מיד 2' : ''}
                       </small>
                     </span>
                   </li>

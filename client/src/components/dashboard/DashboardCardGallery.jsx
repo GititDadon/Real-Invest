@@ -61,7 +61,7 @@ function useDragToFlip(imageRef, enabled, onFlip) {
  * The photos on a dashboard card, browsed as in the deal analysis: arrows,
  * the keyboard's arrow keys or a sideways drag flip them, and the counter
  * says where you are. Without hover only the card's own buttons (children:
- * the save button, the "removed" badge) show; the arrows, the counter and the
+ * the save button) show; the arrows, the counter and the
  * expand button appear on hover or focus, and always on touch screens. Only
  * the expand button opens the photos full size, browsed the same way; Esc,
  * the close button or a click outside the photo closes them, and the card
@@ -71,7 +71,6 @@ function useDragToFlip(imageRef, enabled, onFlip) {
 export default function DashboardCardGallery({
   images = [],
   title,
-  removed = false,
   children,
 }) {
   const [failed, setFailed] = useState(() => new Set())
@@ -150,7 +149,6 @@ export default function DashboardCardGallery({
     <div
       className={
         'rd-photo rd-gallery' +
-        (removed ? ' has-removed' : '') +
         (cardDrag.dragging ? ' is-dragging' : '')
       }
       role="group"

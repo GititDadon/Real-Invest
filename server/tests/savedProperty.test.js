@@ -277,7 +277,11 @@ describe("/api/saved-properties", () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe("SAVED_LIMIT_REACHED");
     expect(res.body.details.limit).toBe(50);
-    expect(count).toHaveBeenCalledWith({ userId: user._id });
+    // A listing removed from Yad2 does not take a place
+    expect(count).toHaveBeenCalledWith({
+      userId: user._id,
+      "availability.status": { $ne: "removed" },
+    });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
@@ -310,6 +314,35 @@ describe("/api/saved-properties", () => {
 
     expect(res.status).toBe(404);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("POST of a hidden listing (removed from Yad2) returns 404, not 409, and keeps it", async () => {
+    const removed = savedDoc({ userId: user._id, status: "removed", checkedHoursAgo: 48 });
+    vi.spyOn(SavedProperty, "findOne").mockReturnValue(query(removed));
+    const create = vi.spyOn(SavedProperty, "create");
+    const deleteOne = vi.spyOn(SavedProperty, "deleteOne");
+
+    const res = await request(app)
+      .post("/api/saved-properties")
+      .set("Authorization", auth())
+      .send({ url: "nqepigtx" });
+
+    expect(res.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(deleteOne).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("GET leaves out listings removed from Yad2, in the items and in the total", async () => {
+    const find = vi.spyOn(SavedProperty, "find").mockReturnValue(query([]));
+    const count = vi.spyOn(SavedProperty, "countDocuments").mockResolvedValue(0);
+
+    const res = await request(app).get("/api/saved-properties").set("Authorization", auth());
+
+    expect(res.status).toBe(200);
+    const visible = { userId: user._id, "availability.status": { $ne: "removed" } };
+    expect(find).toHaveBeenCalledWith(visible);
+    expect(count).toHaveBeenCalledWith(visible);
   });
 
   it.each([
