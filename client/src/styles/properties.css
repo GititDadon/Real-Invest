@@ -40,23 +40,45 @@
 
 /* The search and filter bar: one rounded panel. Right to left: the search
    box, the city and sort menus, and the reset button (only after a change) */
+/* The filter bar: one panel of glass (as the top bar), the search, the
+   menus and the reset in it with no boxes of their own, a fine line between
+   them. No overflow: hidden, so the menus' lists can open under it; the
+   rounded ends are on the first and last parts instead. */
 .properties-controls {
+  --pc-height: 54px;
+  --pc-line: var(--glass-line);
+  --pc-radius: 15px;
+  position: relative;
+  /* Above the cards, so an open list covers them */
+  z-index: 5;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
+  align-items: stretch;
   margin-bottom: 1rem;
-  padding: 0.85rem;
-  border: 1px solid #e7e3d9;
-  border-radius: 18px;
-  background: #f8f6f1;
+  /* Room for the glass's border, drawn by ::before */
+  border: 1px solid transparent;
+  border-radius: 16px;
+}
+
+/* The glass itself, behind the parts (see variables.css) */
+.properties-controls::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid var(--glass-panel-border);
+  border-radius: inherit;
+  background: var(--glass-panel-bg);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
+  box-shadow: var(--glass-panel-shadow);
+  pointer-events: none;
 }
 
 /* The search is sent on Enter or the magnifier */
 .properties-search-form {
   display: flex;
   flex: 2 1 320px;
-  min-width: 240px;
+  min-width: 200px;
 }
 
 .properties-search-wrapper {
@@ -65,18 +87,25 @@
   min-width: 0;
 }
 
+/* The first part of the panel: its rounded corners are the panel's */
 .properties-input {
   width: 100%;
-  height: 48px;
+  height: var(--pc-height);
   box-sizing: border-box;
-  border: 1px solid #e2e0d8;
-  border-radius: 12px;
-  background: #ffffff;
+  border: 0;
+  border-radius: 0;
+  border-start-start-radius: var(--pc-radius);
+  border-end-start-radius: var(--pc-radius);
+  background: transparent;
   color: #1f2937;
   font: inherit;
   font-size: 0.95rem;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.properties-input:hover {
+  background: rgba(255, 255, 255, 0.5);
 }
 
 /* Room for the magnifier on the right and the ✕ on the left */
@@ -88,9 +117,10 @@
   color: #6b7280;
 }
 
+/* In use: a lighter glass and a green line along its foot */
 .properties-input:focus {
-  border-color: #648d80;
-  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.18);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 -2px 0 var(--primary);
 }
 
 .properties-search-icon {
@@ -142,37 +172,70 @@
   background-color: #fee2e2;
 }
 
-/* The city and sort menus' room in the bar (their look: filter-select.css) */
+/* The city and sort menus' room in the bar. Their list keeps its look
+   (filter-select.css); closed, here they are a part of the glass panel. */
 .properties-select-wrap {
   flex: 1 1 190px;
-  min-width: 170px;
+  min-width: 150px;
+  border-inline-start: 1px solid var(--pc-line);
 }
 
-/* Reset: a square icon button, shown only when something was changed */
+.properties-controls .filter-select-trigger {
+  height: var(--pc-height);
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 500;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.properties-controls .filter-select-trigger:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.properties-controls .filter-select-trigger:focus-visible,
+.properties-controls .filter-select.is-open .filter-select-trigger {
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.properties-controls .filter-select-chevron {
+  color: var(--text-muted);
+}
+
+/* Reset: an icon part at the end, shown only when something was changed */
 .properties-reset-btn {
   display: grid;
   flex: none;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: var(--pc-height);
+  height: var(--pc-height);
   padding: 0;
-  border: 1px solid #e2e0d8;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #374151;
+  border: 0;
+  border-inline-start: 1px solid var(--pc-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 .properties-reset-btn:hover {
-  border-color: #abbdb5;
-  background: #f1f5f3;
-  color: #0f766e;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--primary);
 }
 
 .properties-reset-btn:focus-visible {
-  outline: 2px solid #648d80;
-  outline-offset: 2px;
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* The last part (the sort menu, or the reset when shown) rounds the end */
+.properties-controls > :last-child,
+.properties-controls > :last-child .filter-select-trigger {
+  border-start-end-radius: var(--pc-radius);
+  border-end-end-radius: var(--pc-radius);
 }
 
 /* What is shown: the search, the city or the preferred cities. One line
@@ -196,32 +259,85 @@
   margin: 2rem 0 0.5rem;
 }
 
+/* "Load more": the filter bar's glass (variables.css), with the corners of
+   the other buttons */
 .properties-more-btn {
+  position: relative;
+  overflow: hidden;
   min-width: 200px;
-  padding: 0.7rem 1.4rem;
-  border: 1px solid #0f766e;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #0f766e;
+  padding: 0.75rem 1.6rem;
+  border: 1px solid var(--glass-panel-border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.44));
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(23, 34, 31, 0.06),
+    0 14px 30px -18px rgba(20, 37, 35, 0.35);
+  color: var(--primary);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
 }
 
+/* Under the pointer: brighter glass, lifted a little */
 .properties-more-btn:hover:not(:disabled) {
-  background: #0f766e;
-  color: #ffffff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.62));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(23, 34, 31, 0.07),
+    0 18px 34px -18px rgba(20, 37, 35, 0.4);
+  transform: translateY(-1px);
+}
+
+.properties-more-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .properties-more-btn:focus-visible {
-  outline: 2px solid #648d80;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
 .properties-more-btn:disabled {
+  color: var(--text-muted);
   cursor: wait;
-  opacity: 0.7;
+}
+
+/* Loading ("טוען…"): a light passing over the glass */
+.properties-more-btn[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  background-size: 200% 100%;
+  animation: propertiesMoreShine 1.2s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes propertiesMoreShine {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .properties-more-btn {
+    transition: none;
+  }
+
+  .properties-more-btn[aria-busy='true']::after {
+    animation: none;
+  }
 }
 
 /* A failed "load more" or the day's limit, in place of the button */
@@ -369,19 +485,50 @@
   font-weight: 700;
 }
 
-@media (max-width: 640px) {
-  .properties-page {
-    padding: 1.25rem 1rem;
+/* Narrow: the search is the panel's top row; the menus and reset share the
+   row under it, a fine line between the rows */
+@media (max-width: 760px) {
+  .properties-controls {
+    flex-wrap: wrap;
   }
 
-  /* The search on its own row; the menus and reset share the next one */
   .properties-search-form {
     flex: 1 1 100%;
     min-width: 0;
   }
 
+  .properties-input {
+    border-radius: var(--pc-radius) var(--pc-radius) 0 0;
+  }
+
+  .properties-select-wrap,
+  .properties-reset-btn {
+    border-top: 1px solid var(--pc-line);
+  }
+
   .properties-select-wrap {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  /* The first menu starts its row: no line before it */
+  .properties-search-form + .properties-select-wrap {
+    border-inline-start: 0;
+  }
+
+  .properties-search-form + .properties-select-wrap .filter-select-trigger {
+    border-end-start-radius: var(--pc-radius);
+  }
+
+  /* The row's end is the panel's bottom corner only */
+  .properties-controls > :last-child,
+  .properties-controls > :last-child .filter-select-trigger {
+    border-start-end-radius: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .properties-page {
+    padding: 1.25rem 1rem;
   }
 }

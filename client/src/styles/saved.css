@@ -43,26 +43,47 @@
   font-size: 15px;
 }
 
-/* Filter bar, as on the property pool: one rounded panel over the whole
-   width of the cards. Right to left: the city menu (in the room of the
-   pool's search box), the sort buttons and, while anything differs from
-   the default, the reset icon */
+/* Filter bar, as on the property pool: one panel of glass over the whole
+   width of the cards (the glass on ::before, see variables.css), its parts
+   with no boxes of their own and a fine line between them. Right to left:
+   the city menu, the sort buttons as a soft switch in the glass and, while
+   anything differs from the default, the reset icon. */
 .saved-analyses-page .saved-filters {
+  position: relative;
+  /* Above the cards, so the open list covers them */
+  z-index: 5;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+  align-items: stretch;
   margin: 0 0 1.5rem;
-  padding: 0.85rem;
-  border: 1px solid #e7e3d9;
-  border-radius: 18px;
-  background: #f8f6f1;
+  border: 1px solid transparent;
+  border-radius: 16px;
   direction: rtl;
 }
 
+.saved-analyses-page .saved-filters::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid var(--glass-panel-border);
+  border-radius: inherit;
+  background: var(--glass-panel-bg);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
+  box-shadow: var(--glass-panel-shadow);
+  pointer-events: none;
+}
+
+/* While the page loads: the grey bars sit in the glass */
+.saved-analyses-page .saved-filters[aria-hidden='true'] {
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+}
+
 .saved-analyses-page .saved-city-select {
-  flex: 2 1 320px;
-  min-width: 240px;
+  flex: 1 1 320px;
+  min-width: 200px;
 }
 
 /* The open list is taller here, so more cities show without scrolling */
@@ -70,62 +91,113 @@
   max-height: min(460px, 60vh);
 }
 
+/* The city menu, closed: the first part of the glass */
+.saved-analyses-page .saved-filters .filter-select-trigger {
+  height: 54px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  border-start-start-radius: 15px;
+  border-end-start-radius: 15px;
+  background: transparent;
+  font-weight: 500;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.saved-analyses-page .saved-filters .filter-select-trigger:hover {
+  background: var(--glass-hover);
+}
+
+.saved-analyses-page .saved-filters .filter-select-trigger:focus-visible,
+.saved-analyses-page .saved-filters .filter-select.is-open .filter-select-trigger {
+  background: var(--glass-active);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.saved-analyses-page .saved-filters .filter-select-chevron {
+  color: var(--text-muted);
+}
+
+/* Sort: a soft track in the glass; the chosen one is a white card */
 .saved-analyses-page .saved-sort-group {
+  position: relative;
   flex: none;
+  align-self: center;
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 48px;
-  padding: 4px;
-  border: 1px solid #e2e0d8;
-  border-radius: 12px;
-  background: var(--surface);
+  gap: 2px;
+  height: 40px;
+  margin: 0 8px;
+  padding: 3px;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(23, 34, 31, 0.05);
   box-sizing: border-box;
 }
 
+/* The fine line before the track, the full height of the bar */
+.saved-analyses-page .saved-sort-group::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -8px;
+  top: -7px;
+  bottom: -7px;
+  width: 1px;
+  background: var(--glass-line);
+}
+
 .saved-analyses-page .saved-sort-btn {
-  height: 38px;
-  padding: 0 14px;
+  height: 34px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: 0.9rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.15s ease;
 }
 
 .saved-analyses-page .saved-sort-btn:hover {
-  color: var(--primary);
+  color: var(--text-primary);
 }
 
 .saved-analyses-page .saved-sort-btn.is-active {
-  background: var(--primary-light);
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(20, 37, 35, 0.08),
+    0 0 0 1px rgba(20, 37, 35, 0.04);
   color: var(--primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.saved-analyses-page .saved-sort-btn:focus-visible,
-.saved-analyses-page .saved-reset-btn:focus-visible {
-  outline: 2px solid #648d80;
-  outline-offset: 2px;
+.saved-analyses-page .saved-sort-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }
 
-/* Reset: the turning arrows only, as on the property pool */
+/* Reset: the turning arrows, the last part of the glass */
 .saved-analyses-page .saved-reset-btn {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   padding: 0;
-  border: 1px solid #e2e0d8;
-  border-radius: 12px;
-  background: var(--surface);
-  color: #374151;
+  border: 0;
+  border-inline-start: 1px solid var(--glass-line);
+  border-radius: 0;
+  border-start-end-radius: 15px;
+  border-end-end-radius: 15px;
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .saved-analyses-page .saved-reset-btn svg {
@@ -133,9 +205,50 @@
 }
 
 .saved-analyses-page .saved-reset-btn:hover {
-  border-color: var(--border-hover);
-  background: #f1f5f3;
+  background: var(--glass-hover);
   color: var(--primary);
+}
+
+.saved-analyses-page .saved-reset-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* Narrow: the city is the glass's top row; the sort (and reset) the row
+   under it, a fine line between the rows */
+@media (max-width: 680px) {
+  .saved-analyses-page .saved-filters {
+    flex-wrap: wrap;
+  }
+
+  .saved-analyses-page .saved-city-select {
+    flex: 1 1 100%;
+    min-width: 0;
+    border-bottom: 1px solid var(--glass-line);
+  }
+
+  .saved-analyses-page .saved-filters .filter-select-trigger {
+    border-radius: 15px 15px 0 0;
+  }
+
+  .saved-analyses-page .saved-sort-group {
+    flex: 1;
+    margin: 7px 8px;
+  }
+
+  .saved-analyses-page .saved-sort-group::before {
+    display: none;
+  }
+
+  .saved-analyses-page .saved-sort-btn {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  /* Only the bottom corner is the glass's */
+  .saved-analyses-page .saved-reset-btn {
+    border-start-end-radius: 0;
+  }
 }
 
 .saved-analyses-page .saved-reset-btn:hover svg {
@@ -392,6 +505,12 @@
   padding: 6px 16px 16px;
 }
 
+/* The foot's three parts in glass, each in its own colour and size as
+   before: a light top edge, a fine outline in its colour and a soft shadow
+   in its colour. (No backdrop-filter: they sit on the white card, and it
+   would trap the cash flow's tooltip in its own layer.) */
+
+/* Cash flow: sand glass */
 .saved-cashflow {
   position: relative;
   display: flex;
@@ -399,13 +518,18 @@
   min-height: 44px;
   padding: 7px 12px;
   border-radius: 12px;
-  background: #f6f1e7;
+  background: linear-gradient(180deg, rgba(240, 230, 210, 0.95), rgba(246, 241, 231, 0.7));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(149, 101, 38, 0.12),
+    0 8px 18px -14px rgba(149, 101, 38, 0.5);
   box-sizing: border-box;
   outline: none;
 }
 
 .saved-cashflow:focus-visible {
-  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.35);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .saved-cashflow strong {
@@ -428,40 +552,65 @@
   align-items: center;
   justify-content: center;
   height: 44px;
-  border: 1px solid var(--border);
+  /* The outline is drawn by the inset shadow; the border keeps the size */
+  border: 1px solid transparent;
   border-radius: 12px;
   font: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 
+.saved-card__open:active,
+.saved-card__delete:active {
+  transform: scale(0.97);
+}
+
+/* "ניתוח מלא": mint glass, deeper under the pointer */
 .saved-card__open {
-  border-color: #d5e3dc;
-  background: var(--primary-light);
+  background: linear-gradient(180deg, rgba(220, 235, 228, 0.95), rgba(232, 240, 237, 0.7));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(36, 75, 67, 0.13),
+    0 8px 18px -14px rgba(36, 75, 67, 0.5);
   color: var(--primary);
   font-weight: 800;
 }
 
 .saved-card__open:hover {
-  border-color: var(--border-hover);
-  background: #dde9e3;
+  background: linear-gradient(180deg, rgba(207, 227, 218, 0.98), rgba(221, 233, 227, 0.8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(36, 75, 67, 0.2),
+    0 10px 20px -12px rgba(36, 75, 67, 0.55);
 }
 
+/* Delete: white glass; red glass under the pointer */
 .saved-card__delete {
   padding: 0;
-  background: var(--surface);
+  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.7));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px var(--border),
+    0 6px 14px -12px rgba(20, 37, 35, 0.4);
   color: var(--text-muted);
 }
 
 .saved-card__delete:hover {
-  border-color: #efbcbc;
-  background: var(--danger-bg);
+  background: linear-gradient(180deg, rgba(248, 224, 224, 0.95), rgba(251, 236, 236, 0.7));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(185, 64, 64, 0.2),
+    0 8px 18px -14px rgba(185, 64, 64, 0.5);
   color: var(--danger);
 }
 
 .saved-card__open:focus-visible,
 .saved-card__delete:focus-visible {
-  outline: 2px solid #648d80;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
