@@ -170,7 +170,11 @@
 
 .analysis-save-line.is-saving svg {
   flex: none;
-  color: var(--primary);
+  color: currentColor;
+}
+
+.analysis-save-line strong {
+  font-weight: 700;
 }
 
 /* ---------- The property picker ---------- */

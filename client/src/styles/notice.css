@@ -184,6 +184,11 @@
   color: var(--success);
 }
 
+/* Something to wait for, e.g. a save that has not finished yet */
+.notice-line.is-warning {
+  color: var(--warning);
+}
+
 /* An explanation that is not an error, e.g. why other properties are shown */
 .notice-line.is-info {
   color: var(--text-secondary);

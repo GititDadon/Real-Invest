@@ -524,7 +524,9 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       const existing = historyRef.current.get(property._id)
       if (existing && hasSameInputs(existing, values)) return
 
-      setSave({ status: 'saving', propertyId: property._id })
+      // created: the property is new to the history, so the lines say "added"
+      const created = !existing
+      setSave({ status: 'saving', propertyId: property._id, created })
       try {
         let saved
         try {
@@ -539,7 +541,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
 
         historyRef.current.set(property._id, saved)
         setHistoryByProperty(current => new Map(current).set(property._id, saved))
-        const done = { status: 'saved', propertyId: property._id }
+        const done = { status: 'saved', propertyId: property._id, created }
         setSave(done)
         // The success line fades after a few seconds, unless a newer save took its place
         setTimeout(() => {
@@ -618,6 +620,15 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
     if (pending) enqueueSave(pending)
   }, [enqueueSave])
 
+  // Leaving a field (or pressing Enter) saves at once, with no wait. While
+  // similar rentals are looked up the save still waits for the estimate.
+  function saveNow() {
+    const pending = pendingRef.current
+    if (!pending || rentSearching) return
+    pendingRef.current = null
+    enqueueSave(pending)
+  }
+
   // Typing a rent makes it the user's: it is kept and never replaced.
   // A new rate in the mortgage calculator is the scenario's new starting rate.
   function updateInput(key, value) {
@@ -680,6 +691,21 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
   }
 
   const saveForProperty = save.propertyId === selectedProperty?._id ? save : null
+
+  // Closing the tab or refreshing before the save ends: the browser asks first
+  // (moving to another page of the app saves on the way, so it does not ask)
+  const unsaved = save.status === 'saving' ||
+    (hasChanges && saveForProperty?.status !== 'error')
+  useEffect(() => {
+    if (!unsaved) return undefined
+    const warn = event => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+
   function openPdfPreview() {
     if (!selectedProperty || !ready) return
     setExportError('')
@@ -767,35 +793,37 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
     </Notice>
   )
 
-  // The autosave line under the box the user changed: waiting, saving, saved
+  // The autosave line: one orange line from the change until the save ends
+  // (the wait and the save itself), then a success line that fades. A
+  // property new to the history is "added".
   let saveLine = null
   if (saveError) {
     saveLine = saveError
-  } else if (saveForProperty?.status === 'saving') {
+  } else if (saveForProperty?.status === 'saving' || hasChanges) {
     saveLine = (
-      <NoticeLine tone="help" className="analysis-save-line is-saving" role="status">
+      <NoticeLine tone="warning" className="analysis-save-line is-saving" role="status">
         <Loader2 className="animate-spin" size={14} aria-hidden="true" />
-        שומרים בהיסטוריית ניתוחים…
-      </NoticeLine>
-    )
-  } else if (hasChanges) {
-    saveLine = (
-      <NoticeLine tone="info" className="analysis-save-line" role="status">
-        יישמר אוטומטית בהיסטוריית ניתוחים.
+        <span>
+          {currentAnalysis ? 'שומרים את הניתוח' : 'מוסיפים את הניתוח להיסטוריה'},{' '}
+          <strong>אל תסגרו את הדף.</strong>
+        </span>
       </NoticeLine>
     )
   } else if (saveForProperty?.status === 'saved') {
     saveLine = (
       <NoticeLine tone="success" className="analysis-save-line" role="status">
-        השינוי נשמר בהיסטוריית ניתוחים.
+        {saveForProperty.created
+          ? 'הניתוח נוסף להיסטוריית ניתוחים.'
+          : 'הניתוח נשמר אוטומטית בהיסטוריית ניתוחים.'}
       </NoticeLine>
     )
   }
+  // Under the box the user changed; a save the user did not start (a
+  // property just opened) shows under the property card
   const saveMessage = lastChange && saveLine ? { [lastChange]: saveLine } : {}
-  // A save the user did not start (a property just opened) shows only its error
   const propertyNotice = (
     <>
-      {!lastChange && saveError}
+      {!lastChange && saveLine}
       {savedPropertyError && (
         <Notice
           tone="error"
@@ -1127,7 +1155,13 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       )}
 
       <div className={`analysis-layout${selectedProperty ? '' : ' is-empty'}`}>
-        <div className="analysis-col-in">
+        <div
+          className="analysis-col-in"
+          onBlur={saveNow}
+          onKeyDown={event => {
+            if (event.key === 'Enter') saveNow()
+          }}
+        >
           <PropertySelector
             properties={savedProperties}
             selectedProperty={selectedProperty ?? null}

@@ -53,7 +53,10 @@ fades out after 7 seconds.
 
 13px. `help`: grey (`--text-muted`), no icon. `info`: grey-green with "i"
 (an explanation that is not an error). `error`: red with "!".
-`success`: green with ✓. An action inside a line is an underlined button
+`success`: green with ✓. `warning`: orange (`--warning`), with no icon of
+its own, for something to wait for: the analysis page's autosave line
+("שומרים את הניתוח, אל תסגרו את הדף.") shows a spinner in it.
+An action inside a line is an underlined button
 (`notice-line-action`), e.g. "ביטול הבחירה" or "ניסיון נוסף".
 
 ## Text sizes
