@@ -1165,7 +1165,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
           <PropertySelector
             properties={savedProperties}
             selectedProperty={selectedProperty ?? null}
-            purchasePrice={metrics?.purchasePrice ?? 0}
             onSelect={selectProperty}
             onAddFromLink={addPropertyFromLink}
             isSaved={isSaved}

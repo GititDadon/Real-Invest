@@ -41,7 +41,6 @@ function propertySearchText(property) {
 export default function PropertySelector({
   properties,
   selectedProperty,
-  purchasePrice,
   onSelect,
   onAddFromLink,
   isSaved,
@@ -136,6 +135,11 @@ export default function PropertySelector({
   const saved = selectedProperty ? isSaved(selectedProperty._id) : false
   const pending = selectedProperty ? isPending(selectedProperty._id) : false
   const invalid = (status && !status.ok) || pickerInvalid
+  // The price as loaded from the source (Yad2, the saved property or the
+  // history); editing the deal's purchase price never changes it
+  const listingPrice = selectedProperty
+    ? Number(selectedProperty.price || selectedProperty.purchasePrice) || 0
+    : 0
 
   return (
     <>
@@ -279,9 +283,11 @@ export default function PropertySelector({
                   ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
                   : ''}
               </p>
-              <strong className="analysis-property-price financial-number">
-                {formatCurrency(purchasePrice)}
-              </strong>
+              {listingPrice > 0 && (
+                <strong className="analysis-property-price financial-number">
+                  {formatCurrency(listingPrice)}
+                </strong>
+              )}
             </div>
             {propertyNotice}
           </>
