@@ -717,6 +717,42 @@
   transition: opacity var(--transition-normal);
 }
 
+/* Dots at the bottom: which photo is shown, always visible */
+.analysis-gallery-dots {
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  gap: 5px;
+  transform: translateX(-50%);
+  direction: ltr;
+  pointer-events: none;
+}
+
+.analysis-gallery-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
+  opacity: 0.55;
+  transition:
+    width var(--transition-normal),
+    opacity var(--transition-normal);
+}
+
+.analysis-gallery-dots span.is-active {
+  width: 16px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analysis-gallery-dots span {
+    transition: none;
+  }
+}
+
 /* Touch screens have no hover: the save mark and expand stay, and a swipe
    moves between the photos in place of the arrows */
 @media (hover: none) {

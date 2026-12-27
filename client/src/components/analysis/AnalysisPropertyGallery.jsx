@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Building2, ChevronLeft, ChevronRight, Loader2, Maximize2, X } from 'lucide-react'
 
 const SWIPE_THRESHOLD = 40
+// More photos than this: no dots (as on the property cards)
+const MAX_DOTS = 10
 
 export default function AnalysisPropertyGallery({
   property,
@@ -159,6 +161,16 @@ export default function AnalysisPropertyGallery({
           </button>
         )}
         {renderGalleryControls()}
+        {count > 1 && count <= MAX_DOTS && (
+          <div className="analysis-gallery-dots" aria-hidden="true">
+            {available.map((url, dotIndex) => (
+              <span
+                key={url}
+                className={dotIndex === current ? 'is-active' : ''}
+              />
+            ))}
+          </div>
+        )}
         {src && (
           <button
             ref={expandButtonRef}
