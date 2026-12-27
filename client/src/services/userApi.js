@@ -16,7 +16,7 @@ export async function updateMe(changes) {
 // Discard late profile responses if the signed-in session changed.
 export async function updateInvestorProfile(profile) {
   const session = getToken()
-  const { data } = await api.put('/users/me/investor-profile', profile)
+  const { data } = await api.put('/users/me/investor-profile', profile, { timeout: 15000 })
   if (session !== getToken()) throw new Error('Session changed')
   return data.data.user
 }

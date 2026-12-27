@@ -19,7 +19,7 @@ const financialFields = [
   },
   {
     name: 'equity',
-    label: 'הון עצמי זמין',
+    label: 'הון עצמי זמין (חובה להשלמה)',
     placeholder: '450000',
   },
   {
@@ -91,6 +91,7 @@ export default function FinancialDetails({
 
               <input
                 id={field.name}
+                aria-required="true"
                 name={field.name}
                 className="form-input"
                 type="number"

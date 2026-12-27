@@ -14,7 +14,7 @@ const api = axios.create({
 // Send the login token with every request
 api.interceptors.request.use(config => {
   const token = getToken()
-  if (token) config.headers.set('Authorization', `Bearer ${token}`)
+  if (token && config.url !== '/auth/google') config.headers.set('Authorization', `Bearer ${token}`)
   return config
 })
 
@@ -23,8 +23,8 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   response => response,
   error => {
-    const sentToken = error.config?.headers?.has?.('Authorization')
-    if (error.response?.status === 401 && sentToken) {
+    const sentToken = error.config?.headers?.get?.('Authorization')
+    if (error.response?.status === 401 && sentToken === `Bearer ${getToken()}`) {
       clearToken()
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
     }

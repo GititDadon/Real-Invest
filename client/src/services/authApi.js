@@ -19,3 +19,9 @@ export async function login({ email, password }) {
 export function logout() {
   clearToken()
 }
+
+export async function googleLogin(credential) {
+  const { data } = await api.post('/auth/google', { credential })
+  setToken(data.data.token)
+  return data.data.user
+}

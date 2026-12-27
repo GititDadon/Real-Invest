@@ -300,3 +300,16 @@ describe('partial profile saves', () => {
     expect(update.mock.calls[0][0].$or).toContainEqual({'investorProfile.equity':{$lte:1000}})
   })
 })
+
+it("rejects identity and privilege injection before any write", async () => {
+  const user = await makeUser();
+  const auth = signIn(user);
+  const update = vi.spyOn(User, "findOneAndUpdate").mockResolvedValue(null);
+  for (const field of ["_id", "role", "authProvider", "googleId", "passwordHash", "email", "$set"]) {
+    await request(app).put("/api/users/me/investor-profile")
+      .set("Authorization", auth).send({ equity: 0, [field]: "other" }).expect(400);
+  }
+  expect(update).not.toHaveBeenCalled();
+  await request(app).get("/api/users/cities").expect(401);
+  await request(app).post("/api/auth/google").send({ credential: "invalid", role: "admin" }).expect(400);
+});

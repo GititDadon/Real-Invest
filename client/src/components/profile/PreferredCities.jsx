@@ -11,7 +11,26 @@ import {
   SearchX,
 } from 'lucide-react'
 
-import { cityRegions } from '../../data/cities'
+import { cityRegions as fallback } from '../../data/cities'
+import api from '../../services/api'
+
+const cityKey = name => name.replace(/[-־]/g, ' ').replace(/\s+/g, ' ').trim()
+  .replace(/^תל אביב יפו$/, 'תל אביב')
+  .replace(/^מודיעין מכבים רעות$/, 'מודיעין')
+  .replace(/^קרית /, 'קריית ').replace('פתח תקוה', 'פתח תקווה')
+
+let cache, pending
+async function cities() {
+  if (cache?.expires > Date.now()) return cache
+  pending ??= api.get('/users/cities', { timeout: 11000 }).then(({ data }) => {
+    const { regions, stale } = data.data
+    if (!regions?.length) throw new Error()
+    cache = { regions, stale, expires: Date.now() + (stale ? 30000 : 3600000) }
+    return cache
+  }).catch(() => ({ regions: cache?.regions || fallback, stale: true }))
+    .finally(() => { pending = null })
+  return pending
+}
 
 export default function PreferredCities({
   selectedCities = [],
@@ -26,6 +45,19 @@ export default function PreferredCities({
   const triggerRef = useRef(null)
   const searchRef = useRef(null)
 
+  const [list, setList] = useState(null)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (!isOpen) return
+    let active = true
+    cities().then(result => {
+      if (active) setList(result)
+    })
+    return () => { active = false }
+  }, [isOpen, attempt])
+
+  const cityRegions = list?.regions || []
+  const selected = new Map(selectedCities.map(city => [cityKey(city), city]))
   const filteredCities = cityRegions
 
     .filter(region =>
@@ -35,13 +67,13 @@ export default function PreferredCities({
 
     .flatMap(region =>
       region.cities.map(city => ({
-        name: city,
+        name: selected.get(cityKey(city)) || city,
         region: region.name,
       }))
     )
 
     .filter(city =>
-      city.name.includes(search.trim())
+      cityKey(city.name).includes(cityKey(search))
     )
 
   // Handle dropdown opening and closing
@@ -249,6 +281,17 @@ export default function PreferredCities({
 
             </div>
 
+            <small role="status">
+              {!list ? 'טוענים יישובים…' : list.stale ? <>
+                הרשימה הזמינה עשויה להיות חלקית או לא עדכנית.{' '}
+                <button type="button" onClick={() => {
+                  setActiveRegion('הכול')
+                  setList(null)
+                  retry(n => n + 1)
+                }}>ניסיון נוסף</button>
+              </> : 'מקור היישובים · רשות האוכלוסין וההגירה'}
+            </small>
+
             {/* Region filter */}
 
             <select
@@ -315,7 +358,7 @@ export default function PreferredCities({
 
               {/* Empty results */}
 
-              {filteredCities.length === 0 && (
+              {list && filteredCities.length === 0 && (
                 <div className="city-no-results">
 
                   <SearchX size={28} />

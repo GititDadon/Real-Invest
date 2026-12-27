@@ -153,3 +153,28 @@ test('missing equity prevents cash flow, but explicit zero is a real financing s
     /יתרה חודשית/,
   )
 })
+
+test('completion requires valid preferences and equity, including explicit zero', () => {
+  const valid = { ...initial, investmentGoal: 'both', riskTolerance: 'low', investmentYears: 5, equity: 0 }
+  assert.equal(completion(valid), 100)
+  for (const missing of [{ equity: null }, { investmentGoal: 'invalid' }, { riskTolerance: 'invalid' }, { preferredCities: [' '] }]) {
+    assert.ok(completion({ ...valid, ...missing }) < 100)
+  }
+})
+
+test('session recovery keeps only changed fields until retry', async () => {
+  const old = createDraft(initial, async () => { throw Error('expired') }, String)
+  old.edit('equity', 0)
+  await old.flush()
+  const calls = []
+  const restored = createDraft({ ...initial, budget: 950000 }, async patch => {
+    calls.push(patch)
+    return { investorProfile: patch }
+  }, String, old.changes())
+  assert.equal(restored.get().status, 'error')
+  assert.equal(restored.get().profile.budget, 950000)
+  assert.equal(calls.length, 0)
+  await restored.flush()
+  assert.deepEqual(calls, [{ equity: 0 }])
+  assert.equal(restored.pending(), false)
+})
