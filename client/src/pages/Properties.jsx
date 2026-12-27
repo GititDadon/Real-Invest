@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCcw, Search, X } from 'lucide-react'
+import { ArrowLeft, RefreshCcw, Search, X } from 'lucide-react'
 import FilterSelect from '../components/common/FilterSelect'
 import PropertyCard from '../components/common/PropertyCard'
 import PropertyCardSkeleton from '../components/common/PropertyCardSkeleton'
@@ -678,7 +678,12 @@ export default function Properties() {
                   className="property-analyze-btn"
                   onClick={() => handleAnalyze(property)}
                 >
-                  ניתוח השקעה
+                  <span>ניתוח השקעה</span>
+                  <ArrowLeft
+                    className="property-analyze-arrow"
+                    size={17}
+                    aria-hidden="true"
+                  />
                 </button>
               </PropertyCard>
             ))}

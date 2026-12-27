@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Building2, ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
+import { Building2, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
 import '../../styles/skeleton.css'
 
 const SWIPE_THRESHOLD = 40
@@ -138,7 +138,7 @@ export default function PropertyImageGallery({
           title="הגדלת תמונה"
           onClick={openViewer}
         >
-          <Expand size={17} aria-hidden="true" />
+          <Maximize2 size={20} aria-hidden="true" />
         </button>
 
         {count > 1 && (
@@ -149,7 +149,7 @@ export default function PropertyImageGallery({
               aria-label="התמונה הקודמת"
               onClick={() => go(-1)}
             >
-              <ChevronRight size={18} aria-hidden="true" />
+              <ChevronRight size={28} strokeWidth={2.25} aria-hidden="true" />
             </button>
             <button
               className="compare-gallery-arrow is-next"
@@ -157,7 +157,7 @@ export default function PropertyImageGallery({
               aria-label="התמונה הבאה"
               onClick={() => go(1)}
             >
-              <ChevronLeft size={18} aria-hidden="true" />
+              <ChevronLeft size={28} strokeWidth={2.25} aria-hidden="true" />
             </button>
 
             <span className="compare-gallery-counter financial-number" aria-hidden="true">

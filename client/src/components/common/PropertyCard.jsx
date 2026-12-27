@@ -7,7 +7,6 @@ import {
   Ruler,
   Trees,
 } from 'lucide-react'
-import formatCurrency from '../../utils/formatCurrency'
 import { areaBasis, areaWord } from '../../utils/propertyType'
 import PropertyImageGallery from '../compare/PropertyImageGallery'
 import '../../styles/compare.css'
@@ -19,6 +18,11 @@ function PropertyTypeIcon({ type = '', ...props }) {
   if (/בית|קוטג|משפחתי/.test(type)) return <House {...props} />   // בית פרטי, דו משפחתי
   return <Building2 {...props} />                                 // דירה
 }
+
+// The price without its sign: the card puts a smaller ₪ after it
+const priceFormatter = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 })
+const priceNumber = (value) =>
+  priceFormatter.format(Number.isFinite(value) ? value : 0)
 
 // "80 מ״ר בנוי · 120 מ״ר כולל" when both are known, else one area with its word
 function sizeText(property) {
@@ -77,7 +81,7 @@ export default function PropertyCard({
             onClick={() => onToggleSave(property.id)}
           >
             <Bookmark
-              size={18}
+              size={23}
               fill={isSaved ? 'currentColor' : 'none'}
               aria-hidden="true"
             />
@@ -113,7 +117,8 @@ export default function PropertyCard({
           {headerAction}
         </div>
         <strong className="compare-property-price financial-number">
-          {formatCurrency(property.price)}
+          {priceNumber(property.price)}
+          <small className="compare-property-currency">₪</small>
         </strong>
         {children}
       </div>

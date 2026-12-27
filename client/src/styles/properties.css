@@ -268,60 +268,86 @@
   grid-template-rows: auto auto 1fr;
 }
 
-.properties-card .compare-property-price {
-  padding-bottom: 0;
-  border-bottom: 0;
+/* The card's frame (a thin line and a soft shadow) is the shared card's,
+   in compare.css */
+
+/* The analysis button: light green, and a light sweeps across it under
+   the pointer while the arrow moves a little forward */
+.property-analyze-btn {
+  position: relative;
+  isolation: isolate;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: none;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
-/* Each card (and loading card) in a frame: a soft white ring and shadow,
-   as around the add field on the Compare page */
-.properties-grid > .compare-property-card {
-  border-color: rgba(226, 229, 225, 0.9);
-  border-radius: 18px;
-  box-shadow:
-    0 0 0 6px rgba(255, 255, 255, 0.55),
-    0 8px 14px rgba(20, 37, 35, 0.06);
+.property-analyze-arrow {
+  flex: none;
+  transition: transform 200ms ease;
 }
 
-/* A little stronger under the pointer or the keyboard (hover only on
-   devices that actually hover, as on the Compare page) */
-.properties-grid > .compare-property-card:focus-within {
-  border-color: var(--border-hover);
-  box-shadow:
-    0 0 0 6px rgba(255, 255, 255, 0.7),
-    0 10px 16px rgba(20, 37, 35, 0.1);
+.property-analyze-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -60%;
+  bottom: 0;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.8),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
 }
 
-@media (hover: hover) {
-  .properties-grid > .properties-card:hover {
-    border-color: var(--border-hover);
-    box-shadow:
-      0 0 0 6px rgba(255, 255, 255, 0.7),
-      0 10px 16px rgba(20, 37, 35, 0.1);
+@keyframes propertyAnalyzeSheen {
+  to {
+    right: 130%;
   }
 }
 
-.property-analyze-btn {
-  align-self: end;
-  width: 100%;
-  padding: 0.65rem 1rem;
-  border: none;
-  border-radius: 10px;
-  background: #0f766e;
-  color: #ffffff;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s;
+.property-analyze-btn:hover {
+  background: #DBE8E2;
 }
 
-.property-analyze-btn:hover {
-  background: #115e59;
+.property-analyze-btn:hover .property-analyze-arrow {
+  transform: translateX(-4px);
+}
+
+.property-analyze-btn:hover::after {
+  animation: propertyAnalyzeSheen 850ms ease;
 }
 
 .property-analyze-btn:focus-visible {
   outline: 2px solid #648d80;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-analyze-btn:hover::after {
+    animation: none;
+  }
+
+  .property-analyze-arrow {
+    transition: none;
+  }
 }
 
 /* Read by screen readers only */

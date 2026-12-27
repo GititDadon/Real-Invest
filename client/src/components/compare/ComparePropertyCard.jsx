@@ -69,7 +69,7 @@ export default function ComparePropertyCard({
           {property.rentLoading ? (
             <Skeleton
               height={40}
-              radius="var(--radius-sm)"
+              radius="10px"
               label="מחפשים דירות דומות ביד 2…"
             />
           ) : (
@@ -176,13 +176,13 @@ export function ComparePropertyCardSkeleton() {
             <div className="rent-label">
               <label>שכירות חודשית</label>
             </div>
-            <Skeleton height={40} radius="var(--radius-sm)" />
+            <Skeleton height={40} radius="10px" />
           </div>
           <div>
             <div className="rent-label">
               <label>הוצאות חודשיות</label>
             </div>
-            <Skeleton height={40} radius="var(--radius-sm)" />
+            <Skeleton height={40} radius="10px" />
           </div>
         </div>
         <div className="compare-property-yield">
