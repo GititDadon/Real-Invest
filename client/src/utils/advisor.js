@@ -1,3 +1,4 @@
+import { householdSurplus } from './advisorFit.js'
 import { calculateInvestment } from './investmentCalculations.js'
 import { decision } from './decision.js'
 import money from './formatCurrency.js'
@@ -114,10 +115,7 @@ export function investmentBrief(d, i, profile, target) {
     i.availableCapital ?? (profile.equity ?? null)
   const capitalGap =
     capital != null && d.costs?.equity != null ? d.costs.equity - capital : null
-  const surplus =
-    profile.monthlyIncome != null && profile.monthlyExpenses != null
-      ? profile.monthlyIncome - profile.monthlyExpenses
-      : null
+  const surplus = householdSurplus(profile)
   const after = surplus != null && flow != null ? surplus + flow : null
   const reasons = []
   // Keep standalone answers complete without repeating verdict warnings in the overview.
@@ -132,14 +130,8 @@ export function investmentBrief(d, i, profile, target) {
     if (after < 0) warnings.push(balance)
     else highlights.push(balance)
   }
-  if (profile.investmentGoal === 'rental_income')
-    highlights.push(
-      flow == null
-        ? 'חסרים נתוני מימון לבדיקת יעד הכנסה שוטפת'
-        : flow > 0
-          ? 'נשארת הכנסה חודשית מהנכס'
-          : 'הנכס אינו מספק הכנסה חודשית פנויה',
-    )
+  if (profile.investmentGoal === 'rental_income' && flow > 0)
+    highlights.push('נשארת הכנסה חודשית מהנכס')
   if (['value_appreciation', 'both'].includes(profile.investmentGoal))
     highlights.push(
       'יעד עליית הערך דורש בדיקת עסקאות באזור. אין כאן תחזית השבחה',
@@ -154,17 +146,26 @@ export function investmentBrief(d, i, profile, target) {
   if (flow < 0) reasons.push('נדרשת השלמה של ' + money(-flow) + ' בחודש')
   if (after < 0)
     reasons.push('משק הבית יישאר בגירעון של ' + money(-after) + ' בחודש')
-  if (d.metrics.grossYield < target)
+  const growthOnly = profile.investmentGoal === 'value_appreciation'
+  if (profile.investmentGoal === 'rental_income' && flow === 0 && +i.monthlyRent > 0)
+    reasons.push('לא נותרת הכנסה חודשית פנויה מהנכס')
+  if (profile.investmentGoal !== 'rental_income' && d.base?.profit < 0)
+    reasons.push('בשווי קבוע ההפסד לפי העלויות הידועות הוא ' + money(-d.base.profit))
+  if (!growthOnly && +i.monthlyRent === 0)
+    reasons.push('ללא שכירות הנכס אינו מספק הכנסה שוטפת')
+  else if (!growthOnly && d.metrics.grossYield < target)
     reasons.push('התשואה נמוכה מהיעד שהונח בסימולציה, ' + target + '%')
   if (d.stress && d.stress.passed < d.stress.rows.length) {
-    const failed = d.stress.rows.length - d.stress.passed
-    reasons.push(
-      'ב־' + failed + ' מתוך ' + d.stress.rows.length +
-      ' תרחישים נדרשת השלמה חודשית או שהחוב עולה על שווי הנכס',
-    )
+    reasons.push('הנכס עמד ב־' + d.stress.passed + ' מתוך ' + d.stress.rows.length + ' תרחישים ללא תמיכה ממשק הבית')
   }
   const profileNotes = [...warnings, ...highlights]
-  const headline = reasons.length
+  const headline = profile.investmentGoal === 'rental_income' && flow != null && flow <= 0
+    ? 'העסקה אינה מספקת הכנסה חודשית פנויה'
+    : growthOnly && d.base?.profit < 0
+      ? 'נדרשת עליית ערך כדי להגיע לאיזון'
+      : profile.investmentGoal === 'both' && d.base?.profit < 0
+        ? 'השכירות לבדה אינה מכסה את עלות ההשקעה'
+        : reasons.length
     ? 'כדאי לבחון מחדש את תנאי העסקה'
     : flow == null
       ? 'נדרשים נתוני מימון להחלטה'
@@ -199,8 +200,8 @@ export function investmentBrief(d, i, profile, target) {
     )
   const insights = reasons.length ? reasons : [
     flow == null
-      ? 'ניתן לבחון את התשואה בלבד'
-      : 'התזרים אינו שלילי ויעד התשואה מתקיים לפי ההנחות',
+      ? 'יש להשלים הוצאות ומימון לפני הערכת הרווחיות'
+      : growthOnly ? 'התזרים אינו שלילי. יש לבחון את מחיר המכירה הנדרש לאיזון' : 'התזרים אינו שלילי ויעד התשואה מתקיים לפי ההנחות',
   ]
   return {
     headline,
@@ -264,6 +265,7 @@ export function missingProfile(profile) {
     ['monthlyExpenses', 'הוצאות משק הבית'],
     ['investmentGoal', 'מטרת השקעה'],
     ['riskTolerance', 'רמת סיכון'],
+    ['investmentYears', 'טווח השקעה'],
   ]
     .filter(([key]) => profile[key] == null || profile[key] === '')
     .map(([, label]) => label)

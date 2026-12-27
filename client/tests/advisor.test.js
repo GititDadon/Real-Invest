@@ -160,6 +160,7 @@ test('theoretical yield ceiling and discount always use the asking price', () =>
   assert.ok(!missingProfile({ equity: 0 }).includes('הון עצמי'))
   assert.deepEqual(
     missingProfile({
+      investmentYears: 5,
       equity: 100,
       budget: 200,
       monthlyIncome: 100,

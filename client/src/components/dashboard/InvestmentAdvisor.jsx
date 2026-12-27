@@ -4,7 +4,7 @@ import { equityQuestion, personalInputs } from '../../utils/personalFinance.js'
 import { costFields, acquisitionCosts } from '../../utils/acquisitionCosts'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, X, Send } from 'lucide-react'
-import { decision } from '../../utils/decision'
+import { advisorDecision, personalFit, projection, goals, householdSurplus } from '../../utils/advisorFit'
 import styles from './InvestmentAdvisor.module.css'
 import {
   advisorAnswer,
@@ -70,13 +70,18 @@ const fields = [
 export default function InvestmentAdvisor({
   item,
   inputs: deal,
+  plot = false,
   profile,
   searchEquity,
   saved,
   onClose,
   onAnalyze,
 }) {
-  const inputs = advisorInputs(deal, profile, searchEquity)
+  const inputs = advisorInputs(plot ? {
+    ...deal, monthlyRent: 0, monthlyExpenses: '', rentEstimate: null, rentSource: 'none',
+  } : deal, profile, searchEquity)
+  const [growth, setGrowth] = useState(0)
+  const growthOnly = profile.investmentGoal === 'value_appreciation'
   const [rooms, setRooms] = useState(saved?.rooms ?? '')
   const missingRooms = !(Number(item.rooms) > 0)
   const subject =
@@ -87,14 +92,14 @@ export default function InvestmentAdvisor({
     +inputs.monthlyRent >= 0
   const [draft, setDraft] = useState(() => ({
     ...inputs,
-    monthlyRent: saved?.manual ?? (stored ? inputs.monthlyRent : ''),
+    monthlyRent: plot ? 0 : saved?.manual ?? (stored ? inputs.monthlyRent : ''),
   }))
   const [target, setTarget] = useState(4.5)
   const [tab, setTab] = useState('overview')
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [edited, setEdited] = useState(saved?.manual != null)
+  const [edited, setEdited] = useState(!plot && saved?.manual != null)
   const [editing, setEditing] = useState(false)
   const dialog = useRef(null)
   const estimate = stored
@@ -125,7 +130,7 @@ export default function InvestmentAdvisor({
       field?.focus()
     }
   }
-  const rentNote = edited
+  const rentNote = plot ? 'מגרש ללא הכנסות משכירות' : edited
     ? 'שכירות בהזנה ידנית'
     : inputs.rentSource === 'estimate'
       ? describeRentEstimate(estimate)?.source
@@ -144,20 +149,32 @@ export default function InvestmentAdvisor({
     return () => el.close()
   }, [])
   const confidence = rentConfidence(calculation)
-  const result = decision(calculation, target)
-  const brief = result && investmentBrief(result, calculation, profile, target)
+  const result = advisorDecision(calculation, target, plot)
+  const fit = personalFit(result, profile, target, draft.availableCapital)
+  const outlook = growth === 0 && fit ? fit.base : projection(result, profile.investmentYears, growth)
+  const noRent = rent !== '' && +rent === 0
+  const saleNote = outlook
+    ? 'לאיזון לאחר ' + outlook.years + ' שנים נדרש מחיר מכירה של לפחות ' +
+      money(Math.max(0, Math.ceil(outlook.breakEvenPrice))) + ' לפי העלויות הידועות.'
+    : 'לחישוב מחיר מכירה לאיזון יש להשלים את טווח ההשקעה ונתוני התזרים והמימון.'
+  const returnNote = outlook?.totalReturn != null
+    ? 'תשואה מצטברת על כלל ההון שהוזרם: ' + outlook.totalReturn.toFixed(1) + '%.'
+    : outlook?.missingCosts.length ? 'התשואה המצטברת תוצג לאחר השלמת עלויות הרכישה.' : ''
+  const simulationNote = outlook
+    ? 'בשינוי שווי שנתי של ' + growth + '% למשך ' + outlook.years +
+      ' שנים, הרווח הכולל לפי העלויות הידועות הוא ' + money(outlook.profit) + '. ' + saleNote + ' ' + returnNote
+    : saleNote
+  const brief = result && investmentBrief({ ...result, base: fit?.base }, calculation, profile, target)
   const metrics = result?.metrics,
     scenarios = result?.stress
   const missing = missingProfile(profile)
   const flowNote = flowComparison(deal, calculation, metrics?.full)
-  const showScore = Boolean(
-    metrics?.full && result?.coverage >= 50 && Number.isFinite(result.score),
-  )
+  const showScore = Number.isFinite(fit?.score)
   const confidenceLabel = calculation.rentSource !== 'estimate'
     ? 'שכירות שהוזנה · לא אומתה'
     : 'אמינות אומדן השכירות · ' + (brief?.weak ? 'נמוכה'
       : estimate?.method === 'comparables' ? 'בינונית' : 'מוגבלת')
-  const costs = acquisitionCosts(draft)
+  const costs = result?.costs ?? acquisitionCosts(draft)
   const personalGap =
     draft.availableCapital == null
       ? null
@@ -198,7 +215,7 @@ export default function InvestmentAdvisor({
     }
   }
   const local = (id, label) => {
-    let text = advisorAnswer(id, calculation, target)
+    let text = plot || noRent ? saleNote : advisorAnswer(id, calculation, target)
     if (brief) {
       if (id === 'overview')
         text = [brief.headline, brief.reason, brief.highlights, brief.actions[0]].filter(Boolean).join(
@@ -228,8 +245,23 @@ export default function InvestmentAdvisor({
         text =
           'השכירות בחישוב היא ' + money(+rent) + ' לחודש. ' + (rentNote || '')
     }
+    if (['overview', 'fit', 'improve'].includes(id) && (growthOnly || noRent || profile.investmentGoal === 'both')) {
+      const context = id === 'fit' ? brief?.fit : brief?.reason
+      text = [context, simulationNote, !growthOnly && !noRent && brief?.actions[0]].filter(Boolean).join('\n')
+    }
+    if (growthOnly && id === 'yield' && result && !outlook)
+      text = 'תשואת השכירות ברוטו היא ' + result.metrics.grossYield.toFixed(2) + '%. ' + saleNote
+    if (id === 'yield' && outlook && !noRent) {
+      text = 'תשואת השכירות השנתית ברוטו היא ' + metrics.grossYield.toFixed(2) +
+        '%. ' + simulationNote
+    }
+    if (noRent && ['risk', 'yield', 'rent', 'equity'].includes(id)) {
+      text = ['הסימולציה מניחה שאין הכנסות משכירות.', funding && 'עלות החזקה חודשית כולל החזר הלוואה: ' + money(funding.balance),
+        id === 'equity' && costs?.equity != null && 'הון נדרש לפי העלויות הידועות: ' + money(costs.equity),
+        saleNote].filter(Boolean).join('\n')
+    }
     const action = {
-      overview: 'בדקו את השכירות מול חוזה עדכני ואת הוצאות הנכס בפועל.',
+      overview: growthOnly || noRent ? 'השוו את מחיר האיזון לעסקאות מכירה דומות באזור.' : 'בדקו את השכירות מול חוזה עדכני ואת הוצאות הנכס בפועל.',
       yield: 'השוו את השכירות לדירות דומות באזור לפני קביעת מחיר ההצעה.',
       equity: 'השלימו את עלויות הרכישה ובדקו כמה הון יישאר למימון הנכס.',
       fit: missing.length
@@ -246,13 +278,18 @@ export default function InvestmentAdvisor({
     e.preventDefault()
     const q = question.trim()
     if (!q || busy) return
+    if (/עליית ערך|ירידת ערך|שווי עתידי|רווח כולל|תשואה כוללת|מחיר מכירה/.test(q)) {
+      setAnswer({ question: q, text: simulationNote })
+      setQuestion('')
+      return
+    }
     const known = topics.find(([id]) => id === localTopic(q))
     if (known) {
       local(...known)
       setQuestion('')
       return
     }
-    const personal = equityQuestion(q, calculation, target)
+    const personal = equityQuestion(q, calculation, target, profile, plot)
     if (personal) {
       setDraft(personalInputs(q, calculation))
       setAnswer({ question: q, text: personal })
@@ -279,13 +316,17 @@ export default function InvestmentAdvisor({
         question: q,
         text: [
           brief?.fit,
-          profile.monthlyIncome != null && profile.monthlyExpenses != null
+          householdSurplus(profile) !== null
             ? 'היתרה מבוססת על הכנסות והוצאות הפרופיל. אין בכך אישור מימון.'
             : 'חסרים נתוני הכנסה או הוצאות מאומתים לבדיקת היתרה החודשית.',
         ]
           .filter(Boolean)
           .join('\n\n'),
       })
+      return
+    }
+    if (plot) {
+      setAnswer({ question: q, text: 'במגרש ניתן לבדוק עלויות החזקה ושינוי שווי בלבד. ' + simulationNote })
       return
     }
     if (q.length < 2) return
@@ -385,7 +426,8 @@ export default function InvestmentAdvisor({
           <section className={styles.verdict}>
             <div className={styles.summary}>
               <div>
-                <small>{showScore ? 'ציון השקעה ראשוני' : 'ציון השקעה'}</small>
+                <small>ציון התאמה אישי להשקעה</small>
+                {fit && <small> · {goals[profile.investmentGoal]}{showScore && fit.coverage < 100 ? ' · חלקי' : ''}</small>}
                 <h3>{brief?.headline ?? 'נדרשת שכירות להערכת העסקה'}</h3>
               </div>
               <div
@@ -393,11 +435,11 @@ export default function InvestmentAdvisor({
                 role="img"
                 aria-label={
                   showScore
-                    ? 'ציון ראשוני ' + result.score + ' מתוך 100'
+                    ? 'ציון התאמה אישי להשקעה ' + fit.score + ' מתוך 100'
                     : 'אין מספיק נתונים לציון'
                 }
               >
-                <b>{showScore ? result.score : '—'}</b>
+                <b>{showScore ? fit.score : '—'}</b>
                 {showScore && <span>מתוך 100</span>}
               </div>
             </div>
@@ -406,11 +448,13 @@ export default function InvestmentAdvisor({
                 {brief.insights.map(note => <li key={note}>{note}</li>)}
               </ul>
             )}
+            {fit && !showScore && <small>אין מספיק מדדים לציון.</small>}
+            {plot && <small>מגרש · הסימולציה ללא הכנסות משכירות. יש להזין הוצאות החזקה, כולל אפס אם אין הוצאות.</small>}
             {metrics && (
               <div className={styles.metrics}>
                 <div>
-                  <small>תשואה ברוטו</small>
-                  <b>{metrics.grossYield.toFixed(2)}%</b>
+                  <small>{plot ? 'הלוואה' : 'תשואת שכירות שנתית ברוטו'}</small>
+                  <b>{plot ? (funding ? money(funding.loan) : '—') : metrics.grossYield.toFixed(2) + '%'}</b>
                 </div>
                 <div>
                   <small>תזרים חודשי</small>
@@ -419,10 +463,10 @@ export default function InvestmentAdvisor({
                   </b>
                 </div>
                 <div>
-                  {result.annualGap > 0 ? (
+                  {noRent || result.annualGap > 0 ? (
                     <>
                       <small>השלמה בשנה</small>
-                      <b>{money(result.annualGap)}</b>
+                      <b>{result.annualGap == null ? '—' : money(result.annualGap)}</b>
                     </>
                   ) : (
                     <>
@@ -433,7 +477,7 @@ export default function InvestmentAdvisor({
                 </div>
               </div>
             )}
-            {metrics && (
+            {metrics && !noRent && (
               <details className={styles.confidence}>
                 <summary>{confidenceLabel}</summary>
                 <small>{confidence}</small>
@@ -481,7 +525,7 @@ export default function InvestmentAdvisor({
         {tab === 'overview' && brief && (
           <>
             <div className={styles.explain}>
-              {metrics.full && (
+              {!plot && metrics.full && (
                 <details>
                   <summary>מה משפיע על התזרים?</summary>
                   <p>{flowNote}</p>
@@ -489,7 +533,7 @@ export default function InvestmentAdvisor({
               )}
               {scenarios && (
                 <details>
-                  <summary>בדיקות רגישות · עמידה ב־{scenarios.passed} מתוך {scenarios.rows.length} תרחישים</summary>
+                  <summary>איך נבדקה עמידות הנכס?{scenarios.passed === scenarios.rows.length && ' · כל התרחישים עברו'}</summary>
                   <p>
                     בדקנו מה יקרה אם הריבית תעלה, הדירה תישאר ריקה לחודשיים,
                     הכנסות השכירות ייפגעו בזמן מלחמה או שווי הנכס ירד.
@@ -499,17 +543,21 @@ export default function InvestmentAdvisor({
                   <small>מספר התרחישים שעברו את הבדיקה אינו תחזית או הסתברות להצלחה.</small>
                 </details>
               )}
-              {showScore && (
+              {fit && (
                 <details>
                   <summary>
-                    איך נקבע הציון? · כיסוי של {result.coverage}%
+                    איך נקבע הציון? · כיסוי של {fit.coverage}%
                   </summary>
                   <p>
-                    זהו ציון ראשוני לפי הנחות הסימולציה. ציון הכדאיות בניתוח המלא עשוי להיות שונה. הציון משקלל את הקרבה ליעד התשואה, את התזרים שנשאר מהשכירות
-                    ואת עמידות העסקה לשינויים. התאמת ההון נכללת רק כשהעלויות
-                    וההון הזמין ידועים.
+                    הציון מניח שינוי שווי של 0%. התזרים בודק רק את היכולת לממן גירעון מההכנסה הפנויה.
+                    כאשר השכירות מדורגת בנפרד, היא מנוכה מרכיב הרווחיות.
+                    ברכיב זה הפסד של 10% ממחיר הרכישה ומעלה מקבל אפס, ואיזון ומעלה מקבלים 100.
+                    {scenarios
+                      ? 'עמידות הנכס היא שיעור בדיקות התזרים שעברו בהצלחה, ללא סיוע ממשק הבית.'
+                      : 'ללא שכירות נבדקת ירידת שווי של 10% ובמימון גם יכולת ההחזר בתוספת שתי נקודות ריבית.'}
+                    ציון מוצג מכיסוי של 50% ושני מדדים לפחות.
                   </p>
-                  {result.parts.map((p) => (
+                  {fit.parts.map((p) => (
                     <div className="rv-decision-part" key={p.label}>
                       <span>
                         {p.label} ({p.weight}%)
@@ -522,13 +570,68 @@ export default function InvestmentAdvisor({
                     </div>
                   ))}
                   <small>
-                    משקלים וספים להמחשה, לא מודל מכויל. הציון מנורמל לפי המדדים
-                    הזמינים.
+                    הציון הוא ממוצע משוקלל לפי המדדים הזמינים בלבד. משקלם הכולל הוא הכיסוי.
+                    מדד חסר אינו מקבל ציון. כישלון בכל התרחישים מקבל אפס.
                   </small>
                 </details>
               )}
             </div>
-            <section className={styles.plan}>
+            {outlook && (
+              <section className={styles.plan}>
+                <h3>סימולציה ל־{outlook.years} שנים לפי הפרופיל</h3>
+                <label>
+                  הנחת שינוי שווי שנתי
+                  <select value={growth} disabled={busy} onChange={e => {
+                    setGrowth(Number(e.target.value))
+                    setAnswer(null)
+                  }}>
+                    {[-5, -3, -1, 0, 1, 3, 5].map(rate => (
+                      <option key={rate} value={rate}>
+                        {rate === 0 ? 'יציבות (0%)' : (rate < 0 ? 'ירידה ' : 'עלייה ') + Math.abs(rate) + '%'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <small>רווח או הפסד כולל במכירה {outlook.missingCosts.length > 0 && '· חישוב חלקי'}</small>
+                <strong aria-live="polite" className={outlook.profit < 0 ? 'rv-negative' : undefined}>
+                  {money(outlook.profit)}
+                </strong>
+                {[
+                  ['הזרמות נוספות לכיסוי גירעונות', money(outlook.contributions)],
+                  ['תשואה מצטברת על כלל ההון שהוזרם', outlook.totalReturn == null ? '—' : outlook.totalReturn.toFixed(1) + '%'],
+                ].map(([label, value]) => (
+                  <div className="rv-decision-part" key={label}>
+                    <span>{label}</span><b dir="ltr">{value}</b>
+                  </div>
+                ))}
+                {outlook.missingCosts.length > 0 && <small>חסרות עלויות רכישה. התשואה תוצג לאחר השלמתן.</small>}
+                <p>{saleNote}</p>
+                <details>
+                  <summary>פירוט הרווח וההנחות</summary>
+                  {[
+                    ['הון עצמי ועלויות ידועות', money(costs.equity)],
+                    [noRent ? 'תזרים החזקה מצטבר' : 'תזרים שכירות מצטבר אחרי הוצאות והחזרים', money(outlook.cumulativeCashFlow)],
+                    ['שינוי בשווי הנכס', money(outlook.propertyValueChange)],
+                    ['יתרת משכנתה במכירה', money(outlook.remainingMortgageBalance)],
+                    ['כלל ההון שהוזרם לפי הנתונים הידועים', money(outlook.invested)],
+                  ].map(([label, value]) => (
+                    <div className="rv-decision-part" key={label}>
+                      <span>{label}</span><b dir="ltr">{value}</b>
+                    </div>
+                  ))}
+                  <small>
+                    השינוי מצטבר מדי שנה. השכירות והוצאות ההחזקה ({money(+draft.monthlyExpenses)} לחודש) קבועות, הריבית {draft.interestRate}% לתקופה של {draft.mortgageYears} שנים.
+                    התשואה מחלקת את הרווח בהון העצמי, בעלויות הרכישה ובהשלמות החודשיות יחד.
+                    ההשלמות כבר כלולות בתזרים ולא נוכו שוב מהרווח. התשואה אינה שנתית.
+                    ללא מס במכירה ועלויות מכירה. זו המחשה בלבד, הציון מחושב בשווי קבוע.
+                  </small>
+                  {outlook.missingCosts.length > 0 && (
+                    <small>חסר בחישוב: {outlook.missingCosts.join(', ')}.</small>
+                  )}
+                </details>
+              </section>
+            )}
+            {!growthOnly && !plot && <section className={styles.plan}>
               <label>
                 יעד תשואה ברוטו (הנחה לסימולציה)
                 <select
@@ -557,7 +660,7 @@ export default function InvestmentAdvisor({
               {metrics.grossYield < target && <p>{brief.actions[1]}</p>}
               <small>המחיר מניח שכירות קבועה. להערכת שווי שוק יש להשוות לעסקאות מכירה באזור.</small>
               {brief.actions.slice(2).map(action => <p key={action}>{action}</p>)}
-            </section>
+            </section>}
           </>
         )}
         {tab === 'overview' && (brief?.highlights || missing.length > 0) && (
@@ -594,7 +697,7 @@ export default function InvestmentAdvisor({
         )}
         {tab !== 'chat' && (
           <>
-            <section className="rv-rent-estimate">
+            {!plot && <section className="rv-rent-estimate">
               <div className="rv-rent-heading">
                 <small>שכירות חודשית</small>
                 {rent !== '' && +rent >= 0 && (
@@ -640,7 +743,7 @@ export default function InvestmentAdvisor({
                   {stored || estimate ? 'חזרה לערך המקורי' : 'איפוס הזנה'}
                 </button>
               )}
-            </section>
+            </section>}
             <details ref={financingRef}>
               <summary>הנחות מימון והוצאות</summary>
               <small>
@@ -717,7 +820,7 @@ export default function InvestmentAdvisor({
           <>
             <p>מה תרצו לבדוק לגבי הנכס{item.city ? ' ב' + item.city : ''}?</p>
             <div className="rv-advisor-topics">
-              {topics.map(([id, label]) => (
+              {topics.filter(([id]) => !plot || id !== 'yield').map(([id, label]) => (
                 <button
                   key={id}
                   disabled={busy}
@@ -761,7 +864,7 @@ export default function InvestmentAdvisor({
                         </p>
                       )}
                       <small>
-                        {!answer.error && <>{confidence} · </>}
+                        {!answer.error && !noRent && <>{confidence} · </>}
                         {answer.error
                           ? 'שירות AI'
                           : answer.ai
@@ -793,7 +896,7 @@ export default function InvestmentAdvisor({
       </div>
       <footer className={styles.footer}>
         <small>
-          החישובים לפני מס ועלויות רכישה שלא הוזנו. אין מדובר בייעוץ אישי.
+          נכללות רק עלויות שהוזנו. אין מדובר בייעוץ אישי.
         </small>
         <button
           className="rd-primary"

@@ -224,6 +224,11 @@ function PropertyCard({
               <InfoHint {...PLOT_HINT} />
             </p>
             <div className="rd-card-actions">
+              {onAdvisor && (
+                <button className="rd-advisor-open" aria-haspopup="dialog" onClick={onAdvisor}>
+                  לייעוץ השקעות חכם
+                </button>
+              )}
               <button className="rd-primary" onClick={onOpen}>
                 לבדיקת העסקה <ArrowLeft size={18} />
               </button>
@@ -703,8 +708,8 @@ export default function Dashboard() {
                   marked={isSaved(item.id)}
                   pending={isPending(item.id)}
                   onMark={() => toggleSaved(item.id)}
-                  onAdvisor={isResidential(item)
-                    ? () => setAdvisor({ item, inputs: withDealRent(inputs) })
+                  onAdvisor={isResidential(item) || isPlot(item)
+                    ? () => setAdvisor({ item, plot: isPlot(item), inputs: withDealRent(inputs) })
                     : undefined}
                   onOpen={() => analyze(item, inputs)}
                 />

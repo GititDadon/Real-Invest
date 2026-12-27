@@ -1,5 +1,5 @@
 import { acquisitionCosts } from './acquisitionCosts.js'
-import { decision } from './decision.js'
+import { advisorDecision, personalFit } from './advisorFit.js'
 import money from './formatCurrency.js'
 // Only recognize explicit Hebrew equity amounts; never reuse old financing metrics.
 export function personalInputs(q, inputs) {
@@ -24,14 +24,15 @@ export function personalInputs(q, inputs) {
   const equity = Math.min(price, Math.max(0, available - known))
   return { ...inputs, equity, availableCapital: available }
 }
-export function equityQuestion(q, inputs, target = 4.5) {
+export function equityQuestion(q, inputs, target = 4.5, profile = {}, plot = false) {
   const next = personalInputs(q, inputs)
   if (!next) return null
   const { equity, availableCapital: available } = next
   const price = +next.purchasePrice
   const costs = acquisitionCosts(next),
     known = costs?.known ?? 0
-  const d = decision(next, target)
+  const d = advisorDecision(next, target, plot)
+  const fit = personalFit(d, profile, target, available)
   const loan = price - equity
   const gap = Math.max(0, price * 0.5 + known - available)
   const flow = d?.metrics.full?.monthlyCashFlow
@@ -53,9 +54,9 @@ export function equityQuestion(q, inputs, target = 4.5) {
     d?.metrics.full
       ? `תזרים חודשי מחושב מחדש: ${money(d.metrics.full.monthlyCashFlow)}. ${d.metrics.full.monthlyCashFlow < 0 ? 'נדרשת השלמה חודשית מהכיס.' : 'התזרים אינו שלילי לפי ההנחות.'}`
       : 'אין מספיק נתונים לחישוב תזרים.',
-    d?.stress
-      ? `עמידות בתרחישים: ${d.stress.passed} מתוך 4. ציון כדאיות חלקי: ${d.score}/100 (כיסוי ${d.coverage}%).`
-      : null,
+    fit?.score != null
+      ? `ציון התאמה אישי להשקעה: ${fit.score}/100 (כיסוי ${fit.coverage}%).`
+      : 'אין מספיק נתונים לציון התאמה אישי להשקעה.',
     'יש לאמת את סוג הרכישה, מגבלת המימון והעלויות לפני החלטה.',
   ]
     .filter(Boolean)
