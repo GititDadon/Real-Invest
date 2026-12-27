@@ -140,3 +140,27 @@ These are the page-specific choices made while reviewing it:
 - **AI wording:** no provider or key names. "חיפוש ה־AI לא זמין כרגע, ולכן
   החיפוש נעשה בלי AI." The switch says the text goes to an external AI service.
 - **No score ring** on dashboard cards.
+
+## Decisions on the property pool (מאגר נכסים)
+
+Approved on 2026-12-27, after a demo of 10 cases.
+
+- **A save failed (bookmark):** an `error` notice with X above the grid, as on
+  the dashboard. An error left from another page is cleared on entering.
+- **Saved list not loaded:** an `error` notice titled "הנכסים השמורים לא
+  נטענו", the text "לכן לא מוצג אילו נכסים כבר שמרתם.", and the refresh
+  icon, which reloads only the saved list.
+- **First page failed:** "הנכסים לא נטענו." with the refresh icon.
+- **A place Yad2 does not know:** an `error` notice, no action. A typed search
+  is told to try a city, neighbourhood or street; a city from the menu: "אין
+  ביד 2 נכסים בשם ״…״. בחרו יישוב אחר."
+- **No properties:** the dashed green box, centred, not red.
+- **The day's searches ran out:** an `error` notice, no refresh. After some
+  properties loaded it takes the place of "טען עוד" once the loaded ones are
+  shown, and says they stay.
+- **"Load more" failed:** "נכסים נוספים לא נטענו." with the refresh icon, in
+  place of the button.
+- **No messages on sort or reset:** the menus already show the choice.
+- **The line above the grid** is a `NoticeLine` (14px) with a period, `info`
+  when region 1 is shown in place of the preferred cities.
+- **End of the list:** "אין נכסים נוספים." as a help line.
