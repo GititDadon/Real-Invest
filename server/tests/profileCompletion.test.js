@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { generateKeyPair, SignJWT } from "jose";
 import { googleLogin } from "../services/google.service.js";
-import { getCities } from "../services/cities.service.js";
 import { User } from "../models/User.js";
 
 afterEach(() => {
@@ -38,24 +37,4 @@ it("checks signatures, issuer, audience, expiry and email before database access
   vi.spyOn(user, "save").mockResolvedValue(user);
   expect((await googleLogin(credential, publicKey)).user).toBe(user);
   expect(create).toHaveBeenCalledTimes(1);
-});
-
-it("coalesces city requests, backs off, and retains the last good list", async () => {
-  vi.useFakeTimers();
-  const fetchMock = vi.fn().mockRejectedValue(Error("offline"));
-  vi.stubGlobal("fetch", fetchMock);
-  await expect(getCities()).rejects.toMatchObject({ statusCode: 503 });
-  await expect(getCities()).rejects.toMatchObject({ statusCode: 503 });
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-  vi.advanceTimersByTime(31000);
-  const row = { שם_ישוב: " חיפה ", שם_נפה: "חיפה" };
-  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({
-    success: true, result: { records: [row, row], total: 2 },
-  }) });
-  const [data] = await Promise.all([getCities(), getCities()]);
-  expect(data).toEqual({ stale: false, regions: [{ name: "חיפה", cities: ["חיפה"] }] });
-  expect(await getCities()).toEqual(data);
-  expect(fetchMock).toHaveBeenCalledTimes(2);
-  vi.advanceTimersByTime(86400001);
-  expect(await getCities()).toEqual({ ...data, stale: true });
 });

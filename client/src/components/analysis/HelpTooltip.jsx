@@ -1,9 +1,12 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CircleHelp } from 'lucide-react'
+import { horizontalRoom } from '../../utils/popupRoom'
 
 const VIEWPORT_MARGIN = 12
 const TRIGGER_GAP = 10
+// Less room than this beside the side menu: the box uses the whole screen
+const MIN_ROOM = 200
 
 export default function HelpTooltip({
   label,
@@ -28,7 +31,18 @@ export default function HelpTooltip({
       return
     }
 
-    const { width, height } = tooltip.getBoundingClientRect()
+    // Kept off the side menu: no wider than the room beside it (a narrower
+    // box grows taller, and the observer below places it again)
+    const { minX, maxX } = horizontalRoom(
+      trigger,
+      window.innerWidth,
+      VIEWPORT_MARGIN,
+      MIN_ROOM,
+    )
+    const maxWidth = Math.round(maxX - minX)
+    const box = tooltip.getBoundingClientRect()
+    const width = Math.min(box.width, maxWidth)
+    const { height } = box
     const availableAbove = anchor.top - VIEWPORT_MARGIN
     const availableBelow = window.innerHeight - anchor.bottom - VIEWPORT_MARGIN
     const placeAbove = availableAbove >= height + TRIGGER_GAP ||
@@ -37,14 +51,15 @@ export default function HelpTooltip({
       ? anchor.top - height - TRIGGER_GAP
       : anchor.bottom + TRIGGER_GAP
     const left = Math.min(
-      Math.max(anchor.left + anchor.width / 2 - width / 2, VIEWPORT_MARGIN),
-      window.innerWidth - width - VIEWPORT_MARGIN,
+      Math.max(anchor.left + anchor.width / 2 - width / 2, minX),
+      maxX - width,
     )
 
     setPosition(current => (
-      current?.top === top && current?.left === left
+      current?.top === top && current?.left === left &&
+        current?.maxWidth === maxWidth
         ? current
-        : { top, left }
+        : { top, left, maxWidth }
     ))
   }, [])
 
@@ -91,6 +106,10 @@ export default function HelpTooltip({
           style={{
             top: position?.top ?? 0,
             left: position?.left ?? 0,
+            // Also within the stylesheet's limit (100vw - 32px)
+            maxWidth: position
+              ? `min(${position.maxWidth}px, 100vw - 32px)`
+              : undefined,
           }}
         >
           {children}

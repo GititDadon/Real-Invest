@@ -178,3 +178,9 @@ test('session recovery keeps only changed fields until retry', async () => {
   assert.deepEqual(calls, [{ equity: 0 }])
   assert.equal(restored.pending(), false)
 })
+
+test('profile matches the four-city dashboard limit', () => {
+  const preferredCities = ['חיפה', 'ירושלים', 'עכו', 'נתניה']
+  assert.equal(validationError({ ...initial, preferredCities }), '')
+  assert.match(validationError({ ...initial, preferredCities: [...preferredCities, 'ערד'] }), /4/)
+})

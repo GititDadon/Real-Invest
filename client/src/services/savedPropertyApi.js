@@ -2,7 +2,8 @@ import api from './api'
 
 const YAD2_ITEM_URL = 'https://www.yad2.co.il/realestate/item/'
 
-// The server returns at most 50 per request
+// The server returns at most 50 per request, and a user can save at most 50
+// (SAVED_LIMIT_REACHED), so one request brings all of them
 const MAX_PAGE_SIZE = 50
 
 export async function listSavedProperties() {

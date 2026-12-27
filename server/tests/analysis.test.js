@@ -335,6 +335,23 @@ describe("PATCH /api/analyses/:id", () => {
 
     expect(res.status).toBe(404);
   });
+
+  it("returns 409 when the analysis changed concurrently", async () => {
+    const analysis = existingAnalysis();
+    analysis.save.mockRejectedValue({
+      name: "VersionError",
+      message: "Stale document",
+    });
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
+
+    const res = await request(app)
+      .patch(`/api/analyses/${analysis._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { equity: 500_000 } });
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("CONFLICT");
+  });
 });
 
 describe("rent source and estimate", () => {
@@ -463,6 +480,22 @@ describe("rent source and estimate", () => {
 });
 
 describe("GET / DELETE", () => {
+  it("rejects list, get, update and delete without authentication", async () => {
+    const id = oid().toString();
+
+    const list = await request(app).get("/api/analyses");
+    const get = await request(app).get(`/api/analyses/${id}`);
+    const update = await request(app)
+      .patch(`/api/analyses/${id}`)
+      .send({ inputs: { equity: 500_000 } });
+    const remove = await request(app).delete(`/api/analyses/${id}`);
+
+    expect(list.status).toBe(401);
+    expect(get.status).toBe(401);
+    expect(update.status).toBe(401);
+    expect(remove.status).toBe(401);
+  });
+
   it("lists only the user's analyses, optionally of one property", async () => {
     const find = vi.spyOn(Analysis, "find").mockReturnValue(query([]));
     vi.spyOn(Analysis, "countDocuments").mockResolvedValue(0);

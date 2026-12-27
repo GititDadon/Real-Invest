@@ -26,10 +26,14 @@ const signatureOf = property => [
  * least three are found. A failed search (or a used-up quota) keeps the
  * first estimate, with no error.
  *
+ * cache (optional): { get(signature), set(signature, result) }, results
+ * kept beyond this visit. A property found there is not looked up again,
+ * and every search that came back (not a failure) is put there.
+ *
  * Returns estimateFor(property) -> { estimate, searching, failed }.
  * The same estimate keeps the same object between renders.
  */
-export default function useRentEstimates(properties) {
+export default function useRentEstimates(properties, { cache = null } = {}) {
   // property key -> { estimate, failed } from the Yad2 search
   const [found, setFound] = useState(() => new Map())
   const startedRef = useRef(new Set())
@@ -62,11 +66,13 @@ export default function useRentEstimates(properties) {
     for (const property of properties) {
       const key = propertyKey(property)
       if (!key || startedRef.current.has(key) || !canSearchComparables(property)) continue
+      if (cache?.get(signatureOf(property))) continue
       startedRef.current.add(key)
 
       searchComparableRent(property, api.get.bind(api), { signal: controller?.signal })
         .then(result => {
           if (controller?.signal.aborted) return
+          if (!result.failed) cache?.set(signatureOf(property), result)
           setFound(current => new Map(current).set(key, result))
         })
     }
@@ -77,7 +83,9 @@ export default function useRentEstimates(properties) {
 
   return useCallback(property => {
     const key = propertyKey(property)
-    const result = key ? found.get(key) : undefined
+    const result = key
+      ? found.get(key) ?? cache?.get(signatureOf(property))
+      : undefined
     const searching = Boolean(key) && canSearchComparables(property) && !result
     const base = baseByKey.get(key) ?? null
 
@@ -86,5 +94,5 @@ export default function useRentEstimates(properties) {
       searching,
       failed: Boolean(result?.failed),
     }
-  }, [found, baseByKey])
+  }, [found, baseByKey, cache])
 }

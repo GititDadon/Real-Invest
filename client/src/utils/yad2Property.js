@@ -86,6 +86,9 @@ export function normalizeYad2Property(listing, dataType = 'mock') {
     // (size_m2) may include yards/balconies, so it is only a fallback.
     sizeSqm: builtSize || toNumber(listing.size_m2 ?? listing.size),
     isBuiltSize: Boolean(builtSize),
+    // Both areas as Yad2 gives them, so a page can show each one
+    builtSizeSqm: builtSize,
+    totalSizeSqm: toNumber(listing.size_m2 ?? listing.size),
     floor: location.floor,
     estimatedMonthlyRent: toNonNegativeNumber(
       listing.estimatedMonthlyRent ??

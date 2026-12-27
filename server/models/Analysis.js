@@ -119,7 +119,11 @@ const analysisSchema = new mongoose.Schema(
     // Which version of the formulas produced the results
     calculationVersion: { type: String, required: true },
   },
-  { timestamps: true, toJSON: { versionKey: false } }
+  {
+    timestamps: true,
+    optimisticConcurrency: true,
+    toJSON: { versionKey: false },
+  }
 );
 
 // The user's history: the analysis updated last comes first

@@ -40,6 +40,16 @@ function toAppError(err) {
     });
   }
 
+  if (
+    err?.name === "VersionError" ||
+    err?.name === "ParallelSaveError"
+  ) {
+    return AppError.conflict(
+      "Analysis changed in another request",
+      { reason: "STALE_ANALYSIS" }
+    );
+  }
+
   // Unique index violation (e.g. the same property saved twice)
   if (err?.code === 11000) {
     return new AppError("Resource already exists", {

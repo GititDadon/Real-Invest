@@ -90,6 +90,7 @@ export default function SavedPropertiesProvider({ children }) {
       } else {
         setError(getApiErrorMessage(err, {
           LISTING_NOT_FOUND: 'המודעה לא נמצאה ביד 2, ולכן לא נשמרה.',
+          SAVED_LIMIT_REACHED: 'ניתן לשמור עד 50 נכסים. להוספת נכס חדש יש להסיר נכס שמור.',
         }))
       }
     } finally {

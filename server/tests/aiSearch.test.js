@@ -30,6 +30,12 @@ it('passes only the search text to the parser', async () => {
   expect(seen).toBe(body.query)
   expect(res.body.filters).toEqual(f)
 })
+it('keeps only the first 4 places (as many as the site loads)', async () => {
+  const places = ['רמלה', 'לוד', 'יבנה', 'רחובות', 'נס ציונה', 'גדרה']
+  const res = await send(() => ({ ...f, places }))
+  expect(res.status).toBe(200)
+  expect(res.body.filters.places).toEqual(places.slice(0, 4))
+})
 it('rejects extra profile data', async () => {
   expect((await send(() => f, { ...body, profile: {} })).status).toBe(400)
 })

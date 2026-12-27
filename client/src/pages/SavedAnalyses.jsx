@@ -1,26 +1,46 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import Notice from '../components/common/Notice'
 import SavedAnalysisFilters from '../components/saved/SavedAnalysisFilters'
-import SavedAnalysisTable from '../components/saved/SavedAnalysisTable'
-import AnalysisDetailsDialog from '../components/saved/AnalysisDetailsDialog'
+import Skeleton, { SkeletonStatus } from '../components/common/Skeleton'
+import SavedAnalysisCard, { SavedAnalysisCardSkeleton } from '../components/saved/SavedAnalysisCard'
 import DeleteAnalysisDialog from '../components/saved/DeleteAnalysisDialog'
 import SavedEmptyState from '../components/saved/SavedEmptyState'
+import useCityRegions from '../hooks/useCityRegions'
+import useRevealOnScroll from '../hooks/useRevealOnScroll'
 import { getApiErrorMessage } from '../services/api'
 import { deleteAnalysis, listAnalyses } from '../services/analysisApi'
-import { analysisLocation, analysisTitle } from '../utils/analysisDisplay'
+import { analysisCity, analysisCityMenu } from '../utils/analysisDisplay'
 import '../styles/saved.css'
+
+// Loading cards while the list loads: two rows on a wide screen
+const SKELETON_CARDS = 6
+
+// The line under the title: how many cards are shown
+function countLine(count) {
+  if (count === 0) return 'אין ניתוחים להצגה.'
+  // One: "ניתוח אחד" (in Hebrew the number comes after the noun)
+  if (count === 1) return 'ניתוח אחד, מוכן לפתיחה.'
+  return `${count} ניתוחים, מוכנים לפתיחה.`
+}
 
 export default function SavedAnalyses() {
   const navigate = useNavigate()
+  const pageRef = useRef(null)
   const [analyses, setAnalyses] = useState([])
   const [status, setStatus] = useState('loading')
-  const [pageError, setPageError] = useState('')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [riskFilter, setRiskFilter] = useState('all')
+  const [loadError, setLoadError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [selectedCity, setSelectedCity] = useState('')
   const [sortBy, setSortBy] = useState('date')
-  const [selectedDetails, setSelectedDetails] = useState(null)
   const [selectedForDelete, setSelectedForDelete] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  // Every locality by district, for the city menu (as on the property pool)
+  const cityRegions = useCityRegions()
+
+  // Bumped by the refresh icon, to load the list again
+  const [loadCount, setLoadCount] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -33,73 +53,65 @@ export default function SavedAnalyses() {
       })
       .catch((err) => {
         if (!active) return
-        setPageError(getApiErrorMessage(err))
+        setLoadError(getApiErrorMessage(err))
         setStatus('error')
       })
 
     return () => {
       active = false
     }
-  }, [])
+  }, [loadCount])
 
-  const hasActiveFilters =
-    searchQuery.trim().length > 0 || riskFilter !== 'all' || sortBy !== 'date'
+  function handleRetry() {
+    setStatus('loading')
+    setLoadError('')
+    setLoadCount((count) => count + 1)
+  }
+
+  // Only the cities that have analyses, by district, with their counts
+  const cityItems = useMemo(
+    () => analysisCityMenu(analyses, cityRegions),
+    [analyses, cityRegions],
+  )
+
+  // A chosen city whose last analysis was deleted is no longer a choice
+  const city = analyses.some((item) => analysisCity(item) === selectedCity)
+    ? selectedCity
+    : ''
+
+  const hasActiveFilters = city !== '' || sortBy !== 'date'
 
   const filteredAnalyses = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase()
-
-    const matches = analyses.filter((item) => {
-      const matchesRisk =
-        riskFilter === 'all' || item.results?.riskLevel === riskFilter
-
-      if (!matchesRisk) return false
-      if (!normalizedQuery) return true
-
-      const searchableText = [
-        analysisTitle(item),
-        analysisLocation(item),
-        item.propertySnapshot?.title,
-        item.propertySnapshot?.adId,
-        item._id,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-
-      return searchableText.includes(normalizedQuery)
-    })
+    const matches = city
+      ? analyses.filter((item) => analysisCity(item) === city)
+      : analyses
 
     return [...matches].sort((a, b) => {
+      if (sortBy === 'score') {
+        return (b.results?.score ?? -Infinity) - (a.results?.score ?? -Infinity)
+      }
       if (sortBy === 'yield') {
         return (b.results?.grossYield ?? -Infinity) - (a.results?.grossYield ?? -Infinity)
-      }
-      if (sortBy === 'cashFlow') {
-        return (b.results?.monthlyCashFlow ?? -Infinity) - (a.results?.monthlyCashFlow ?? -Infinity)
       }
       const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime()
       const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime()
       return dateB - dateA
     })
-  }, [analyses, searchQuery, riskFilter, sortBy])
+  }, [analyses, city, sortBy])
 
-  const averageYield = useMemo(() => {
-    if (analyses.length === 0) return '0.00%'
-    const sum = analyses.reduce((acc, item) => acc + (item.results?.grossYield || 0), 0)
-    return `${(sum / analyses.length).toFixed(2)}%`
-  }, [analyses])
-
-  const totalCashFlow = useMemo(() => {
-    return analyses.reduce((acc, item) => acc + (item.results?.monthlyCashFlow || 0), 0)
-  }, [analyses])
+  // Each part fades in as it scrolls into view, as on the Compare page; a
+  // card shown for the first time (another city, a new order) too
+  useRevealOnScroll(
+    pageRef,
+    `${status}|${filteredAnalyses.map((item) => item._id).join('|')}`,
+  )
 
   function handleResetFilters() {
-    setSearchQuery('')
-    setRiskFilter('all')
+    setSelectedCity('')
     setSortBy('date')
   }
 
   function handleOpenFullAnalysis(item) {
-    setSelectedDetails(null)
     navigate(`/analysis?analysisId=${encodeURIComponent(item._id)}`)
   }
 
@@ -108,8 +120,11 @@ export default function SavedAnalyses() {
   }
 
   async function handleConfirmDelete(analysisId) {
+    if (isDeleting) return
+
+    setIsDeleting(true)
     setSelectedForDelete(null)
-    setPageError('')
+    setDeleteError('')
 
     try {
       await deleteAnalysis(analysisId)
@@ -118,110 +133,108 @@ export default function SavedAnalyses() {
       if (err.response?.status === 404) {
         setAnalyses((prev) => prev.filter((item) => item._id !== analysisId))
       } else {
-        setPageError(getApiErrorMessage(err))
+        setDeleteError(getApiErrorMessage(err))
       }
+    } finally {
+      setIsDeleting(false)
     }
   }
 
+  if (status === 'loading') return <SavedAnalysesSkeleton />
+
   return (
     <section
-      className="saved-analyses-page animate-fade-in"
+      className="saved-analyses-page"
+      ref={pageRef}
       aria-labelledby="saved-analyses-heading"
     >
-      <header className="saved-header">
-        <div>
-          <h1 id="saved-analyses-heading" className="saved-header__title">
-            היסטוריית ניתוחים
-          </h1>
-          <p className="saved-header__subtitle">
-            כל ניתוח שעשיתם נשמר כאן אוטומטית. פתחו ניתוח כדי להמשיך לעדכן אותו.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="saved-btn saved-btn--primary btn"
-          onClick={handleNewAnalysis}
-        >
-          לניתוח השקעה
-        </button>
+      <header className="saved-page-header" data-reveal>
+        <h1 id="saved-analyses-heading">ניתוחים שמורים</h1>
+        <p role="status">{status === 'ready' ? countLine(filteredAnalyses.length) : ''}</p>
       </header>
 
-      <div className="saved-summary-grid">
-        <div className="saved-summary-card">
-          <div className="saved-summary-card__label">ניתוחים בהיסטוריה</div>
-          <div className="saved-summary-card__value saved-num">
-            {analyses.length}
-          </div>
-        </div>
-        <div className="saved-summary-card">
-          <div className="saved-summary-card__label">תשואה ברוטו ממוצעת</div>
-          <div className="saved-summary-card__value saved-num">
-            {averageYield}
-          </div>
-        </div>
-        <div className="saved-summary-card">
-          <div className="saved-summary-card__label">תזרים חודשי מצרפי</div>
-          <div
-            className={`saved-summary-card__value saved-num ${
-              totalCashFlow >= 0
-                ? 'saved-cashflow--positive'
-                : 'saved-cashflow--negative'
-            }`}
-          >
-            {totalCashFlow.toLocaleString('he-IL')} ₪
-          </div>
-        </div>
-      </div>
-
-      <SavedAnalysisFilters
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        riskFilter={riskFilter}
-        onRiskFilterChange={setRiskFilter}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        onReset={handleResetFilters}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      {pageError && (
-        <p className="saved-page-error" role="alert">
-          {pageError}
-        </p>
+      {status === 'ready' && analyses.length > 0 && (
+        <SavedAnalysisFilters
+          data-reveal
+          city={city}
+          cityItems={cityItems}
+          onCityChange={setSelectedCity}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          onReset={handleResetFilters}
+          hasActiveFilters={hasActiveFilters}
+        />
       )}
 
-      {status === 'loading' ? (
-        <div className="saved-loading" role="status">
-          <Loader2 className="animate-spin" size={28} aria-hidden="true" />
-          <span>טוענים את הניתוחים…</span>
+      {deleteError && (
+        <Notice
+          tone="error"
+          role="alert"
+          className="saved-notice"
+          onClose={() => setDeleteError('')}
+        >
+          {deleteError}
+        </Notice>
+      )}
+
+      {status === 'error' ? (
+        <Notice tone="error" role="alert" className="saved-notice" onRetry={handleRetry}>
+          {loadError}
+        </Notice>
+      ) : filteredAnalyses.length > 0 ? (
+        <div className="saved-grid">
+          {filteredAnalyses.map((item, index) => (
+            <SavedAnalysisCard
+              key={item._id}
+              analysis={item}
+              revealIndex={index}
+              onOpenFullAnalysis={handleOpenFullAnalysis}
+              onRequestDelete={setSelectedForDelete}
+            />
+          ))}
         </div>
-      ) : status === 'error' ? null : filteredAnalyses.length > 0 ? (
-        <SavedAnalysisTable
-          analyses={filteredAnalyses}
-          onViewDetails={(item) => setSelectedDetails(item)}
-          onOpenFullAnalysis={handleOpenFullAnalysis}
-          onRequestDelete={(item) => setSelectedForDelete(item)}
-        />
       ) : (
         <SavedEmptyState
-          hasActiveFilters={hasActiveFilters}
+          hasCityFilter={city !== ''}
           onResetFilters={handleResetFilters}
           onNewAnalysis={handleNewAnalysis}
         />
       )}
 
-      <AnalysisDetailsDialog
-        analysis={selectedDetails}
-        onClose={() => setSelectedDetails(null)}
-        onOpenFullAnalysis={handleOpenFullAnalysis}
-      />
-
       <DeleteAnalysisDialog
         analysis={selectedForDelete}
+        isDeleting={isDeleting}
         onCancel={() => setSelectedForDelete(null)}
         onConfirm={handleConfirmDelete}
       />
+    </section>
+  )
+}
+
+/**
+ * The page while the analyses load: the title as it is, grey bars in place
+ * of the count line and the filter bar, and loading cards. Screen readers
+ * hear that the analyses are loading.
+ */
+function SavedAnalysesSkeleton() {
+  return (
+    <section className="saved-analyses-page" aria-busy="true">
+      <SkeletonStatus>טוענים את הניתוחים…</SkeletonStatus>
+      <header className="saved-page-header">
+        <h1>ניתוחים שמורים</h1>
+        <Skeleton width={180} height={15} />
+      </header>
+
+      <div className="saved-filters" aria-hidden="true">
+        <Skeleton className="saved-city-select" height={48} radius={12} />
+        <Skeleton width={250} height={48} radius={12} />
+      </div>
+
+      <div className="saved-grid">
+        {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+          <SavedAnalysisCardSkeleton key={index} />
+        ))}
+      </div>
     </section>
   )
 }

@@ -1,4 +1,3 @@
-import { getCities } from "../services/cities.service.js";
 import express from "express";
 import {
   getMe,
@@ -17,10 +16,6 @@ const router = express.Router();
 
 // Every user route needs the database and a signed-in user
 router.use(requireDb, authenticate);
-
-router.get("/cities", async (req, res) => {
-  res.json({ success: true, data: await getCities() });
-});
 
 // GET /api/users/me
 router.get("/me", getMe);

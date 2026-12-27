@@ -61,7 +61,8 @@ describe("User", () => {
         budget: -1,
         riskTolerance: "minmum",
         investmentGoal: "lottery",
-        preferredCities: Array.from({ length: 21 }, (_, i) => `city ${i}`),
+        // One more than the limit of 4
+        preferredCities: Array.from({ length: 5 }, (_, i) => `city ${i}`),
       },
     });
     expect(await errorPaths(user)).toEqual(

@@ -203,6 +203,29 @@ test('explanation for each source', () => {
   assert.deepEqual(explainRent({ source: 'estimate', amount: '', estimate: null }).lines, ['אין מספיק נתונים להערכה.'])
 })
 
+test('a plot gets no estimate and no Yad2 request', async () => {
+  for (const propertyType of ['מגרשים', 'קרקע חקלאית']) {
+    const plot = { ...property, propertyType }
+    assert.equal(estimateBaseRent(plot), null)
+    assert.equal(estimateFromComparables(plot, sample()), null)
+    let calls = 0
+    assert.equal(await findComparableRent(plot, async () => { calls++ }), null)
+    assert.equal(calls, 0)
+  }
+})
+
+test('explanation for a plot', () => {
+  assert.deepEqual(explainRent({ source: 'estimate', amount: '', estimate: null, land: true }), {
+    title: 'איך חושבה השכירות?',
+    lines: ['לנכס מסוג מגרש אין הערכת שכירות.'],
+    note: 'ניתן להזין שכירות ידנית.',
+  })
+  assert.deepEqual(
+    explainRent({ source: 'user', amount: '3000', estimate: null, land: true }).lines,
+    ['הסכום 3,000 ₪ הוזן על ידך.', 'לנכס מסוג מגרש אין הערכת שכירות.']
+  )
+})
+
 test('same estimate regardless of key order', () => {
   const a = estimateBaseRent({ city: 'עפולה', price: 1200000 })
   assert.equal(sameRentEstimate(a, { ...a }), true)

@@ -93,14 +93,18 @@ export function InvestmentScoreCard({
   annualGrowthRate = 3,
   title = 'ציון כדאיות ראשוני',
   subtitle = 'מדד המחשה המבוסס על הנתונים שהוזנו',
+  holdingYears,
+  onHoldingYearsChange,
 }) {
-  const [holdingYears, setHoldingYears] = useState(10)
+  const [internalHoldingYears, setInternalHoldingYears] = useState(10)
+  const selectedHoldingYears = holdingYears ?? internalHoldingYears
+  const setHoldingYears = onHoldingYearsChange ?? setInternalHoldingYears
   const score = calculateInvestmentScore(metrics)
   const criteria = getScoreCriteria(metrics)
   const projectedInvestment = calculateProjectedInvestment(
     metrics,
     annualGrowthRate,
-    holdingYears
+    selectedHoldingYears
   )
   const projectedProfit = projectedInvestment.netProfit
   const investedEquity = Number(metrics.equity) || 0
@@ -244,13 +248,15 @@ export function InvestmentScoreCard({
           <label>
             <span>מספר שנים</span>
             <select
-              value={holdingYears}
+              value={selectedHoldingYears}
               onChange={event => setHoldingYears(Number(event.target.value))}
               aria-label="מספר שנים לחישוב רווח"
             >
               <option value={5}>5</option>
               <option value={10}>10</option>
-              <option value={15}>15</option>
+              <option value={20}>20</option>
+              <option value={25}>25</option>
+              <option value={30}>30</option>
             </select>
           </label>
         </div>
@@ -271,11 +277,18 @@ export function InvestmentScoreCard({
   )
 }
 
-export default function InvestmentScore({ metrics, annualGrowthRate }) {
+export default function InvestmentScore({
+  metrics,
+  annualGrowthRate,
+  holdingYears,
+  onHoldingYearsChange,
+}) {
   return (
     <InvestmentScoreCard
       metrics={metrics}
       annualGrowthRate={annualGrowthRate}
+      holdingYears={holdingYears}
+      onHoldingYearsChange={onHoldingYearsChange}
     />
   )
 }

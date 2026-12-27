@@ -1,21 +1,46 @@
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeftRight, BarChart3, Calculator, Loader2, Plus, X } from 'lucide-react'
-import ComparisonChart from '../components/charts/ComparisonChart'
-import ComparisonInsights from '../components/compare/ComparisonInsights'
-import ComparisonTable from '../components/compare/ComparisonTable'
-import ComparePropertyCard from '../components/compare/ComparePropertyCard'
-import PropertyPicker from '../components/compare/PropertyPicker'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import ComparisonChart, {
+  ComparisonChartSkeleton,
+} from '../components/charts/ComparisonChart'
+import ComparisonInsights, {
+  ComparisonInsightsSkeleton,
+} from '../components/compare/ComparisonInsights'
+import ComparisonTable, {
+  ComparisonTableSkeleton,
+} from '../components/compare/ComparisonTable'
+import ComparePropertyCard, {
+  ComparePropertyCardSkeleton,
+} from '../components/compare/ComparePropertyCard'
+import PropertyPicker, {
+  PropertyPickerSkeleton,
+} from '../components/compare/PropertyPicker'
+import Notice from '../components/common/Notice'
+import Skeleton, { SkeletonStatus } from '../components/common/Skeleton'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
 import useRentEstimates from '../hooks/useRentEstimates'
 import { calculateInvestment } from '../utils/investmentCalculations'
 import { parseYad2AdId } from '../utils/yad2Property'
+import { isLand } from '../utils/propertyType'
+import { addedMessage } from '../utils/compareMessages'
 import { loadYad2Property } from '../services/propertyApi'
 import useRevealOnScroll from '../hooks/useRevealOnScroll'
+import {
+  compareSessionKeys,
+  createRentEstimateCache,
+  defaultSelection,
+  readCompareState,
+  restoreSelection,
+  writeCompareState,
+} from '../utils/compareSession'
 import '../styles/compare.css'
 
 const MAX_PROPERTIES = 3
+
+// The red strip's text when the saved list did not load and the error
+// itself was cleared meanwhile (by a later save or removal)
+const LOAD_ERROR_TEXT = 'משהו השתבש. נסו שוב.'
 
 const chartMetrics = [
   { key: 'grossYield', label: 'תשואה' },
@@ -23,21 +48,23 @@ const chartMetrics = [
   { key: 'monthlyRent', label: 'שכירות' },
 ]
 
-// The page starts from the saved properties, so it waits until they are loaded
+// The page starts from the saved properties, so it waits until they are
+// loaded, showing itself with grey bars in place of the data meanwhile.
+// It always opens at the top, also when it comes back as it was left.
+// When they load after a failure (the refresh icon), the page starts again
+// (key), from the kept page or the property saved last.
 export default function Compare() {
   const { savedProperties, status } = useSavedProperties()
 
-  if (status === 'loading' || status === 'idle') {
-    return (
-      <div className="route-loading" role="status">
-        <Loader2 className="animate-spin" size={32} aria-hidden="true" />
-        <span>טוענים את הנכסים השמורים…</span>
-      </div>
-    )
-  }
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
+  if (status === 'loading' || status === 'idle') return <CompareSkeleton />
 
   return (
     <CompareContent
+      key={status}
       savedProperties={savedProperties}
       loadFailed={status === 'error'}
     />
@@ -46,28 +73,60 @@ export default function Compare() {
 
 function CompareContent({ savedProperties, loadFailed }) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const {
     isSaved,
     isPending,
     toggleSaved,
     error: savedError,
     clearError: clearSavedError,
+    reload: reloadSaved,
   } = useSavedProperties()
-  // Starts with up to three saved properties
-  const [selectedIds, setSelectedIds] = useState(() =>
-    savedProperties.slice(0, MAX_PROPERTIES).map(property => property.id)
-  )
-  const [monthlyInputs, setMonthlyInputs] = useState({})
-  const [chartMetric, setChartMetric] = useState('grossYield')
+  // The page as the user left it in this tab, if they changed anything
+  // (see compareSession.js); otherwise only the property saved last
+  const [sessionKeys] = useState(() => compareSessionKeys(user))
+  const [kept] = useState(() => readCompareState(sessionKeys.state, {
+    maxProperties: MAX_PROPERTIES,
+    metrics: chartMetrics.map(metric => metric.key),
+  }))
+  const [rentCache] = useState(() => createRentEstimateCache(sessionKeys.rent))
+  const [selectedIds, setSelectedIds] = useState(() => kept
+    ? restoreSelection(kept, savedProperties)
+    : defaultSelection(savedProperties))
+  const [monthlyInputs, setMonthlyInputs] = useState(() => kept?.monthlyInputs ?? {})
+  const [chartMetric, setChartMetric] = useState(() => kept?.chartMetric ?? chartMetrics[0].key)
   const [activeId, setActiveId] = useState(null)
-  const [importedProperties, setImportedProperties] = useState([])
+  const [importedProperties, setImportedProperties] = useState(() =>
+    kept?.importedProperties ?? [])
+  // Kept from the first change. When the saved list failed to load, a kept
+  // page is not written over until the user changes something.
+  const [changed, setChanged] = useState(() => Boolean(kept) && !loadFailed)
   // Bumped on every attempt to add past the limit, to replay the badge animation
   const [limitPulse, setLimitPulse] = useState(0)
   const pageRef = useRef(null)
 
   useRevealOnScroll(pageRef, selectedIds.join('|'))
 
-  // Saved properties, plus those kept for this visit only: added from a Yad2
+  // A saving error shows only when it happened on this page: one left from
+  // another page is cleared on entering. After a failed load the error is
+  // the load's, so it stays.
+  useEffect(() => {
+    if (!loadFailed) clearSavedError()
+    // Once, on entering (clearSavedError is a new function every render)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!changed) return
+    writeCompareState(sessionKeys.state, {
+      selectedIds,
+      monthlyInputs,
+      importedProperties,
+      chartMetric,
+    })
+  }, [changed, sessionKeys, selectedIds, monthlyInputs, importedProperties, chartMetric])
+
+  // Saved properties, plus those kept with the page only: added from a Yad2
   // link, or removed from the saved list here. A saved copy comes first.
   const savedIds = new Set(savedProperties.map(property => property.id))
   const allProperties = [
@@ -79,30 +138,46 @@ function CompareContent({ savedProperties, loadFailed }) {
     .map(id => allProperties.find(property => property.id === id))
     .filter(Boolean)
   // Similar rentals are looked up for each property in the comparison,
-  // once per visit
-  const estimateFor = useRentEstimates(selectedProperties)
+  // once in this tab: what was found is kept for the next visits
+  const estimateFor = useRentEstimates(selectedProperties, { cache: rentCache })
 
   const properties = selectedProperties
     .map(property => {
       const inputs = monthlyInputs[property.id] || {}
-      // The rent is the estimate until the user types (or clears) an amount
-      const { estimate, searching } = estimateFor(property)
-      const typedRent = inputs.monthlyRent !== undefined
-      const monthlyRentInput = typedRent
+      // The rent is the estimate until the user types an amount (0 is an
+      // amount). A field emptied while typing stays empty, and the
+      // calculation keeps the estimate meanwhile.
+      // A plot gets no estimate (it has no rent); a typed amount still counts.
+      const land = isLand(property)
+      const found = estimateFor(property)
+      const estimate = land ? null : found.estimate
+      const searching = land ? false : found.searching
+      const touched = inputs.monthlyRent !== undefined
+      const typedRent = touched && inputs.monthlyRent !== ''
+      const monthlyRentInput = touched
         ? inputs.monthlyRent
         : estimate ? String(estimate.amount) : ''
-      const monthlyRent = Number(monthlyRentInput) || 0
+      const rentValue = typedRent ? Number(inputs.monthlyRent) : estimate?.amount
+      // Missing only with no amount and no estimate at all
+      const rentMissing = !Number.isFinite(rentValue)
+      const monthlyRent = rentMissing ? 0 : rentValue
       const monthlyExpenses = Number(inputs.monthlyExpenses) || 0
 
       return {
         ...property,
         monthlyRent,
+        rentMissing,
+        isLand: land,
         monthlyRentInput,
-        rentSource: typedRent ? 'user' : 'estimate',
+        rentSource: touched ? 'user' : 'estimate',
         rentEstimate: estimate,
         rentSearching: searching,
+        // Grey bars in place of the rent and what follows from it, while
+        // similar rentals are looked up and the user typed no amount
+        rentLoading: searching && !touched,
         monthlyExpenses,
-        monthlyExpensesInput: inputs.monthlyExpenses ?? '',
+        // 0 until the user types an amount; kept for this visit only
+        monthlyExpensesInput: inputs.monthlyExpenses ?? '0',
         metrics: calculateInvestment({
           purchasePrice: property.price,
           equity: property.price,
@@ -119,6 +194,7 @@ function CompareContent({ savedProperties, loadFailed }) {
    * or swapped into the place of `replaceId` (keeping its position).
    */
   function placeProperty(propertyId, replaceId = null) {
+    setChanged(true)
     setSelectedIds(current => {
       if (!propertyId || current.includes(propertyId)) return current
       if (replaceId && current.includes(replaceId)) {
@@ -164,18 +240,19 @@ function CompareContent({ savedProperties, loadFailed }) {
       return {
         ok: false,
         limit: true,
-        message: 'ניתן להשוות עד שלושה נכסים. בחרו נכס להחלפה.',
+        message: `ניתן להשוות עד ${MAX_PROPERTIES} נכסים. בחרו נכס להחלפה.`,
       }
     }
 
-    const successMessage = city => replaceId
-      ? `${city} הוחלף בהשוואה.`
-      : `${city} נוסף להשוואה.`
+    const replaced = replaceId
+      ? allProperties.find(property => property.id === replaceId)
+      : null
+    const successMessage = property => addedMessage(property, replaced)
 
     const known = allProperties.find(property => property.id === adId)
     if (known) {
       placeProperty(adId, replaceId)
-      return { ok: true, message: successMessage(known.city) }
+      return { ok: true, message: successMessage(known) }
     }
 
     // A property from a link is for this visit only: it is not saved
@@ -188,18 +265,19 @@ function CompareContent({ savedProperties, loadFailed }) {
       property,
     ])
     placeProperty(adId, replaceId)
-    return { ok: true, message: successMessage(property.city) }
+    return { ok: true, message: successMessage(property) }
   }
 
   /**
    * Saves a property to the user's saved properties, or removes it from them.
-   * A property removed here stays in the comparison for the rest of the visit.
+   * A property removed here stays in the comparison while the page is kept.
    */
   function toggleSave(propertyId) {
     const property = allProperties.find(item => item.id === propertyId)
     if (!property || isPending(propertyId)) return
 
     if (isSaved(propertyId)) {
+      setChanged(true)
       setImportedProperties(current => [
         ...current.filter(item => item.id !== propertyId),
         { ...property, savedPropertyId: undefined, dataType: 'yad2' },
@@ -209,17 +287,38 @@ function CompareContent({ savedProperties, loadFailed }) {
   }
 
   function removeProperty(propertyId) {
+    setChanged(true)
     setSelectedIds(current => current.filter(id => id !== propertyId))
     setActiveId(current => current === propertyId ? null : current)
     setLimitPulse(0)
   }
 
-  // "Use this value": the rent follows the estimate again
+  /**
+   * Opens the analysis page on this property, as the property pool does.
+   * Only the property goes: the rent and expenses typed here stay here.
+   */
+  function analyzeProperty(propertyId) {
+    const property = allProperties.find(item => item.id === propertyId)
+    if (!property) return
+    // The analysis page knows a property by _id (the Yad2 ad id, as saved ones have)
+    navigate('/analysis', {
+      state: { property: { ...property, _id: property._id ?? property.id } },
+    })
+    window.scrollTo(0, 0)
+  }
+
+  // A rent field left empty: the rent follows the estimate again
   function applyRentEstimate(propertyId) {
     updateMonthlyInput(propertyId, 'monthlyRent', undefined)
   }
 
+  function changeChartMetric(metric) {
+    setChanged(true)
+    setChartMetric(metric)
+  }
+
   function updateMonthlyInput(propertyId, field, value) {
+    setChanged(true)
     setMonthlyInputs(current => ({
       ...current,
       [propertyId]: {
@@ -231,53 +330,55 @@ function CompareContent({ savedProperties, loadFailed }) {
 
   return (
     <section className="compare-page" ref={pageRef}>
-      <header className="compare-page-header" data-reveal>
-        <div>
-          <div className="compare-breadcrumb">
-            <ArrowLeftRight size={16} aria-hidden="true" />
-            סביבת המשקיע / השוואת נכסים
-          </div>
-          <h1>השוואת הזדמנויות השקעה</h1>
-          <p>כל הנתונים החשובים, זה לצד זה.</p>
-        </div>
-        <span
-          key={limitPulse}
-          className={[
-            'compare-count',
-            properties.length >= MAX_PROPERTIES && 'is-full',
-            limitPulse > 0 && 'is-pulsing',
-          ].filter(Boolean).join(' ')}
-        >
-          {properties.length} מתוך 3 נכסים
-        </span>
-      </header>
+      <PageHeader data-reveal />
 
       <PropertyPicker
         properties={allProperties}
         selectedIds={selectedIds}
         maxProperties={MAX_PROPERTIES}
+        hasSaved={savedProperties.length > 0}
+        savedFailed={loadFailed}
         onAdd={addProperty}
         onReplace={replaceProperty}
         onAddFromLink={addPropertyFromLink}
         onLimitReached={() => setLimitPulse(count => count + 1)}
       />
 
-      {savedError && (
-        <p className="compare-saved-error" role="alert">
+      {/* The saved list did not load: the one message about it, with the
+          refresh icon (loads the list again, not the whole page) in place
+          of a close button, as it stays true until the list loads.
+          Otherwise a saving error from this page, which can be closed. */}
+      {loadFailed ? (
+        <Notice tone="error" role="alert" onRetry={reloadSaved}>
+          {savedError || LOAD_ERROR_TEXT}
+        </Notice>
+      ) : savedError && (
+        <Notice tone="error" role="alert" onClose={clearSavedError}>
           {savedError}
-          <button
-            type="button"
-            aria-label="סגירת ההודעה"
-            onClick={clearSavedError}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </p>
+        </Notice>
       )}
 
       {properties.length ? (
         <>
-          <section className="compare-property-grid" aria-label="נכסים להשוואה">
+          {/* The count nudges (key) on every attempt to add past the limit */}
+          <div className="compare-cards-heading" data-reveal>
+            <h2 id="compare-cards-title">{CARDS_TITLE}</h2>
+            <span
+              key={limitPulse}
+              className={[
+                'compare-count',
+                properties.length >= MAX_PROPERTIES && 'is-full',
+                limitPulse > 0 && 'is-pulsing',
+              ].filter(Boolean).join(' ')}
+            >
+              {properties.length} מתוך {MAX_PROPERTIES} נכסים
+            </span>
+          </div>
+
+          <section
+            className="compare-property-grid"
+            aria-labelledby="compare-cards-title"
+          >
             {properties.map((property, index) => (
               <ComparePropertyCard
                 key={property.id}
@@ -297,15 +398,12 @@ function CompareContent({ savedProperties, loadFailed }) {
               // Fills the room of the two missing cards; the notice sits in its middle
               <div className="compare-add-more-slot">
                 <div className="compare-add-more" role="status">
-                  <span className="compare-add-more-icon" aria-hidden="true">
-                    <Plus size={18} />
-                  </span>
                   <div>
                     <h3>הוסיפו נכס נוסף כדי להשוות</h3>
                     <p>
                       {savedProperties.some(property => !selectedIds.includes(property.id))
-                        ? 'בחרו מהנכסים השמורים או הדביקו קישור מיד 2'
-                        : 'שמרו נכסים בדשבורד או הדביקו קישור מיד 2'}
+                        ? 'בחרו מהנכסים השמורים או הדביקו קישור מיד 2.'
+                        : 'שמרו נכסים בדשבורד או הדביקו קישור מיד 2.'}
                     </p>
                   </div>
                 </div>
@@ -314,48 +412,18 @@ function CompareContent({ savedProperties, loadFailed }) {
           </section>
 
           <section className="compare-panel" data-reveal>
-            <div className="compare-section-heading">
-              <div>
-                <div className="compare-section-title">
-                  <Calculator size={21} aria-hidden="true" />
-                  <h2>השוואה פיננסית</h2>
-                </div>
-                <p>השוואת נתוני הנכסים וההערכות שהוזנו</p>
-              </div>
-            </div>
+            <FinancialHeading />
             <ComparisonTable
               properties={properties}
               activeId={activeId}
               onActivate={setActiveId}
             />
-            <p className="compare-footnote">
-              * תשואה תפעולית מחושבת לאחר הוצאות שוטפות בלבד, לפני מימון ומסים.
-            </p>
           </section>
 
           <section className="compare-panel" data-reveal>
-            <div className="compare-section-heading">
-              <div>
-                <div className="compare-section-title">
-                  <BarChart3 size={21} aria-hidden="true" />
-                  <h2>השוואה גרפית</h2>
-                </div>
-                <p>בחרו מדד להצגה</p>
-              </div>
-              <div className="compare-chart-tabs" role="group" aria-label="מדד בגרף">
-                {chartMetrics.map(({ key, label }) => (
-                  <button
-                    className={chartMetric === key ? 'is-active' : ''}
-                    key={key}
-                    type="button"
-                    aria-pressed={chartMetric === key}
-                    onClick={() => setChartMetric(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <ChartHeading>
+              <ChartTabs value={chartMetric} onChange={changeChartMetric} />
+            </ChartHeading>
             <ComparisonChart
               properties={properties}
               metric={chartMetric}
@@ -366,20 +434,16 @@ function CompareContent({ savedProperties, loadFailed }) {
 
           <ComparisonInsights
             properties={properties}
-            investorBudget={user?.investorProfile?.budget}
+            profile={user?.investorProfile}
+            onAnalyze={analyzeProperty}
           />
         </>
-      ) : (
+      ) : !loadFailed && (
         <section className="compare-empty-state" role="status" data-reveal>
           {savedProperties.length ? (
             <>
               <h2>בחרו נכסים להשוואה</h2>
               <p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p>
-            </>
-          ) : loadFailed ? (
-            <>
-              <h2>לא הצלחנו לטעון את הנכסים השמורים</h2>
-              <p>נסו לרענן את הדף. בינתיים אפשר להדביק קישור מיד 2 להשוואה.</p>
             </>
           ) : (
             <>
@@ -393,11 +457,114 @@ function CompareContent({ savedProperties, loadFailed }) {
         </section>
       )}
 
-      <p className="compare-disclaimer" data-reveal>
-        הנתונים מבוססים על הנכסים השמורים שלכם ועל מודעות מיד 2. השכירות מוערכת
-        אוטומטית לפי הנכס (סימן השאלה ליד השדה מסביר איך) ואפשר לשנות אותה. את
-        ההוצאות יש להזין באופן עצמאי.
-      </p>
+      <Disclaimer data-reveal />
     </section>
+  )
+}
+
+/**
+ * The page while the saved properties load: its texts as they are, and
+ * grey bars in place of the data, for as many properties as it can show.
+ * Screen readers hear that the saved properties are loading.
+ */
+function CompareSkeleton() {
+  return (
+    <section className="compare-page" aria-busy="true">
+      <SkeletonStatus>טוענים את הנכסים השמורים…</SkeletonStatus>
+      <PageHeader />
+      <PropertyPickerSkeleton />
+
+      <div className="compare-cards-heading" aria-hidden="true">
+        <h2>{CARDS_TITLE}</h2>
+        <Skeleton className="compare-count-skeleton" width={92} height={14} />
+      </div>
+
+      <div className="compare-property-grid" aria-hidden="true">
+        {Array.from({ length: MAX_PROPERTIES }, (_, index) => (
+          <ComparePropertyCardSkeleton key={index} />
+        ))}
+      </div>
+
+      <section className="compare-panel" aria-hidden="true">
+        <FinancialHeading />
+        <ComparisonTableSkeleton count={MAX_PROPERTIES} />
+      </section>
+
+      <section className="compare-panel" aria-hidden="true">
+        <ChartHeading>
+          <ChartTabs value={chartMetrics[0].key} disabled />
+        </ChartHeading>
+        <ComparisonChartSkeleton count={MAX_PROPERTIES} />
+      </section>
+
+      <ComparisonInsightsSkeleton count={MAX_PROPERTIES} />
+      <Disclaimer />
+    </section>
+  )
+}
+
+// The parts below are the same on the page and while it loads
+
+const CARDS_TITLE = 'נכסים להשוואה'
+
+function PageHeader(props) {
+  return (
+    <header className="compare-page-header" {...props}>
+      <h1>השוואת הזדמנויות השקעה</h1>
+      <p>כל הנתונים החשובים, זה לצד זה.</p>
+    </header>
+  )
+}
+
+function FinancialHeading() {
+  return (
+    <div className="compare-section-heading">
+      <div>
+        <h2>השוואה פיננסית</h2>
+        <p>השוואת נתוני הנכסים וההערכות שהוזנו</p>
+      </div>
+    </div>
+  )
+}
+
+function ChartHeading({ children }) {
+  return (
+    <div className="compare-section-heading">
+      <div>
+        <h2>השוואה גרפית</h2>
+        <p>בחרו מדד להצגה</p>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+// The chart's metric buttons; disabled while the page loads
+function ChartTabs({ value, onChange, disabled = false }) {
+  return (
+    <div className="compare-chart-tabs" role="group" aria-label="מדד בגרף">
+      {chartMetrics.map(({ key, label }) => (
+        <button
+          className={value === key ? 'is-active' : ''}
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          disabled={disabled}
+          onClick={() => onChange?.(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Disclaimer(props) {
+  return (
+    <p className="compare-disclaimer" {...props}>
+      הנתונים מבוססים על הנכסים השמורים שלכם ועל מודעות מיד 2. השכירות מוערכת
+      אוטומטית לפי הנכס (סימן השאלה ליד השדה מסביר איך) ואפשר לשנות אותה. את
+      ההוצאות יש להזין באופן עצמאי.
+    </p>
   )
 }

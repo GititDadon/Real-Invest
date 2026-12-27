@@ -5,9 +5,11 @@ import {
   Link2,
   Loader2,
   MapPin,
+  Plus,
   Search,
 } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import { areaWord } from '../../utils/propertyType'
 import { getApiErrorMessage } from '../../services/api'
 import AnalysisPropertyGallery from './AnalysisPropertyGallery'
 
@@ -79,7 +81,7 @@ export default function PropertySelector({
       return
     }
 
-    if (options.length) {
+    if (options.length && terms.length) {
       chooseProperty(options[activeIndex])
       return
     }
@@ -211,6 +213,17 @@ export default function PropertySelector({
               </ul>
             )}
           </div>
+          <button
+            className="analysis-property-add-button"
+            type="submit"
+            disabled={isLoading}
+            aria-label={isLoading ? 'טוען…' : 'בחירת נכס'}
+            title={isLoading ? 'טוען…' : 'בחירת נכס'}
+          >
+            {isLoading
+              ? <Loader2 className="animate-spin" size={20} aria-hidden="true" />
+              : <Plus size={20} aria-hidden="true" />}
+          </button>
         </div>
         <p
           id="analysis-property-status"
@@ -238,7 +251,7 @@ export default function PropertySelector({
               .filter(Boolean)
               .join(' · ')}
             {selectedProperty.sizeSqm
-              ? ` · ${selectedProperty.sizeSqm} מ״ר`
+              ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
               : ''}
           </p>
           <strong className="analysis-property-price financial-number">

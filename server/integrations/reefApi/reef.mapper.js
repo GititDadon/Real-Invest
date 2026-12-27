@@ -74,6 +74,8 @@ export function toSnapshot(listing, requestedAdId = "") {
   const city =
     location.city?.name || (typeof location.city === "string" ? location.city : null);
   const builtSize = toPositiveNumber(listing?.built_size_m2);
+  // The total area (size_m2) may include a yard or balconies
+  const totalSize = toPositiveNumber(listing?.size_m2 ?? listing?.size);
   const images = imageUrls(listing?.images).slice(0, MAX_SNAPSHOT_IMAGES);
 
   return {
@@ -92,8 +94,11 @@ export function toSnapshot(listing, requestedAdId = "") {
     rooms: toPositiveNumber(listing?.rooms),
     // Built area is the market standard for price per m²; total area
     // (size_m2) may include yards/balconies, so it is only a fallback.
-    sizeSqm: builtSize || toPositiveNumber(listing?.size_m2 ?? listing?.size),
+    sizeSqm: builtSize || totalSize,
     isBuiltSize: Boolean(builtSize),
+    // Both areas as Yad2 gives them, so a page can show each one
+    builtSizeSqm: builtSize,
+    totalSizeSqm: totalSize,
     floor: toNumberOrNull(location.floor),
     estimatedMonthlyRent:
       toNumberOrNull(

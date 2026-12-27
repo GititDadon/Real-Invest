@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מוקאפ – אחידות הודעות בדף ההשוואה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- the app's variables (variables.css) ---------- */
+:root {
+  --primary: #244B43; --primary-hover: #1B3933; --primary-dark: #142523; --primary-light: #E8F0ED;
+  --background: #F6F5F3; --surface: #FFFFFF; --surface-muted: #EFEEEB;
+  --text-primary: #17221F; --text-secondary: #596560; --text-muted: #6B7470;
+  --success: #086B50; --success-bg: #E7F2ED; --danger: #B94040; --danger-bg: #FBECEC;
+  --warning: #956526; --warning-bg: #FAF0E2;
+  --border: #E2E5E1; --border-hover: #ABBDB5;
+  --font-primary: 'Heebo', sans-serif; --font-numbers: 'Inter', sans-serif;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px;
+  --shadow-sm: 0 2px 8px rgba(20, 37, 35, 0.04); --shadow-lg: 0 16px 48px rgba(20, 37, 35, 0.10);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-primary); color: var(--text-primary); background: #ECEBE7; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; }
+h1 { font-size: 32px; } h2 { font-size: 24px; } h3 { font-size: 20px; }
+p { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.num { font-family: var(--font-numbers); }
+svg { display: block; }
+
+/* ---------- mockup frame ---------- */
+.doc { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; display: grid; gap: 22px; }
+.doc-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.doc-head h1 { font-size: 28px; font-weight: 800; }
+.doc-head p { color: var(--text-secondary); font-size: 15px; margin-top: 4px; }
+.view-switch { display: inline-flex; padding: 4px; gap: 2px; border-radius: 12px; background: var(--surface-muted); }
+.view-switch button { border: 0; background: transparent; padding: 7px 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.view-switch button.on { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+body.only-after .pane.before { display: none; }
+body.only-after .panes { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; box-shadow: var(--shadow-sm); }
+.case-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.case-num { flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-family: var(--font-numbers); font-size: 14px; }
+.case-head h2 { font-size: 18px; font-weight: 800; }
+.case-head p { color: var(--text-secondary); font-size: 14px; margin-top: 3px; line-height: 1.55; }
+.panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pane { border-radius: 14px; padding: 16px; background: var(--background); display: grid; gap: 14px; align-content: start; position: relative; }
+.pane-label { justify-self: start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.before .pane-label { background: #F3DCDC; color: #8E2F2F; }
+.after .pane-label { background: #D7EADF; color: #0B5A43; }
+.why { font-size: 13px; color: var(--text-secondary); line-height: 1.55; border-top: 1px dashed var(--border-hover); padding-top: 10px; }
+.why b { color: var(--text-primary); }
+.dup { outline: 2px dashed #D24C4C; outline-offset: 4px; border-radius: 6px; position: relative; }
+.dup::after { content: attr(data-dup); position: absolute; top: -13px; left: -8px; z-index: 30; background: #D24C4C; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.dim { opacity: .45; }
+@media (max-width: 900px) { .panes { grid-template-columns: 1fr; } }
+
+/* spec block */
+.spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.spec-box { background: var(--background); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.spec-box h3 { font-size: 14px; color: var(--text-secondary); font-weight: 700; }
+.type-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.type-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.type-table td:first-child { color: var(--text-secondary); white-space: nowrap; }
+.type-table td:last-child { color: var(--text-muted); font-family: var(--font-numbers); white-space: nowrap; font-size: 12px; text-align: left; }
+.rules { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+.rules b { color: var(--text-primary); }
+@media (max-width: 900px) { .spec { grid-template-columns: 1fr; } }
+
+/* ============ TODAY: copied from compare.css ============ */
+.compare-picker { position: relative; z-index: 5; display: grid; gap: 8px; width: 100%; padding: 18px 20px 14px; border: 1px solid rgba(226,229,225,.9); border-radius: 18px; background: rgba(255,255,255,.94); box-shadow: 0 0 0 6px rgba(255,255,255,.55), 0 12px 40px rgba(20,37,35,.08); }
+.compare-picker-form { display: grid; gap: 8px; min-width: 0; }
+.compare-picker-form > label { color: var(--text-primary); font-size: 14px; font-weight: 700; }
+.compare-picker-controls { display: flex; gap: 10px; }
+.compare-combobox { position: relative; flex: 1; min-width: 0; }
+.compare-combobox input { width: 100%; min-height: 46px; padding: 8px 38px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text-primary); font-size: 14px; }
+.compare-combobox input.invalid { border-color: var(--danger); }
+.compare-combobox-icon { position: absolute; top: 50%; inset-inline-start: 12px; color: var(--text-muted); transform: translateY(-50%); }
+.compare-combobox-toggle { position: absolute; top: 50%; inset-inline-end: 6px; display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); transform: translateY(-50%); }
+.compare-combobox-list { margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-lg); list-style: none; }
+.compare-combobox-list.floating { position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 20; }
+.compare-combobox-hint { display: flex; align-items: center; gap: 8px; padding: 10px 8px; color: var(--text-secondary); font-size: 13px; }
+.compare-combobox-hint svg { flex: 0 0 auto; color: #648d80; }
+.compare-add-button { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; padding: 0; border: 1px solid var(--primary); border-radius: 11px; background: var(--primary); color: #fff; }
+.compare-add-button:disabled { opacity: .55; cursor: not-allowed; }
+.compare-picker p { color: var(--text-muted); font-size: 13px; }
+.compare-picker p.is-error { color: var(--danger); }
+.compare-picker p.is-success { color: var(--success); }
+
+.compare-limit-notice { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--warning); border-radius: var(--radius-md); background: var(--warning-bg); }
+.compare-limit-header { display: flex; align-items: flex-start; gap: 10px; }
+.compare-limit-header > div { flex: 1; min-width: 0; }
+.compare-limit-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 50%; background: var(--surface); color: var(--warning); }
+.compare-limit-header h3 { color: var(--warning); font-size: 15px; font-weight: 700; }
+.compare-picker .compare-limit-header p { margin-top: 2px; color: var(--text-secondary); font-size: 14px; }
+.compare-limit-header strong { color: var(--text-primary); }
+.compare-limit-close, .notice-close { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); }
+.compare-limit-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.compare-limit-option { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-primary); text-align: start; }
+.compare-limit-thumb { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: var(--radius-sm); background: #dce5df; color: #648d80; }
+.compare-limit-option-text { display: grid; flex: 1; min-width: 0; gap: 1px; }
+.compare-limit-option-text > span { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-limit-option-text small { color: var(--text-secondary); font-size: 12px; }
+.compare-limit-option-action { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 20px; background: var(--primary-light); color: var(--primary); font-size: 12px; font-weight: 600; }
+.compare-picker p.compare-limit-hint { color: var(--text-muted); font-size: 13px; }
+
+.compare-saved-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--danger-bg); color: var(--danger); font-size: 16px; }
+.compare-saved-error button { display: inline-flex; padding: 0; border: none; background: none; color: inherit; }
+
+.compare-empty-state { padding: 38px 20px; border: 1px dashed var(--border-hover); border-radius: var(--radius-md); background: var(--surface); color: var(--text-secondary); text-align: center; }
+.compare-empty-state p { margin-top: 7px; font-size: 16px; }
+.compare-empty-state a { color: var(--primary); text-decoration: underline; }
+
+.compare-add-more { display: flex; gap: 10px; padding: 14px; border: 1.5px dashed var(--border-hover); border-radius: var(--radius-md); background: var(--primary-light); }
+.compare-add-more h3 { color: var(--primary); font-size: 15px; font-weight: 700; }
+.compare-add-more p { margin-top: 2px; color: var(--text-secondary); font-size: 14px; }
+
+.compare-insights { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.compare-insights-heading { display: flex; align-items: center; gap: 9px; color: var(--primary); }
+.compare-insights-heading h2 { color: var(--text-primary); font-size: 21px; }
+.compare-insights-subtitle { margin-top: 3px; color: var(--text-secondary); font-size: 13px; }
+.compare-insights-body { display: grid; gap: 14px; margin-top: 16px; }
+.compare-insights-note { color: var(--text-secondary); font-size: 15px; }
+.compare-insights-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-bg); color: var(--danger); font-size: 14px; }
+.compare-insights-error > span { display: flex; align-items: center; gap: 7px; }
+.compare-insights-refresh { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #EDC3C3; border-radius: 999px; background: var(--surface); color: var(--danger); font-size: 13px; font-weight: 600; }
+
+.compare-chart-empty { padding: 20px; border-radius: var(--radius-md); background: var(--background); color: var(--text-secondary); text-align: center; }
+.panel { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); display: grid; gap: 12px; }
+.panel .compare-chart-empty { background: var(--background); }
+
+/* headings as they are today */
+.h-cards { font-size: 19px; font-weight: 800; }
+.h-count { color: var(--text-muted); font-size: 13px; }
+.h-count.is-full { color: var(--warning); }
+.h-section { font-size: 20px; }
+.h-section-sub { margin-top: 3px; color: var(--text-secondary); font-size: 13px; }
+
+/* table + chart (minimal) */
+.mini-table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.mini-table th, .mini-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: start; }
+.mini-table thead th { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+.mini-table tbody th { color: var(--text-primary); font-weight: 500; }
+.mini-table td.is-missing { color: var(--text-muted); }
+.bar-row { display: grid; gap: 6px; }
+.bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.bar-label { display: inline-flex; align-items: center; gap: 7px; }
+.bar-dot { width: 9px; height: 9px; border-radius: 50%; }
+.bar-value { font-family: var(--font-numbers); font-weight: 700; }
+.bar-value.is-missing { color: var(--text-muted); font-weight: 500; font-family: var(--font-primary); font-size: 14px; }
+.bar-track { height: 10px; border-radius: 999px; background: repeating-linear-gradient(90deg, #e6eae7 0 3px, transparent 3px 5px); position: relative; overflow: hidden; }
+.bar-fill { position: absolute; inset-block: 0; right: 0; background: linear-gradient(270deg, #C9A86A, #3F7A64); border-radius: 999px; }
+
+/* ============ PROPOSED: one message style for the whole page ============ */
+.notice { --tone: var(--primary); --tone-bg: var(--primary-light); --tone-line: #C9DBD3;
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--tone-line); border-radius: var(--radius-md); background: var(--tone-bg); text-align: start; }
+.notice.is-warning { --tone: var(--warning); --tone-bg: var(--warning-bg); --tone-line: #E6CBA2; }
+.notice.is-error { --tone: var(--danger); --tone-bg: var(--danger-bg); --tone-line: #EDC3C3; }
+.notice.is-success { --tone: var(--success); --tone-bg: var(--success-bg); --tone-line: #BFDCCD; }
+.notice-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 50%; background: var(--surface); color: var(--tone); }
+.notice-body { flex: 1; min-width: 0; padding-top: 4px; display: grid; gap: 2px; }
+.notice-title { font-size: 15px; font-weight: 700; color: var(--tone); line-height: 1.4; }
+.notice-text { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+.notice-text strong { color: var(--text-primary); }
+.notice.is-error .notice-body > .notice-text:only-child,
+.notice.is-warning .notice-body > .notice-text:only-child { color: var(--tone); }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.notice-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border: 1px solid var(--tone-line); border-radius: 999px; background: var(--surface); color: var(--tone); font-size: 13px; font-weight: 600; }
+.notice-extra { margin-top: 10px; display: grid; gap: 10px; }
+.notice-hint { font-size: 13px; color: var(--text-muted); }
+/* Try again: the refresh icon alone, at the left end of the message */
+.notice-refresh { display: grid; align-self: center; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; padding: 0; border: 1px solid var(--tone-line); border-radius: 50%; background: var(--surface); color: var(--tone); transition: background-color 150ms ease, border-color 150ms ease; }
+.notice-refresh:hover { border-color: var(--tone); background: var(--tone-bg); }
+.notice-refresh:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.notice-refresh.spinning svg { animation: refresh-spin 600ms ease; }
+@keyframes refresh-spin { to { transform: rotate(-360deg); } }
+.notice-refresh-plain.spinning svg { animation: refresh-spin 600ms ease; }
+.case-approved { display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border-radius: 999px; background: #D7EADF; color: #0B5A43; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.case-current { display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border-radius: 999px; background: #FFF1C9; color: #7A5A00; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.case.is-current { border: 2px solid #E2C46A; box-shadow: 0 0 0 4px #FFF6DA; }
+.add-more-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 50%; background: var(--surface); color: var(--primary); }
+.add-more-icon + div { padding-top: 4px; }
+.compare-add-more.is-center { justify-content: center; padding: 30px 20px; text-align: center; }
+.compare-add-more a { color: var(--primary); text-decoration: underline; font-weight: 600; }
+.hint-wrap { position: relative; display: inline-flex; align-items: center; gap: 2px; }
+.hint-btn { display: inline-grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); transition: background-color 150ms ease, color 150ms ease; }
+.hint-btn:hover, .hint-btn[aria-expanded="true"] { background: var(--primary-light); color: var(--primary); }
+.hint-panel { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; display: grid; gap: 4px; width: 260px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--primary-dark); color: #fff; box-shadow: var(--shadow-lg); font-size: 14px; font-weight: 400; line-height: 1.55; text-align: right; font-family: var(--font-primary); }
+.hint-panel[hidden] { display: none; }
+.hint-panel strong { font-weight: 700; }
+.hint-note { font-size: 12px; opacity: .8; }
+.cell-missing { color: var(--text-muted); }
+.hidden-slot { padding: 14px; border: 1.5px dashed #C9C6BE; border-radius: 12px; color: #8C8A84; font-size: 12px; text-align: center; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0,0,0,.025) 8px 16px); }
+.option-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: -6px; }
+.notice.is-center { position: relative; }
+.notice.is-center .notice-refresh { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); }
+.case-updated { display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border-radius: 999px; background: #FFF1C9; color: #7A5A00; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.notice.is-center { flex-direction: column; align-items: center; text-align: center; padding: 30px 20px; gap: 8px; }
+.notice.is-center .notice-icon { width: 40px; height: 40px; flex-basis: 40px; }
+.notice.is-center .notice-body { padding-top: 0; justify-items: center; }
+.notice.is-center .notice-actions { justify-content: center; }
+.notice a { color: var(--primary); text-decoration: underline; font-weight: 600; }
+
+.inline-msg { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+.inline-msg svg { flex: 0 0 auto; }
+.inline-msg.is-error { color: var(--danger); }
+.inline-msg.is-success { color: var(--success); }
+
+.list-hint { display: flex; align-items: center; gap: 8px; padding: 10px 8px; color: var(--text-secondary); font-size: 13px; }
+.list-hint svg { flex: 0 0 auto; color: var(--primary); }
+.list-hint.is-error, .list-hint.is-error svg { color: var(--danger); }
+
+/* headings, proposed */
+.h2-new { font-size: 20px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+.h2-new svg { color: var(--primary); }
+.h2-sub-new { margin-top: 3px; font-size: 13px; color: var(--text-secondary); }
+.count-new { margin-top: 3px; font-size: 13px; color: var(--text-muted); }
+.count-new.is-full { color: var(--warning); }
+</style>
+</head>
+<body>
+<div class="doc">
+
+  <header class="doc-head">
+    <div>
+      <h1>אחידות הודעות – דף ההשוואה</h1>
+      <p>כל מקרה מוצג פעמיים: <b>היום</b> מול <b>מוצע</b>. מסגרת אדומה מקווקוות מסמנת הודעה כפולה.</p>
+    </div>
+    <div class="view-switch" role="group" aria-label="תצוגה">
+      <button type="button" class="on" data-view="both">היום + מוצע</button>
+      <button type="button" data-view="after">רק מוצע</button>
+    </div>
+  </header>
+
+  <!-- ================= THE SYSTEM ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">★</span>
+      <div>
+        <h2>השיטה המוצעת: סגנון אחד לכל ההודעות בדף</h2>
+        <p>הבסיס הוא העיצוב הקיים של הודעת "ההשוואה מלאה": אייקון בעיגול לבן, כותרת מודגשת בצבע ההודעה, טקסט אפור, ופעולה או X. כל הודעה בדף תקבל את אותו מבנה, ורק הצבע ישתנה לפי הסוג.</p>
+      </div>
+    </div>
+    <div class="spec">
+      <div class="spec-box">
+        <h3>4 סוגים, מבנה אחד</h3>
+        <div class="notice"><span class="notice-icon" data-i="info" data-s="16"></span><div class="notice-body"><span class="notice-title">מידע / הנחיה</span><span class="notice-text">מה חסר ומה אפשר לעשות. למשל: הוסיפו נכס נוסף.</span></div></div>
+        <div class="notice is-warning"><span class="notice-icon" data-i="info" data-s="16"></span><div class="notice-body"><span class="notice-title">אזהרה</span><span class="notice-text">צריך החלטה לפני שממשיכים. למשל: ההשוואה מלאה.</span></div><button class="notice-close" aria-label="סגירה" data-i="x" data-s="16"></button></div>
+        <div class="notice is-error"><span class="notice-icon" data-i="alert" data-s="16"></span><div class="notice-body"><span class="notice-title">שגיאה</span><span class="notice-text">משהו נכשל. ניסיון חוזר באייקון משמאל.</span></div><button class="notice-refresh" type="button" aria-label="רענון" title="רענון" data-i="refresh" data-s="15"></button></div>
+        <div class="inline-msg is-success"><span data-i="check-circle" data-s="14"></span>הצלחה מופיעה רק כשורה קצרה מתחת לשדה, ונעלמת אחרי 7 שניות.</div>
+      </div>
+      <div class="spec-box">
+        <h3>סולם טקסט אחד</h3>
+        <table class="type-table">
+          <tr><td>כותרת הדף</td><td style="font-size:22px;font-weight:800">השוואת הזדמנויות השקעה</td><td>28–40 · 800 (לא משתנה)</td></tr>
+          <tr><td>כותרת אזור</td><td style="font-size:20px;font-weight:800">השוואה פיננסית</td><td>20 · 800</td></tr>
+          <tr><td>שורה מתחת לכותרת</td><td style="font-size:13px;color:var(--text-secondary)">השוואת נתוני הנכסים וההערכות שהוזנו</td><td>13 · אפור</td></tr>
+          <tr><td>כותרת הודעה</td><td style="font-size:15px;font-weight:700;color:var(--primary)">הוסיפו נכס נוסף כדי להשוות</td><td>15 · 700 · צבע ההודעה</td></tr>
+          <tr><td>טקסט הודעה</td><td style="font-size:14px;color:var(--text-secondary)">בחרו מהנכסים השמורים או הדביקו קישור מיד 2.</td><td>14 · אפור</td></tr>
+          <tr><td>שורת עזרה / הערה</td><td style="font-size:13px;color:var(--text-muted)">חפשו לפי עיר, שכונה או כתובת…</td><td>13 · אפור בהיר</td></tr>
+          <tr><td>ערך חסר</td><td style="font-size:14px;color:var(--text-muted)">לא רלוונטי למגרש</td><td>14 · אפור בהיר</td></tr>
+        </table>
+        <ul class="rules">
+          <li><b>כל משפט מסתיים בנקודה</b>, כותרת בלי נקודה.</li>
+          <li><b>מספרים בספרות</b>: "עד 3 נכסים" (היום מופיע גם "שלושה" וגם "3").</li>
+          <li><b>אותו מסר מופיע במקום אחד בלבד</b> בכל רגע.</li>
+          <li><b>ניסיון חוזר = אייקון רענון בלבד, בצד שמאל של ההודעה</b>, בכל השגיאות. בלי מלל; במעבר עכבר ובקורא מסך: "רענון".</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 1. load failed ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">1</span>
+      <div>
+        <h2>טעינת הנכסים השמורים נכשלה: שתי הודעות על אותה תקלה<span class="case-approved">✓ אושר</span></h2>
+        <p>כשהטעינה נכשלת מופיעים גם פס אדום כללי וגם מצב ריק שמסביר את אותה תקלה. בנוסף, ההנחיה היא "נסו לרענן את הדף", אף שאפשר לטעון שוב בלי לרענן.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <p class="compare-saved-error dup" data-dup="הודעה 1">אין חיבור לשרת. נסו שוב בעוד רגע.<button aria-label="סגירה" data-i="x" data-s="16"></button></p>
+        <section class="compare-empty-state dup" data-dup="הודעה 2">
+          <h2>לא הצלחנו לטעון את הנכסים השמורים</h2>
+          <p>נסו לרענן את הדף. בינתיים אפשר להדביק קישור מיד 2 להשוואה.</p>
+        </section>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <div class="notice is-error">
+          <span class="notice-icon" data-i="alert" data-s="16"></span>
+          <div class="notice-body"><span class="notice-text">אין חיבור לשרת. נסו שוב בעוד רגע.</span></div>
+          <button class="notice-refresh" type="button" aria-label="רענון" title="רענון" data-i="refresh" data-s="15"></button>
+        </div>
+        <p class="why"><b>מה משתנה:</b> נשארת רק הודעה 1, והמצב הריק ("לא הצלחנו לטעון…") יורד. במקום ה־X יש אייקון רענון, שטוען שוב רק את הנכסים השמורים, בלי לרענן את כל הדף. כשהטעינה מצליחה, ההודעה נעלמת והדף נפתח עם הנכס האחרון שנשמר. אותה הודעה מופיעה גם כשנשארו בדף נכסים מקישור, מעל הכרטיסים. הטקסט תלוי בסיבה, כמו היום: "אין חיבור לשרת…" או "משהו השתבש. נסו שוב."</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2. comparison full ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">2</span>
+      <div>
+        <h2>ההשוואה מלאה: אותו מסר בשלושה מקומות<span class="case-approved">✓ אושר</span></h2>
+        <p>בניסיון להוסיף נכס רביעי מופיעים יחד: שורת העזרה "ניתן להשוות עד שלושה נכסים", הכותרת "ההשוואה מלאה (3 מתוך 3)" ומונה "3 מתוך 3 נכסים" שזז.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <div class="compare-picker">
+          <form class="compare-picker-form" onsubmit="return false">
+            <label>הוספת נכס להשוואה</label>
+            <div class="compare-picker-controls">
+              <div class="compare-combobox">
+                <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+                <input value="דירה, באר שבע, שכונה ד׳" readonly>
+                <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17"></button>
+              </div>
+              <button class="compare-add-button" type="button" data-i="plus" data-s="20"></button>
+            </div>
+            <p class="dup" data-dup="כפילות">ניתן להשוות עד שלושה נכסים בו־זמנית.</p>
+          </form>
+          <div class="compare-limit-notice">
+            <div class="compare-limit-header">
+              <span class="compare-limit-icon" data-i="info" data-s="18"></span>
+              <div>
+                <h3 class="dup" data-dup="כפילות">ההשוואה מלאה (3 מתוך 3 נכסים)</h3>
+                <p>כדי להוסיף את <strong>דירה בבאר שבע</strong>, בחרו נכס להחלפה:</p>
+              </div>
+              <button class="compare-limit-close" data-i="x" data-s="16"></button>
+            </div>
+            <ul class="compare-limit-options" data-options></ul>
+            <p class="compare-limit-hint">אפשר גם להסיר נכס ישירות מהכרטיס שלו באמצעות ה־X.</p>
+          </div>
+        </div>
+        <div><h2 class="h-cards">נכסים להשוואה</h2><span class="h-count is-full dup" data-dup="כפילות">3 מתוך 3 נכסים</span></div>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <div class="compare-picker">
+          <form class="compare-picker-form" onsubmit="return false">
+            <label>הוספת נכס להשוואה</label>
+            <div class="compare-picker-controls">
+              <div class="compare-combobox">
+                <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+                <input value="דירה, באר שבע, שכונה ד׳" readonly>
+                <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17"></button>
+              </div>
+              <button class="compare-add-button" type="button" data-i="plus" data-s="20"></button>
+            </div>
+          </form>
+          <div class="notice is-warning">
+            <span class="notice-icon" data-i="info" data-s="16"></span>
+            <div class="notice-body">
+              <span class="notice-title">ההשוואה מלאה (3 מתוך 3 נכסים)</span>
+              <span class="notice-text">כדי להוסיף את <strong>דירה בבאר שבע</strong>, בחרו נכס להחלפה:</span>
+              <div class="notice-extra">
+                <ul class="compare-limit-options" data-options></ul>
+                <span class="notice-hint">אפשר גם להסיר נכס ישירות מהכרטיס שלו באמצעות ה־X.</span>
+              </div>
+            </div>
+            <button class="notice-close" data-i="x" data-s="16"></button>
+          </div>
+        </div>
+        <div><h2 class="h2-new">נכסים להשוואה</h2><div class="count-new is-full">3 מתוך 3 נכסים</div></div>
+        <p class="why"><b>מה משתנה:</b> כל עוד ההודעה פתוחה, שורת העזרה מתחת לשדה מוסתרת. המונה נשאר וזז, אבל רק כרמז בלי טקסט נוסף. בנוסף, אם משנים את הטקסט בשדה, ההודעה נסגרת. היום היא נשארת פתוחה ומחליפה בנכס הקודם.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3. no search results ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">3</span>
+      <div>
+        <h2>חיפוש בלי תוצאות ולחיצה על Enter: שני נוסחים לאותו מצב<span class="case-approved">✓ אושר</span></h2>
+        <p>הרשימה הפתוחה כותבת "אפשר להדביק קישור…", ואחרי Enter נוספת מתחתיה שורה אדומה בנוסח אחר. הרשימה מסתירה את השורה, וכשהרשימה נסגרת השורה נשארת. קורא מסך מקריא את שתיהן.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <div class="compare-picker">
+          <form class="compare-picker-form" onsubmit="return false">
+            <label>הוספת נכס להשוואה</label>
+            <div class="compare-picker-controls">
+              <div class="compare-combobox">
+                <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+                <input class="invalid" value="נתניה" readonly>
+                <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17"></button>
+              </div>
+              <button class="compare-add-button" type="button" data-i="plus" data-s="20"></button>
+            </div>
+            <ul class="compare-combobox-list dup" data-dup="נוסח 1"><li class="compare-combobox-hint">לא נמצאו נכסים מתאימים. אפשר להדביק קישור למודעה ביד 2.</li></ul>
+            <p class="is-error dup" data-dup="נוסח 2 (מוסתר מתחת לרשימה)">לא נמצאו נכסים מתאימים. נסו חיפוש אחר או הדביקו קישור למודעה ביד 2.</p>
+          </form>
+        </div>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <span class="option-label">בזמן ההקלדה: הרשימה פתוחה</span>
+        <div class="compare-picker">
+          <form class="compare-picker-form" onsubmit="return false">
+            <label>הוספת נכס להשוואה</label>
+            <div class="compare-picker-controls">
+              <div class="compare-combobox">
+                <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+                <input value="נתניה" readonly>
+                <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17" style="transform:translateY(-50%) rotate(180deg)"></button>
+              </div>
+              <button class="compare-add-button" type="button" data-i="plus" data-s="20"></button>
+            </div>
+            <ul class="compare-combobox-list"><li class="list-hint is-error"><span data-i="alert" data-s="16"></span>לא נמצאו נכסים מתאימים. נסו חיפוש אחר או הדביקו קישור למודעה ביד 2.</li></ul>
+          </form>
+        </div>
+        <span class="option-label">אחרי Enter: הרשימה נסגרת</span>
+        <div class="compare-picker">
+          <form class="compare-picker-form" onsubmit="return false">
+            <label>הוספת נכס להשוואה</label>
+            <div class="compare-picker-controls">
+              <div class="compare-combobox">
+                <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+                <input class="invalid" value="נתניה" readonly>
+                <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17"></button>
+              </div>
+              <button class="compare-add-button" type="button" data-i="plus" data-s="20"></button>
+            </div>
+            <p class="inline-msg is-error"><span data-i="alert" data-s="14"></span>לא נמצאו נכסים מתאימים. נסו חיפוש אחר או הדביקו קישור למודעה ביד 2.</p>
+          </form>
+        </div>
+        <p class="why"><b>מה משתנה:</b> בכל רגע מוצגת הודעה אחת, באותו נוסח ובאותו צבע. בזמן ההקלדה ההודעה מופיעה ברשימה, באדום עם אייקון "!" אדום. ב־Enter הרשימה נסגרת ובמקומה מופיעה שורה אדומה עם אייקון "!", והמסגרת של השדה הופכת לאדומה. כשממשיכים להקליד, השורה האדומה נעלמת.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 4. one property ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">4</span>
+      <div>
+        <h2>נכס אחד בהשוואה: שתי הודעות "הוסיפו נכס" בשני סגנונות<span class="case-approved">✓ אושר</span></h2>
+        <p>ליד הכרטיס מופיעה תיבה מקווקוות ירוקה, ובכרטיס התובנות מופיע טקסט פשוט, בלי מסגרת ובלי נקודה. הנוסח של התובנות נבחר אצלכם קודם, ולכן הוא נשאר. משתנה רק העיצוב.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <div class="compare-add-more dup" data-dup="הודעה 1">
+          <div><h3>הוסיפו נכס נוסף כדי להשוות</h3><p>בחרו מהנכסים השמורים או הדביקו קישור מיד 2</p></div>
+        </div>
+        <section class="compare-insights">
+          <div class="compare-insights-heading"><span data-i="sparkles" data-s="20"></span><h2>תובנות מההשוואה</h2></div>
+          <p class="compare-insights-subtitle">ניתוח AI של ההשוואה והתאמה לפרופיל המשקיע שלכם.</p>
+          <div class="compare-insights-body"><p class="compare-insights-note dup" data-dup="הודעה 2">התובנות יופיעו כשיהיו לפחות שני נכסים בהשוואה</p></div>
+        </section>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <div class="compare-add-more">
+          <div><h3>הוסיפו נכס נוסף כדי להשוות</h3><p>בחרו מהנכסים השמורים או הדביקו קישור מיד 2.</p></div>
+        </div>
+        <section class="compare-insights">
+          <h2 class="h2-new"><span data-i="sparkles" data-s="20"></span>תובנות מההשוואה</h2>
+          <p class="h2-sub-new">ניתוח AI של ההשוואה והתאמה לפרופיל המשקיע שלכם.</p>
+          <div class="compare-insights-body">
+            <div class="notice"><span class="notice-icon" data-i="info" data-s="16"></span><div class="notice-body"><span class="notice-text">התובנות יופיעו כשיהיו לפחות שני נכסים בהשוואה.</span></div></div>
+          </div>
+        </section>
+        <p class="why"><b>מה משתנה:</b> הודעה 1 נשארת בדיוק כמו היום, בלי אייקון, ונוספה לה רק נקודה בסוף המשפט. הודעה 2 מקבלת את סגנון "מידע" הירוק של השיטה: מסגרת, אייקון "i" ונקודה בסוף.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5. errors ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">5</span>
+      <div>
+        <h2>שגיאות: שני עיצובים שונים, ושגיאה שנשארה מדף אחר<span class="case-approved">✓ אושר</span></h2>
+        <p>לשגיאת השמירה אין אייקון והטקסט שלה בגודל 16, ולשגיאת התובנות יש אייקון והטקסט בגודל 14. בנוסף, שגיאת שמירה מהדשבורד (למשל "ניתן לשמור עד 50 נכסים") ממשיכה להופיע גם בכניסה לדף ההשוואה, בלי שנעשתה בו פעולה.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <p class="compare-saved-error dup" data-dup="נשארה מהדשבורד">ניתן לשמור עד 50 נכסים. להוספת נכס חדש יש להסיר נכס שמור.<button aria-label="סגירה" data-i="x" data-s="16"></button></p>
+        <div class="compare-insights-error">
+          <span><span data-i="alert" data-s="16"></span>לא הצלחנו לטעון את ניתוח ה־AI. נסו לרענן.</span>
+          <button class="compare-insights-refresh"><span data-i="refresh" data-s="14"></span>רענון</button>
+        </div>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <div class="notice is-error">
+          <span class="notice-icon" data-i="alert" data-s="16"></span>
+          <div class="notice-body"><span class="notice-text">ניתן לשמור עד 50 נכסים. להוספת נכס חדש יש להסיר נכס שמור.</span></div>
+          <button class="notice-close" data-i="x" data-s="16"></button>
+        </div>
+        <div class="notice is-error">
+          <span class="notice-icon" data-i="alert" data-s="16"></span>
+          <div class="notice-body"><span class="notice-text">לא הצלחנו לטעון את ניתוח ה־AI.</span></div>
+          <button class="notice-refresh" type="button" aria-label="רענון" title="רענון" data-i="refresh" data-s="15"></button>
+        </div>
+        <p class="why"><b>מה משתנה:</b> אותו מבנה לשתיהן, והפעולה תמיד בצד שמאל: X לסגירה, או אייקון רענון לניסיון חוזר. שגיאת השמירה מופיעה רק אם נוצרה בדף הזה, ושגיאה ישנה מדף אחר מתנקה בכניסה. מהשגיאה של התובנות יורד "נסו לרענן", כי האייקון כבר אומר את זה.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 6. headings ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">6</span>
+      <div>
+        <h2>כותרות האזורים: ארבעה גדלים שונים בדף אחד<span class="case-approved">✓ אושר</span></h2>
+        <p>"נכסים להשוואה" בגודל 19, "השוואה פיננסית" ו"השוואה גרפית" בגודל 20, "תובנות מההשוואה" בגודל 21, ובמצב ריק הכותרת בגודל 24. גם העובי שונה (800 מול 700). בנוסף, ב־CSS יש שני כללים סותרים לשורה שמתחת לכותרת (15 ו־13).</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <div><h2 class="h-cards">נכסים להשוואה</h2><span class="h-count">2 מתוך 3 נכסים</span></div>
+        <div><h2 class="h-section">השוואה פיננסית</h2><p class="h-section-sub">השוואת נתוני הנכסים וההערכות שהוזנו</p></div>
+        <div class="compare-insights-heading"><span data-i="sparkles" data-s="20"></span><h2 style="font-size:21px;color:var(--text-primary)">תובנות מההשוואה</h2></div>
+        <h2 style="font-size:24px;color:var(--text-secondary)">עוד לא שמרתם נכסים</h2>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <div><h2 class="h2-new">נכסים להשוואה</h2><div class="count-new">2 מתוך 3 נכסים</div></div>
+        <div><h2 class="h2-new">השוואה פיננסית</h2><p class="h2-sub-new">השוואת נתוני הנכסים וההערכות שהוזנו</p></div>
+        <div><h2 class="h2-new"><span data-i="sparkles" data-s="20"></span>תובנות מההשוואה</h2><p class="h2-sub-new">ניתוח AI של ההשוואה והתאמה לפרופיל המשקיע שלכם.</p></div>
+        <p class="why"><b>מה משתנה:</b> כל כותרות האזורים בגודל 20 ובעובי 800, וכל שורה מתחתיהן בגודל 13 ובאפור. הניצוץ נשאר רק בתובנות, כסימן ל־AI. הכותרת של המצב הריק הופכת לכותרת הודעה (מקרה 7).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7. empty states ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">7</span>
+      <div>
+        <h2>מצב ריק: אין נכסים שמורים, או שלא נבחר נכס<span class="case-approved">✓ אושר (אפשרות ב)</span></h2>
+        <p>היום זו תיבה לבנה מקווקוות עם כותרת בגודל 24 וטקסט בגודל 16, גדולה מכל שאר הטקסטים בדף.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <section class="compare-empty-state">
+          <h2>עוד לא שמרתם נכסים</h2>
+          <p>סמנו נכסים <a href="#">בדשבורד</a> כדי שיופיעו כאן, או הדביקו קישור מיד 2 להשוואה בלי לשמור.</p>
+        </section>
+        <section class="compare-empty-state">
+          <h2>בחרו נכסים להשוואה</h2>
+          <p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p>
+        </section>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+                <div class="compare-add-more is-center">
+          <div><h3>עוד לא שמרתם נכסים</h3><p>סמנו נכסים <a href="#">בדשבורד</a> כדי שיופיעו כאן, או הדביקו קישור מיד 2 להשוואה בלי לשמור.</p></div>
+        </div>
+        <div class="compare-add-more is-center">
+          <div><h3>בחרו נכסים להשוואה</h3><p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p></div>
+        </div>
+        <p class="why"><b>מה משתנה:</b> אותה תיבה ירוקה מקווקוות כמו "הוסיפו נכס נוסף" (מקרה 4), בלי אייקון וממורכזת. הכותרת בגודל 15 והטקסט בגודל 14, במקום 24 ו־16.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 8. missing rent ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">8</span>
+      <div>
+        <h2>חסרה שכירות: הטבלה והגרף כותבים דברים שונים, ובמגרשים ההודעה מטעה<span class="case-approved">✓ אושר</span></h2>
+        <p>על אותו מגרש, הטבלה כותבת "לא רלוונטי למגרש", והגרף מציג "—". כשכל הנכסים הם מגרשים, הגרף מבקש "הזינו שכירות חודשית", אף ששכירות לא רלוונטית למגרש.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <table class="mini-table">
+          <thead><tr><th>מדד</th><th>תל אביב</th><th>חיפה (מגרש)</th></tr></thead>
+          <tbody><tr><th>תשואה ברוטו</th><td class="num">3.17%</td><td class="is-missing dup" data-dup="טבלה">לא רלוונטי למגרש</td></tr></tbody>
+        </table>
+        <div class="panel">
+          <div class="bar-row"><div class="bar-head"><span class="bar-label"><span class="bar-dot" style="background:#244B43"></span>דירה בתל אביב</span><span class="bar-value">3.17%</span></div><div class="bar-track"><span class="bar-fill" style="width:100%"></span></div></div>
+          <div class="bar-row"><div class="bar-head"><span class="bar-label"><span class="bar-dot" style="background:#C9A86A"></span>מגרש בחיפה</span><span class="bar-value is-missing dup" data-dup="גרף">—</span></div><div class="bar-track"></div></div>
+        </div>
+        <div class="panel"><p class="compare-chart-empty dup" data-dup="כל הנכסים מגרשים">הזינו שכירות חודשית בכרטיסי הנכסים כדי להציג את ההשוואה.</p></div>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <span class="option-label">טבלה: סימן שאלה ליד "לא רלוונטי למגרש"</span>
+        <table class="mini-table" style="overflow:visible">
+          <thead><tr><th>מדד</th><th>תל אביב</th><th>חיפה (מגרש)</th></tr></thead>
+          <tbody><tr><th>תשואה ברוטו</th><td class="num">3.17%</td><td class="is-missing"><span class="hint-wrap"><span class="cell-missing">לא רלוונטי למגרש</span><button class="hint-btn" type="button" data-i="help" data-s="15" aria-expanded="false" aria-label="למה אין שכירות למגרש?"></button><span class="hint-panel" role="tooltip" hidden><strong>אין הערכת שכירות למגרש</strong><span>התשואה מחושבת מהשכירות. ההערכה האוטומטית מבוססת על שכירות של דירות, ולכן מגרש לא מקבל הערכה.</span><span class="hint-note">אם ידועה שכירות, אפשר להזין אותה בכרטיס הנכס, והתשואה תחושב לפיה.</span></span></span></td></tr></tbody>
+        </table>
+        <span class="option-label" style="margin-top:6px">גרף: אותו טקסט וסימן שאלה (ההסבר פתוח לדוגמה)</span>
+        <div class="panel">
+          <div class="bar-row"><div class="bar-head"><span class="bar-label"><span class="bar-dot" style="background:#244B43"></span>דירה בתל אביב</span><span class="bar-value">3.17%</span></div><div class="bar-track"><span class="bar-fill" style="width:100%"></span></div></div>
+          <div class="bar-row"><div class="bar-head"><span class="bar-label"><span class="bar-dot" style="background:#C9A86A"></span>מגרש בחיפה</span><span class="hint-wrap"><span class="bar-value is-missing">לא רלוונטי למגרש</span><button class="hint-btn" type="button" data-i="help" data-s="15" aria-expanded="true" aria-label="למה אין שכירות למגרש?"></button><span class="hint-panel" role="tooltip"><strong>אין הערכת שכירות למגרש</strong><span>התשואה מחושבת מהשכירות. ההערכה האוטומטית מבוססת על שכירות של דירות, ולכן מגרש לא מקבל הערכה.</span><span class="hint-note">אם ידועה שכירות, אפשר להזין אותה בכרטיס הנכס, והתשואה תחושב לפיה.</span></span></span></div><div class="bar-track"></div></div>
+        </div>
+        <span class="option-label" style="margin-top:6px">גרף כשכל הנכסים הם מגרשים</span>
+        <div class="panel">
+          <div class="bar-row"><div class="bar-head"><span class="bar-label"><span class="bar-dot" style="background:#244B43"></span>מגרש בחיפה</span><span class="hint-wrap"><span class="bar-value is-missing">לא רלוונטי למגרש</span><button class="hint-btn" type="button" data-i="help" data-s="15" aria-expanded="false" aria-label="למה אין שכירות למגרש?"></button><span class="hint-panel" role="tooltip" hidden><strong>אין הערכת שכירות למגרש</strong><span>התשואה מחושבת מהשכירות. ההערכה האוטומטית מבוססת על שכירות של דירות, ולכן מגרש לא מקבל הערכה.</span><span class="hint-note">אם ידועה שכירות, אפשר להזין אותה בכרטיס הנכס, והתשואה תחושב לפיה.</span></span></span></div><div class="bar-track"></div></div>
+          <div class="bar-row"><div class="bar-head"><span class="bar-label"><span class="bar-dot" style="background:#C9A86A"></span>מגרש בקיסריה</span><span class="hint-wrap"><span class="bar-value is-missing">לא רלוונטי למגרש</span><button class="hint-btn" type="button" data-i="help" data-s="15" aria-expanded="false" aria-label="למה אין שכירות למגרש?"></button><span class="hint-panel" role="tooltip" hidden><strong>אין הערכת שכירות למגרש</strong><span>התשואה מחושבת מהשכירות. ההערכה האוטומטית מבוססת על שכירות של דירות, ולכן מגרש לא מקבל הערכה.</span><span class="hint-note">אם ידועה שכירות, אפשר להזין אותה בכרטיס הנכס, והתשואה תחושב לפיה.</span></span></span></div><div class="bar-track"></div></div>
+        </div>
+        <p class="why"><b>מה משתנה:</b> במקום "—", הגרף מציג את הטקסט של הטבלה, "לא רלוונטי למגרש", באפור ועם פס ריק, ולידו סימן שאלה, כמו שאר ההסברים בדף. לחיצה עליו, או מעבר עכבר מעליו, פותחת הסבר קצר. ההסבר נסגר בלחיצה במקום אחר או ב־Esc. הגרף מוצג תמיד, גם כשכל הנכסים הם מגרשים, וההודעה שמופיעה היום במקום הגרף יורדת. לדירה תמיד יש שכירות (אם לא הוזנה, משתמשים בהערכה), ולכן בפועל רק מגרש מופיע בלי שכירות.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 9. helper + success ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">9</span>
+      <div>
+        <h2>שורת העזרה והודעות ההצלחה<span class="case-approved">✓ אושר</span></h2>
+        <p>שורת העזרה מציגה "(1/3)", והמונה שמתחת לכותרת מציג "1 מתוך 3 נכסים". ההודעה "ירושלים הוחלף בהשוואה" משתמעת כאילו ירושלים הוסרה, אבל בפועל היא הנכס שנוסף. נכס בלי עיר מקבל את ההודעה "עיר לא ידועה נוסף להשוואה".</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <div class="compare-picker"><div class="compare-picker-form">
+          <p class="dup" data-dup="כפילות">חפשו לפי עיר, שכונה או כתובת, או הדביקו קישור למודעה ביד 2. ניתן להשוות עד 3 נכסים (1/3).</p>
+        </div></div>
+        <div><h2 class="h-cards">נכסים להשוואה</h2><span class="h-count dup" data-dup="כפילות">1 מתוך 3 נכסים</span></div>
+        <div class="compare-picker"><div class="compare-picker-form" style="gap:10px">
+          <p class="is-success">ירושלים הוחלף בהשוואה.</p>
+          <p class="is-success">תל אביב נוסף להשוואה.</p>
+          <p class="is-success">עיר לא ידועה נוסף להשוואה.</p>
+        </div></div>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <span class="option-label">שורת העזרה, כשיש מקום (הספירה רק במונה)</span>
+        <div class="compare-picker"><div class="compare-picker-form">
+          <p class="inline-msg">חפשו לפי עיר, שכונה או כתובת, או הדביקו קישור למודעה ביד 2.</p>
+        </div></div>
+        <div><h2 class="h2-new">נכסים להשוואה</h2><div class="count-new">1 מתוך 3 נכסים</div></div>
+        <span class="option-label" style="margin-top:6px">שורת העזרה, כשההשוואה מלאה וההודעה הכתומה סגורה</span>
+        <div class="compare-picker"><div class="compare-picker-form">
+          <p class="inline-msg">ההשוואה מלאה. להוספת נכס יש להחליף או להסיר נכס קיים.</p>
+        </div></div>
+        <span class="option-label" style="margin-top:6px">הודעות הצלחה: החלפה, הוספה, ונכס בלי עיר</span>
+        <div class="compare-picker"><div class="compare-picker-form" style="gap:10px">
+          <p class="inline-msg is-success"><span data-i="check-circle" data-s="14"></span>הנכס בירושלים נוסף במקום הנכס בחיפה.</p>
+          <p class="inline-msg is-success"><span data-i="check-circle" data-s="14"></span>הנכס בתל אביב נוסף להשוואה.</p>
+          <p class="inline-msg is-success"><span data-i="check-circle" data-s="14"></span>הנכס נוסף להשוואה.</p>
+        </div></div>
+        <p class="why"><b>מה משתנה:</b> הספירה מופיעה רק במונה, ולא גם בשורת העזרה. ההודעות אומרות במפורש מה נוסף ובמקום מה, ונכס בלי עיר מקבל "הנכס נוסף להשוואה." כמו היום, הודעת הצלחה ירוקה ומופיעה רק כשורה קצרה מתחת לשדה, ונעלמת אחרי 7 שניות. נוסף לה אייקון ✓, כמו לשורה האדומה במקרה 3.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 10. list empty ================= -->
+  <section class="case">
+    <div class="case-head">
+      <span class="case-num">10</span>
+      <div>
+        <h2>כל הנכסים השמורים כבר בהשוואה: לחיצה על החץ לא עושה כלום<span class="case-approved">✓ אושר</span></h2>
+        <p>כשאין עוד נכס שמור להוסיף, החץ לא פותח את הרשימה וכפתור ה־+ מושבת, בלי הסבר. אותו דבר קורה כשאין נכסים שמורים בכלל.</p>
+      </div>
+    </div>
+    <div class="panes">
+      <div class="pane before">
+        <span class="pane-label">היום</span>
+        <div class="compare-picker"><form class="compare-picker-form" onsubmit="return false">
+          <label>הוספת נכס להשוואה</label>
+          <div class="compare-picker-controls">
+            <div class="compare-combobox">
+              <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+              <input placeholder="חיפוש נכס או הדבקת קישור מיד 2" readonly>
+              <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17"></button>
+            </div>
+            <button class="compare-add-button" type="button" disabled data-i="plus" data-s="20"></button>
+          </div>
+          <p>חפשו לפי עיר, שכונה או כתובת, או הדביקו קישור למודעה ביד 2. ניתן להשוות עד 3 נכסים (2/3).</p>
+        </form></div>
+        <p class="why" style="border:0;padding:0">↑ לחיצה על החץ: שום דבר לא נפתח.</p>
+      </div>
+      <div class="pane after">
+        <span class="pane-label">מוצע</span>
+        <div class="compare-picker"><form class="compare-picker-form" onsubmit="return false">
+          <label>הוספת נכס להשוואה</label>
+          <div class="compare-picker-controls">
+            <div class="compare-combobox">
+              <span class="compare-combobox-icon" data-i="search" data-s="17"></span>
+              <input placeholder="חיפוש נכס או הדבקת קישור מיד 2" readonly>
+              <button class="compare-combobox-toggle" type="button" data-i="chevron" data-s="17" style="transform:translateY(-50%) rotate(180deg)"></button>
+            </div>
+            <button class="compare-add-button" type="button" disabled data-i="plus" data-s="20"></button>
+          </div>
+          <ul class="compare-combobox-list">
+            <li class="list-hint"><span data-i="info" data-s="16"></span>כל הנכסים השמורים כבר בהשוואה. אפשר להדביק קישור למודעה ביד 2.</li>
+          </ul>
+          <p class="inline-msg">חפשו לפי עיר, שכונה או כתובת, או הדביקו קישור למודעה ביד 2.</p>
+        </form></div>
+        <p class="why"><b>מה משתנה:</b> הרשימה נפתחת ומסבירה למה אין מה לבחור. כשאין נכסים שמורים בכלל, ההסבר יהיה "אין נכסים שמורים. אפשר להדביק קישור למודעה ביד 2."</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const ICONS = {
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  'check-circle': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  building: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+}
+const svg = (name, size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`
+
+const PROPERTIES = [['תל אביב', '₪2,950,000'], ['חיפה', '₪1,480,000'], ['ירושלים', '₪2,240,000']]
+document.querySelectorAll('[data-options]').forEach(list => {
+  list.innerHTML = PROPERTIES.map(([city, price]) => `
+    <li><button class="compare-limit-option" type="button">
+      <span class="compare-limit-thumb" data-i="building" data-s="15"></span>
+      <span class="compare-limit-option-text"><span>${city}</span><small class="num">${price}</small></span>
+      <span class="compare-limit-option-action"><span data-i="swap" data-s="12"></span>החלפה</span>
+    </button></li>`).join('')
+})
+
+document.querySelectorAll('[data-i]').forEach(el => {
+  el.insertAdjacentHTML('afterbegin', svg(el.dataset.i, el.dataset.s || 16))
+})
+
+// The small hint next to "לא רלוונטי למגרש": opens on click or hover,
+// closes on a click elsewhere or Escape
+function setHint(button, open) {
+  button.setAttribute('aria-expanded', String(open))
+  button.nextElementSibling.hidden = !open
+}
+document.querySelectorAll('.hint-btn').forEach(button => {
+  button.addEventListener('click', event => {
+    event.stopPropagation()
+    const open = button.getAttribute('aria-expanded') !== 'true'
+    document.querySelectorAll('.hint-btn').forEach(other => setHint(other, false))
+    setHint(button, open)
+  })
+  button.addEventListener('mouseenter', () => setHint(button, true))
+  button.parentElement.addEventListener('mouseleave', () => setHint(button, false))
+})
+document.addEventListener('click', () => document.querySelectorAll('.hint-btn').forEach(button => setHint(button, false)))
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') document.querySelectorAll('.hint-btn').forEach(button => setHint(button, false))
+})
+
+// Opens at the case being reviewed now
+document.querySelector(".case.is-current")?.scrollIntoView({ block: "start" })
+
+// The refresh icon turns once when clicked, as it will in the page
+document.querySelectorAll('.notice-refresh, .notice-refresh-plain').forEach(button => {
+  button.addEventListener('click', () => {
+    button.classList.remove('spinning')
+    void button.offsetWidth
+    button.classList.add('spinning')
+  })
+})
+
+document.querySelectorAll('[data-view]').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b === button))
+    document.body.classList.toggle('only-after', button.dataset.view === 'after')
+  })
+})
+</script>
+</body>
+</html>

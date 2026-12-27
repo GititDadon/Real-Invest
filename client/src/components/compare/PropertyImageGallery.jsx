@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Building2, ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
+import '../../styles/skeleton.css'
 
 const SWIPE_THRESHOLD = 40
 const MAX_DOTS = 10
@@ -10,9 +11,17 @@ const MAX_DOTS = 10
  * and touch users can swipe. Only the expand button opens the images
  * full size, starting from the image on the card and browsed the same
  * way; on closing, the card still shows the image it showed before.
+ * showLoading: until the image on the card loads, it stays hidden and a
+ * light passes over its frame.
  */
-export default function PropertyImageGallery({ images = [], city, onViewerClose }) {
+export default function PropertyImageGallery({
+  images = [],
+  city,
+  onViewerClose,
+  showLoading = false,
+}) {
   const [failed, setFailed] = useState(() => new Set())
+  const [loaded, setLoaded] = useState(() => new Set())
   const [index, setIndex] = useState(0)
   // The image in the full-size viewer, or null while it is closed
   const [viewerIndex, setViewerIndex] = useState(null)
@@ -31,6 +40,7 @@ export default function PropertyImageGallery({ images = [], city, onViewerClose 
   const nextSrc = count > 1 ? available[(shown + 1) % count] : null
   const prevSrc = count > 1 ? available[(shown - 1 + count) % count] : null
   const positionOf = at => (count > 1 ? `, ${at + 1} מתוך ${count}` : '')
+  const loading = showLoading && Boolean(src) && !loaded.has(src)
 
   // Warm the cache for the neighbouring images so flipping feels instant
   useEffect(() => {
@@ -49,6 +59,10 @@ export default function PropertyImageGallery({ images = [], city, onViewerClose 
 
   function markFailed(url) {
     setFailed(previous => new Set(previous).add(url))
+  }
+
+  function markLoaded(url) {
+    setLoaded(previous => previous.has(url) ? previous : new Set(previous).add(url))
   }
 
   function handleKeyDown(event) {
@@ -95,8 +109,9 @@ export default function PropertyImageGallery({ images = [], city, onViewerClose 
   return (
     <>
       <div
-        className="compare-property-art compare-gallery"
+        className={`compare-property-art compare-gallery${loading ? ' skeleton-shimmer' : ''}`}
         role="group"
+        aria-busy={loading || undefined}
         aria-roledescription="גלריית תמונות"
         aria-label={`תמונות הנכס ב${city}`}
         tabIndex={count > 1 ? 0 : undefined}
@@ -108,9 +123,11 @@ export default function PropertyImageGallery({ images = [], city, onViewerClose 
           key={src}
           src={src}
           alt={`תמונת הנכס ב${city}${positionOf(current)}`}
+          className={loading ? 'is-loading' : undefined}
           loading={current === 0 ? 'lazy' : 'eager'}
           decoding="async"
           draggable="false"
+          onLoad={() => markLoaded(src)}
           onError={() => markFailed(src)}
         />
 

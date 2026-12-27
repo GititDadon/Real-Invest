@@ -1,9 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, Link2, Loader2, Plus, Search } from 'lucide-react'
+import { ChevronDown, CircleAlert, Info, Link2, Loader2, Plus, Search } from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
+import { addedMessage } from '../../utils/compareMessages'
 import CompareLimitNotice, { PropertyThumbnail } from './CompareLimitNotice'
+import { NoticeLine } from '../common/Notice'
+import Skeleton from '../common/Skeleton'
 
 const SUCCESS_MESSAGE_MS = 7000
+
+// The same words in the open list and, after "הוספה", under the field
+const NO_MATCH_MESSAGE = 'לא נמצאו נכסים מתאימים. נסו חיפוש אחר או הדביקו קישור למודעה ביד 2.'
 
 // Text is treated as a link only when it clearly is one, so a search word
 // is never mistaken for a Yad2 listing token.
@@ -31,11 +37,15 @@ function shortLabel(property) {
 /**
  * One field for adding a property: type to search the list, open the list
  * with the arrow, or paste a Yad2 link. A single "הוספה" button handles all.
+ * hasSaved / savedFailed: whether the user has saved properties, and
+ * whether they failed to load; they explain a list with nothing to add.
  */
 export default function PropertyPicker({
   properties,
   selectedIds,
   maxProperties = 3,
+  hasSaved = false,
+  savedFailed = false,
   onAdd,
   onReplace,
   onAddFromLink,
@@ -82,7 +92,16 @@ export default function PropertyPicker({
       return terms.every(term => text.includes(term))
     })
   const activeIndex = Math.min(highlight, Math.max(options.length - 1, 0))
-  const showList = isOpen && !chosen && (isLink || options.length > 0 || terms.length > 0)
+  // Nothing to add from the list: the list opens and says why
+  const emptyListText = availableProperties.length
+    ? null
+    : savedFailed
+      ? 'הנכסים השמורים לא נטענו. אפשר להדביק קישור למודעה ביד 2.'
+      : hasSaved
+        ? 'כל הנכסים השמורים כבר בהשוואה. אפשר להדביק קישור למודעה ביד 2.'
+        : 'אין נכסים שמורים. אפשר להדביק קישור למודעה ביד 2.'
+  const showList = isOpen && !chosen &&
+    (isLink || Boolean(emptyListText) || options.length > 0 || terms.length > 0)
 
   function resetField() {
     setQuery('')
@@ -110,7 +129,7 @@ export default function PropertyPicker({
     }
     onAdd(property.id)
     resetField()
-    setStatus({ ok: true, message: `${property.city} נוסף להשוואה.` })
+    setStatus({ ok: true, message: addedMessage(property) })
   }
 
   async function addFromLink(link, replaceId = null) {
@@ -148,11 +167,10 @@ export default function PropertyPicker({
       addCandidate(options[activeIndex])
       return
     }
+    // No match: the list closes and the same words stay under the field
     if (terms.length) {
-      setStatus({
-        ok: false,
-        message: 'לא נמצאו נכסים מתאימים. נסו חיפוש אחר או הדביקו קישור למודעה ביד 2.',
-      })
+      setIsOpen(false)
+      setStatus({ ok: false, noMatch: true, message: NO_MATCH_MESSAGE })
       return
     }
     // Empty field: open the list so there is something to choose from
@@ -172,10 +190,11 @@ export default function PropertyPicker({
       property => property.id === activeLimit.candidateId
     )
     if (!candidate) return
+    const replaced = properties.find(property => property.id === replaceId)
     onReplace(replaceId, candidate.id)
     resetField()
     closeLimitNotice()
-    setStatus({ ok: true, message: `${candidate.city} הוחלף בהשוואה.` })
+    setStatus({ ok: true, message: addedMessage(candidate, replaced) })
   }
 
   function handleKeyDown(event) {
@@ -198,9 +217,17 @@ export default function PropertyPicker({
   const limitCandidate = activeLimit?.source === 'list'
     ? properties.find(property => property.id === activeLimit.candidateId)
     : null
+  // The field's placeholder says how to search, so the line under it shows
+  // only a message: the count is shown only by "x מתוך 3 נכסים" above the cards
   const helperText = atLimit
-    ? 'ניתן להשוות עד שלושה נכסים בו־זמנית.'
-    : `חפשו לפי עיר, שכונה או כתובת, או הדביקו קישור למודעה ביד 2. ניתן להשוות עד 3 נכסים (${selectedIds.length}/3).`
+    ? 'ההשוואה מלאה. להוספת נכס יש להחליף או להסיר נכס קיים.'
+    : ''
+  // One message at a time: no help while the "full" notice says it, and no
+  // "no match" line while the open list says it
+  const lineText = status
+    ? (status.noMatch && showList ? '' : status.message)
+    : activeLimit ? '' : helperText
+  const lineTone = status && lineText ? (status.ok ? 'success' : 'error') : 'help'
 
   return (
     <div className="compare-picker" data-reveal>
@@ -231,7 +258,7 @@ export default function PropertyPicker({
               role="combobox"
               autoComplete="off"
               spellCheck="false"
-              placeholder="חיפוש נכס או הדבקת קישור מיד 2"
+              placeholder="חיפוש לפי עיר, שכונה או כתובת, או הדבקת קישור מיד 2"
               value={query}
               disabled={isLoading}
               dir={isLink ? 'ltr' : undefined}
@@ -249,6 +276,8 @@ export default function PropertyPicker({
                 setHighlight(0)
                 setIsOpen(true)
                 setStatus(null)
+                // A changed field is a new request: the "full" notice closes
+                closeLimitNotice()
               }}
               onFocus={() => setIsOpen(true)}
               onClick={() => setIsOpen(true)}
@@ -279,7 +308,12 @@ export default function PropertyPicker({
                 {isLink ? (
                   <li className="compare-combobox-hint" role="presentation">
                     <Link2 size={16} aria-hidden="true" />
-                    לחצו על "הוספה" כדי להוסיף את הנכס מהקישור
+                    לחצו על + כדי להוסיף את הנכס מהקישור.
+                  </li>
+                ) : emptyListText ? (
+                  <li className="compare-combobox-hint" role="presentation">
+                    <Info size={16} aria-hidden="true" />
+                    {emptyListText}
                   </li>
                 ) : options.length ? (
                   options.map((property, index) => (
@@ -307,8 +341,9 @@ export default function PropertyPicker({
                     </li>
                   ))
                 ) : (
-                  <li className="compare-combobox-hint" role="presentation">
-                    לא נמצאו נכסים מתאימים. אפשר להדביק קישור למודעה ביד 2.
+                  <li className="compare-combobox-hint is-error" role="presentation">
+                    <CircleAlert size={16} aria-hidden="true" />
+                    {NO_MATCH_MESSAGE}
                   </li>
                 )}
               </ul>
@@ -329,17 +364,17 @@ export default function PropertyPicker({
             )}
           </button>
         </div>
-        <p
-          key={status?.message ?? 'helper'}
+        <NoticeLine
+          key={lineText || 'empty'}
           id="compare-picker-status"
-          className={status
-            ? `compare-link-status ${status.ok ? 'is-success' : 'is-error'}`
-            : ''}
+          tone={lineTone}
+          className={lineTone === 'help' ? '' : 'compare-link-status'}
           role="status"
           aria-live="polite"
+          hidden={!lineText}
         >
-          {status?.message || helperText}
-        </p>
+          {lineText}
+        </NoticeLine>
       </form>
 
       {activeLimit && (
@@ -355,6 +390,27 @@ export default function PropertyPicker({
           onClose={closeLimitNotice}
         />
       )}
+    </div>
+  )
+}
+
+/**
+ * The add field while the page loads: its label as it is, and grey bars in
+ * place of the field, the add button and the line under them.
+ */
+export function PropertyPickerSkeleton() {
+  return (
+    <div className="compare-picker" aria-hidden="true">
+      <div className="compare-picker-form">
+        <label>הוספת נכס להשוואה</label>
+        <div className="compare-picker-controls">
+          <Skeleton className="compare-picker-skeleton-field" height={46} radius={11} />
+          <Skeleton width={46} height={46} radius={11} />
+        </div>
+        <p className="compare-picker-skeleton-help">
+          <Skeleton width="62%" height={14} />
+        </p>
+      </div>
     </div>
   )
 }

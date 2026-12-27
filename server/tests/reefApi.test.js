@@ -12,7 +12,7 @@ import {
 } from "../integrations/reefApi/reef.errors.js";
 import { parseYad2AdId, toSnapshot } from "../integrations/reefApi/reef.mapper.js";
 import { clearListingCache } from "../services/listingCache.service.js";
-import { clearSearchCache } from "../services/property.service.js";
+import { clearSearchCache, spacedLocation } from "../services/property.service.js";
 
 const savedSearch = JSON.parse(
   readFileSync(new URL("../data/properties.json", import.meta.url), "utf8")
@@ -70,6 +70,8 @@ describe("reef.mapper", () => {
       rooms: 6.5,
       sizeSqm: 200,
       isBuiltSize: true,
+      builtSizeSqm: 200,
+      totalSizeSqm: 325,
       floor: 0,
       dealType: "sale",
       estimatedMonthlyRent: null,
@@ -149,6 +151,20 @@ describe("reef.client", () => {
   it("getListing rejects an invalid id without calling ReefAPI", async () => {
     await expect(getListing("ab")).rejects.toMatchObject({ statusCode: 400 });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("spacedLocation", () => {
+  it("puts spaces in place of hyphens", () => {
+    expect(spacedLocation("מודיעין-מכבים-רעות")).toBe("מודיעין מכבים רעות");
+    expect(spacedLocation("תל אביב - יפו")).toBe("תל אביב יפו");
+    expect(spacedLocation("שבלי - אום אל-גנם")).toBe("שבלי אום אל גנם");
+  });
+
+  it("returns null for a name with no hyphen", () => {
+    expect(spacedLocation("קרית אתא")).toBeNull();
+    expect(spacedLocation(undefined)).toBeNull();
+    expect(spacedLocation("-")).toBeNull();
   });
 });
 
@@ -237,6 +253,60 @@ describe("GET /api/properties", () => {
     // The same name again: answered from memory, no ReefAPI call or credit
     const again = await request(app).get(url);
     expect(again.status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries a name with a hyphen once more with spaces when Yad2 does not know it", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            ok: false,
+            error: { message: "yad2's address search knows no place called 'מודיעין-מכבים-רעות'." },
+          },
+          400
+        )
+      )
+      .mockResolvedValueOnce(jsonResponse({ ok: true, data: { listings: savedSearch.properties } }));
+
+    const res = await request(app).get(
+      `/api/properties?location=${encodeURIComponent("מודיעין-מכבים-רעות")}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.properties).toEqual(savedSearch.properties);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).location).toBe("מודיעין-מכבים-רעות");
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).location).toBe("מודיעין מכבים רעות");
+  });
+
+  it("returns 404 when the name with spaces is unknown too, and remembers both", async () => {
+    // A new response for each call (a response body is read once)
+    fetchMock.mockImplementation(async () =>
+      jsonResponse(
+        { ok: false, error: { message: "yad2's address search knows no place called 'x'." } },
+        400
+      )
+    );
+    const url = `/api/properties?location=${encodeURIComponent("אבג-דהו")}`;
+
+    const res = await request(app).get(url);
+    const again = await request(app).get(url);
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("LOCATION_NOT_FOUND");
+    expect(again.status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not search again a name with a hyphen that Yad2 knows", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, data: { listings: [] } }));
+
+    const res = await request(app).get(
+      `/api/properties?location=${encodeURIComponent("באקה אל-גרביה")}`
+    );
+
+    expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

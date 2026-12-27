@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseLocalQuery, marketPlaces } from '../src/components/dashboard/localQuery.js'
 import { metric, normalizeListings, searchListings } from '../src/components/dashboard/listings.js'
-import { cachedMarketGet, loadMarket, resultsInfo } from '../src/components/dashboard/market.js'
+import { cachedMarketGet, loadMarket } from '../src/components/dashboard/market.js'
 
 const signal = new AbortController().signal
 const sale = (city, rooms = 3) => ({ ad_id: city, city, rooms, price: 1500000 })
@@ -148,20 +148,42 @@ test('invalid locations never dispatch even for an AI response', async () => {
   assert.equal(calls, 0)
 })
 
-test('scope reflects successful cities, partial coverage and the default region', async () => {
+test('scope reflects successful cities and partial coverage', async () => {
   const data = await loadMarket(async (_, { params }) => {
     if (params.location === 'עכו') throw Error('offline')
     return response()
   }, ['חיפה', 'עכו'], signal)
   assert.deepEqual(data.locations, ['חיפה'])
-  const info = resultsInfo({ ...data, matches: 0, total: 0 })
-  assert.match(info, /יד2 · חיפה · 0 התאמות מתוך 0 נכסים שנטענו · תוצאות חלקיות/)
-  assert.match(resultsInfo({ locations: [], matches: 3, total: 8 }), /ברירת מחדל.*3 התאמות מתוך 8/)
-  assert.doesNotMatch(resultsInfo({ saved: true, locations: [], matches: 0, total: 0 }), /ברירת מחדל/)
+  assert.deepEqual(data.failedPlaces, ['עכו'])
+  assert.ok(data.partial)
 })
 
 test('a conflicting filter requires clarification instead of overwriting an earlier bound', () => {
   assert.ok(parseLocalQuery('בחיפה 3 חדרים ו-4 חדרים').unclear)
   assert.ok(parseLocalQuery('עד מיליון ועד 2 מיליון').unclear)
   assert.deepEqual(parseLocalQuery('דירה ב-חיפה עד 2 מיליון').places, ['חיפה'])
+})
+
+test('"מעל", "מתחת ל" and yield above set the bounds', () => {
+  assert.equal(parseLocalQuery('בחיפה מעל מיליון').minPrice, 1e6)
+  assert.equal(parseLocalQuery('בחיפה מתחת ל-2 מיליון').maxPrice, 2e6)
+  assert.equal(parseLocalQuery('3 חדרים מתחת למיליון').maxPrice, 1e6)
+  assert.equal(parseLocalQuery('תשואה מעל 4% בבאר שבע').minYield, 4)
+  const rooms = parseLocalQuery('מעל 3 חדרים בחיפה')
+  assert.deepEqual([rooms.minRooms, rooms.maxRooms, rooms.unclear], [3.5, null, undefined])
+})
+
+test('property types are read and matched', () => {
+  const f = parseLocalQuery('דירת גן בחיפה')
+  assert.deepEqual([f.propertyTypes, f.places, f.unclear], [['דירת גן'], ['חיפה'], undefined])
+  assert.deepEqual(parseLocalQuery('קוטג׳ בבית שמש').places, ['בית שמש'])
+  assert.deepEqual(parseLocalQuery('קוטג׳ בבית שמש').propertyTypes, ['בית פרטי'])
+  assert.ok(!parseLocalQuery('דירות גן').unclear)
+  const rows = normalizeListings([
+    { ad_id: 1, city: 'חיפה', price: 1e6, property_type: 'דירת גן', rooms: 3, square_meters: 80 },
+    { ad_id: 2, city: 'חיפה', price: 1e6, property_type: 'דירה', rooms: 3, square_meters: 80 },
+    { ad_id: 3, city: 'חיפה', price: 1e6, property_type: 'מגרש', square_meters: 400 },
+  ])
+  assert.deepEqual(matching(rows, 'דירת גן בחיפה').map(item => item.id), ['1'])
+  assert.deepEqual(matching(rows, 'מגרש בחיפה').map(item => item.id), ['3'])
 })

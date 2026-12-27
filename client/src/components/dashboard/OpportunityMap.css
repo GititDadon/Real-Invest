@@ -86,6 +86,12 @@
   color: var(--ink);
   font-weight: 500;
 }
+.om-frame .om-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .om-frame .om-open:hover {
   background: var(--soft);
 }
@@ -144,6 +150,23 @@
   font-weight: 600;
   letter-spacing: normal;
 }
+/* What the map shows, and the budget legend */
+.om-frame .om-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.om-frame .om-source {
+  color: var(--sub);
+  font-size: 13px;
+}
+.om-frame .om-note {
+  /* Below the price labels, which hang under the plot */
+  margin: 14px 0 0;
+  color: var(--sub);
+  font-size: 13px;
+}
 .om-frame .om-pill {
   display: inline-flex;
   align-items: center;
@@ -173,6 +196,9 @@
   margin-left: 0;
   border-bottom: 0;
   color: var(--sub);
+  /* An empty map still reads as the map (the list below says why) */
+  border-radius: 14px;
+  background: repeating-linear-gradient(160deg, transparent 0 26px, #0000000a 26px 27px), #f7f7f4;
 }
 .om-frame .om-skeleton {
   position: absolute;

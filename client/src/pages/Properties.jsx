@@ -11,13 +11,14 @@ import { RefreshCcw, Search, X } from 'lucide-react'
 import FilterSelect from '../components/common/FilterSelect'
 import PropertyCard from '../components/common/PropertyCard'
 import PropertyCardSkeleton from '../components/common/PropertyCardSkeleton'
-import { cityRegions } from '../data/cities'
 import useAuth from '../hooks/useAuth'
+import useCityRegions from '../hooks/useCityRegions'
 import useSavedProperties from '../hooks/useSavedProperties'
 import api from '../services/api'
 import { getToken } from '../services/tokenStorage'
 import {
   createFeed,
+  emptyPlaces,
   feedSnapshot,
   fillFeed,
   hasMorePages,
@@ -36,6 +37,9 @@ const SHOW_STEP = 12
 const SKELETONS_ON_MORE = 4
 // Without preferred cities (or none with properties) the list is region 1
 const DEFAULT_REGION = 1
+// The profile keeps up to 4 preferred cities; a profile saved before that
+// limit may hold more, and only its first 4 are loaded (as on the dashboard)
+const MAX_PREFERRED_CITIES = 4
 // The server's search address field accepts up to 100 characters
 const SEARCH_MAX_LENGTH = 100
 const LOADING_VIEW = {
@@ -45,17 +49,26 @@ const LOADING_VIEW = {
   failure: '',
   hasMore: false,
   loadingMore: false,
+  emptyPlaces: [],
 }
 const SORT_OPTIONS = ['default', 'price_asc', 'price_desc']
 // The city menu: "כל הערים" is the usual list (the preferred cities, else
-// region 1), then the cities by region, as on the profile page
-const CITY_MENU = [
-  { value: '', label: 'כל הערים' },
-  ...cityRegions.map((region) => ({
-    group: region.name,
-    options: region.cities.map((city) => ({ value: city, label: city })),
-  })),
-]
+// region 1), then every locality by district (from data.gov.il, as on the
+// profile page). A chosen city that is not in the list (kept from before,
+// under an older name) stays a choice, so it is not lost.
+function cityMenu(regions, selectedCity) {
+  const listed = regions.some((region) => region.cities.includes(selectedCity))
+  return [
+    { value: '', label: 'כל הערים' },
+    ...(selectedCity && !listed
+      ? [{ value: selectedCity, label: selectedCity }]
+      : []),
+    ...regions.map((region) => ({
+      group: region.name,
+      options: region.cities.map((city) => ({ value: city, label: city })),
+    })),
+  ]
+}
 // Grouped like the city menu; closed, a price choice shows in full
 const SORT_MENU = [
   { value: 'default', label: 'מיון ברירת מחדל' },
@@ -147,6 +160,8 @@ function viewOf(feed, failure = '') {
     failure,
     hasMore: hasMorePages(feed),
     loadingMore: false,
+    // Places with nothing to show (unknown to Yad2, or no properties)
+    emptyPlaces: emptyPlaces(feed),
   }
 }
 
@@ -216,13 +231,20 @@ function usePropertyPages(sourcesKey, { keptFeed, meta, onFirstPageFailed }) {
   useEffect(() => {
     const good = lastGoodRef.current
     const reuse = good?.key === sourcesKey
+    // The usual list (the preferred cities) skips a place Yad2 does not
+    // know; a search or a chosen city shows that it is unknown
+    const usualList =
+      !metaRef.current?.submittedSearch && !metaRef.current?.selectedCity
     const feed = reuse
       ? good
-      : Object.assign(createFeed(JSON.parse(sourcesKey)), {
-          key: sourcesKey,
-          meta: metaRef.current,
-          visible: 0,
-        })
+      : Object.assign(
+          createFeed(JSON.parse(sourcesKey), { skipUnknown: usualList }),
+          {
+            key: sourcesKey,
+            meta: metaRef.current,
+            visible: 0,
+          },
+        )
     const controller = new AbortController()
     feedRef.current = feed
     signalRef.current = controller.signal
@@ -277,6 +299,8 @@ function skeletonCards(count) {
 export default function Properties() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  // Every locality by district, for the city menu
+  const cityRegions = useCityRegions()
   const toastTimerRef = useRef(null)
   const {
     isSaved,
@@ -328,7 +352,7 @@ export default function Properties() {
         .map((city) => String(city).trim())
         .filter(Boolean),
     ),
-  ]
+  ].slice(0, MAX_PREFERRED_CITIES)
   const preferredKey = JSON.stringify(preferredCities)
   const preferredEmpty =
     preferredCities.length > 0 && emptyPreferred === preferredKey
@@ -374,6 +398,7 @@ export default function Properties() {
     retry,
     keptListNow,
     visible,
+    emptyPlaces: placesWithNothing,
   } = usePropertyPages(sourcesKey, {
     keptFeed: kept?.list?.feed,
     meta: { submittedSearch, selectedCity, emptyPreferred },
@@ -428,6 +453,11 @@ export default function Properties() {
   }, [sessionKey])
 
   const searchedPlace = submittedSearch || selectedCity
+  // The preferred cities named: not one that is unknown to Yad2 or has no
+  // properties (a city not asked yet is still named)
+  const shownPreferred = preferredCities.filter(
+    (city) => !placesWithNothing.includes(city),
+  )
   const sourceLabel = submittedSearch
     ? `תוצאות חיפוש עבור ״${submittedSearch}״`
     : selectedCity
@@ -435,7 +465,9 @@ export default function Properties() {
       : preferredEmpty
         ? 'אין כרגע נכסים למכירה בערים המועדפות שלך · מוצגים נכסים באזור מרכז והשרון'
         : preferredCities.length
-          ? `נכסים בערים המועדפות שלך: ${preferredCities.join(', ')}`
+          ? `נכסים בערים המועדפות שלך: ${
+            (shownPreferred.length ? shownPreferred : preferredCities).join(', ')
+          }`
           : 'נכסים באזור מרכז והשרון'
 
   const hasActiveFilter =
@@ -574,7 +606,9 @@ export default function Properties() {
           className="properties-select-wrap"
           label="סינון לפי עיר"
           value={selectedCity}
-          items={CITY_MENU}
+          items={cityMenu(cityRegions, selectedCity)}
+          searchLabel="חיפוש יישוב..."
+          searchEmpty="לא נמצא יישוב בשם הזה"
           onChange={handleCityChange}
         />
 

@@ -12,31 +12,19 @@ import {
 } from 'lucide-react'
 
 import { cityRegions as fallback } from '../../data/cities'
-import api from '../../services/api'
+import { loadRegions } from '../../hooks/useCityRegions'
 
 const cityKey = name => name.replace(/[-־]/g, ' ').replace(/\s+/g, ' ').trim()
   .replace(/^תל אביב יפו$/, 'תל אביב')
   .replace(/^מודיעין מכבים רעות$/, 'מודיעין')
   .replace(/^קרית /, 'קריית ').replace('פתח תקוה', 'פתח תקווה')
 
-let cache, pending
-async function cities() {
-  if (cache?.expires > Date.now()) return cache
-  pending ??= api.get('/users/cities', { timeout: 11000 }).then(({ data }) => {
-    const { regions, stale } = data.data
-    if (!regions?.length) throw new Error()
-    cache = { regions, stale, expires: Date.now() + (stale ? 30000 : 3600000) }
-    return cache
-  }).catch(() => ({ regions: cache?.regions || fallback, stale: true }))
-    .finally(() => { pending = null })
-  return pending
-}
-
 export default function PreferredCities({
   selectedCities = [],
   onToggle,
   onClear,
 }) {
+  // Every locality by district (from data.gov.il, as on the properties page)
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [activeRegion, setActiveRegion] = useState('הכול')
@@ -50,8 +38,8 @@ export default function PreferredCities({
   useEffect(() => {
     if (!isOpen) return
     let active = true
-    cities().then(result => {
-      if (active) setList(result)
+    loadRegions().then(regions => {
+      if (active) setList({ regions: regions ?? fallback, stale: !regions })
     })
     return () => { active = false }
   }, [isOpen, attempt])
@@ -289,7 +277,7 @@ export default function PreferredCities({
                   setList(null)
                   retry(n => n + 1)
                 }}>ניסיון נוסף</button>
-              </> : 'מקור היישובים · רשות האוכלוסין וההגירה'}
+              </> : 'מקור היישובים · data.gov.il'}
             </small>
 
             {/* Region filter */}
