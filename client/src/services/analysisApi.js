@@ -1,4 +1,5 @@
 import api from './api'
+import { analysisSavesDone } from './analysisSaveQueue'
 import { sameRentEstimate } from '../utils/rentEstimate'
 
 const YAD2_ITEM_URL = 'https://www.yad2.co.il/realestate/item/'
@@ -39,7 +40,10 @@ export function toFormInputs(inputs = {}) {
   }
 }
 
+// The history: opened (or changed) last first. Waits for the saves already
+// queued, so a change made just before is in it.
 export async function listAnalyses(limit = MAX_PAGE_SIZE) {
+  await analysisSavesDone()
   const { data } = await api.get('/analyses', {
     params: { limit },
   })
@@ -72,6 +76,12 @@ export async function updateAnalysis(id, inputs) {
   const { data } = await api.patch(`/analyses/${encodeURIComponent(id)}`, {
     inputs: toServerInputs(inputs),
   })
+  return data.data
+}
+
+// The user opened the analysis: it moves to the top of the history
+export async function markAnalysisOpened(id) {
+  const { data } = await api.post(`/analyses/${encodeURIComponent(id)}/open`)
   return data.data
 }
 

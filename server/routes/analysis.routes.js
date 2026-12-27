@@ -4,6 +4,7 @@ import {
   deleteAnalysis,
   getAnalysis,
   listAnalyses,
+  openAnalysis,
   updateAnalysis,
 } from "../controllers/analysis.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
@@ -37,6 +38,9 @@ router.patch(
   validate({ params: analysisParamsSchema, body: updateAnalysisSchema }),
   updateAnalysis
 );
+
+// POST /api/analyses/:id/open - opened by the user: first in the history
+router.post("/:id/open", validate({ params: analysisParamsSchema }), openAnalysis);
 
 // DELETE /api/analyses/:id
 router.delete("/:id", validate({ params: analysisParamsSchema }), deleteAnalysis);

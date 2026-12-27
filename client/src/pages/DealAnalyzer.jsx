@@ -16,10 +16,12 @@ import {
   getAnalysis,
   hasSameInputs,
   listAnalyses,
+  markAnalysisOpened,
   toFormInputs,
   toHistoryProperty,
   updateAnalysis,
 } from '../services/analysisApi'
+import { queueAnalysisSave } from '../services/analysisSaveQueue'
 import { getApiErrorMessage } from '../services/api'
 import { loadYad2Property } from '../services/propertyApi'
 import { parseYad2AdId } from '../utils/yad2Property'
@@ -382,7 +384,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
           analysis.propertySnapshot?.price || analysis.inputs?.purchasePrice || 0,
         ),
       },
-      edited: false,
     })
 
     let opening
@@ -404,8 +405,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
           ? savedItem(incoming._id) || incoming
           : pickDefaultProperty(savedProperties, profile.budget),
         inputs: fromDashboardInputs(dealInputs),
-        // The deal was set up on the dashboard, so it is kept like an edit
-        edited: true,
       }
     } else if (chosenProperty) {
       // Like choosing it in the list: its analysis from the history, or a new one
@@ -416,7 +415,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
         : {
           property,
           inputs: buildInitialInputs(property, profile.equity),
-          edited: false,
         }
     } else if (history.analyses[0]) {
       opening = fromHistory(history.analyses[0])
@@ -425,7 +423,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       opening = {
         property,
         inputs: buildInitialInputs(property, profile.equity),
-        edited: false,
       }
     }
 
@@ -459,14 +456,10 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
   const historyRef = useRef(new Map(start.byProperty))
   // { status: 'saving' | 'saved' | 'error', propertyId, message, conflict }
   const [save, setSave] = useState({ status: 'idle' })
-  // Whether the values of the current property were changed by the user
-  const editedRef = useRef(start.edited)
   // The field or slider the user changed last: its save line is shown under it
   const [lastChange, setLastChange] = useState(null)
   // Values waiting for the save delay
   const pendingRef = useRef(null)
-  // Saves run one after another, so a property is never created twice
-  const queueRef = useRef(Promise.resolve())
 
   const selectedProperty = properties.find(
     property => property._id === selectedPropertyId
@@ -523,7 +516,9 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
     !(currentAnalysis && hasSameInputs(currentAnalysis, values))
 
   // A new property is added to the history; a property already there has its
-  // analysis updated, and only when the values changed
+  // analysis updated, and only when the values changed. Saves run one after
+  // another (the app's save queue), so a property is never created twice and
+  // the history page waits for a save started on leaving.
   const enqueueSave = useCallback(({ property, inputs: values }) => {
     async function run() {
       const existing = historyRef.current.get(property._id)
@@ -560,15 +555,24 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       }
     }
 
-    queueRef.current = queueRef.current.then(run)
+    queueAnalysisSave(run)
   }, [])
 
+  // Opening a property that is in the history moves its analysis to the top
+  // of the history, also for a quick look (a new property gets there by its
+  // first save). A failure only leaves the order as it was.
   useEffect(() => {
-    // Leaving a property before its save: changes are kept, a quick look is not
+    const existing = selectedPropertyId && historyRef.current.get(selectedPropertyId)
+    if (!existing) return
+    queueAnalysisSave(() => markAnalysisOpened(existing._id)).catch(() => {})
+  }, [selectedPropertyId])
+
+  useEffect(() => {
+    // Leaving a property before its save delay still saves it, a quick look too
     const previous = pendingRef.current
     if (previous && previous.property._id !== selectedProperty?._id) {
       pendingRef.current = null
-      if (previous.edited) enqueueSave(previous)
+      enqueueSave(previous)
     }
 
     if (!selectedProperty || !ready) return undefined
@@ -583,14 +587,11 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       return undefined
     }
 
-    const pending = {
-      property: selectedProperty,
-      inputs: values,
-      edited: editedRef.current,
-    }
+    const pending = { property: selectedProperty, inputs: values }
     pendingRef.current = pending
     // While similar rentals are looked up, wait for them, so the history
-    // gets the final estimate in one save (leaving still saves a change)
+    // gets the final estimate in one save (leaving first saves the first
+    // estimate)
     if (rentSearching) return undefined
     const timer = setTimeout(() => {
       if (pendingRef.current !== pending) return
@@ -610,17 +611,16 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
     enqueueSave,
   ])
 
-  // Leaving the page right after a change still saves it
+  // Leaving the page before the save delay still saves (a change or a quick look)
   useEffect(() => () => {
     const pending = pendingRef.current
     pendingRef.current = null
-    if (pending?.edited) enqueueSave(pending)
+    if (pending) enqueueSave(pending)
   }, [enqueueSave])
 
   // Typing a rent makes it the user's: it is kept and never replaced.
   // A new rate in the mortgage calculator is the scenario's new starting rate.
   function updateInput(key, value) {
-    editedRef.current = true
     setLastChange(key)
     if (key === 'interestRate') setScenarioRateChange(0)
     setInputs(current => ({
@@ -635,7 +635,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
     if (property._id === selectedPropertyId) return
 
     const existing = historyRef.current.get(property._id)
-    editedRef.current = false
     setLastChange(null)
     setSelectedPropertySnapshot(property)
     setSelectedPropertyId(property._id)

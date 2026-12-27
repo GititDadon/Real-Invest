@@ -32,6 +32,16 @@ export async function updateAnalysis(req, res) {
   res.status(200).json({ success: true, data: analysis });
 }
 
+// POST /api/analyses/:id/open
+export async function openAnalysis(req, res) {
+  const analysis = await analysisService.markAnalysisOpened(
+    req.user._id,
+    req.validated.params.id
+  );
+
+  res.status(200).json({ success: true, data: analysis });
+}
+
 // DELETE /api/analyses/:id
 export async function deleteAnalysis(req, res) {
   await analysisService.deleteAnalysis(req.user._id, req.validated.params.id);

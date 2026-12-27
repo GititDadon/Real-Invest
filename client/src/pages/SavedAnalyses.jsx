@@ -10,7 +10,7 @@ import useCityRegions from '../hooks/useCityRegions'
 import useRevealOnScroll from '../hooks/useRevealOnScroll'
 import { getApiErrorMessage } from '../services/api'
 import { deleteAnalysis, listAnalyses } from '../services/analysisApi'
-import { analysisCity, analysisCityMenu } from '../utils/analysisDisplay'
+import { analysisCity, analysisCityMenu, analysisTime } from '../utils/analysisDisplay'
 import '../styles/saved.css'
 
 // Loading cards while the list loads: two rows on a wide screen
@@ -41,6 +41,11 @@ export default function SavedAnalyses() {
 
   // Bumped by the refresh icon, to load the list again
   const [loadCount, setLoadCount] = useState(0)
+
+  // Coming from another page, the page opens at its top
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -93,9 +98,8 @@ export default function SavedAnalyses() {
       if (sortBy === 'yield') {
         return (b.results?.grossYield ?? -Infinity) - (a.results?.grossYield ?? -Infinity)
       }
-      const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime()
-      const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime()
-      return dateB - dateA
+      // Opened (or changed) last first, as the server lists them
+      return (analysisTime(b) || 0) - (analysisTime(a) || 0)
     })
   }, [analyses, city, sortBy])
 

@@ -298,6 +298,21 @@ describe("PATCH /api/analyses/:id", () => {
     expect(analysis.save).toHaveBeenCalled();
   });
 
+  it("a change moves the analysis to the top of the history", async () => {
+    const analysis = existingAnalysis();
+    analysis.lastOpenedAt = new Date(Date.now() - 48 * HOUR);
+    vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
+    const before = Date.now();
+
+    const res = await request(app)
+      .patch(`/api/analyses/${analysis._id}`)
+      .set("Authorization", auth())
+      .send({ inputs: { equity: 500_000 } });
+
+    expect(res.status).toBe(200);
+    expect(new Date(res.body.data.lastOpenedAt).getTime()).toBeGreaterThanOrEqual(before);
+  });
+
   it("recalculates the mortgage when the equity changes", async () => {
     const analysis = existingAnalysis();
     vi.spyOn(Analysis, "findOne").mockResolvedValue(analysis);
@@ -508,6 +523,53 @@ describe("GET / DELETE", () => {
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ page: 2, limit: 5, total: 0 });
     expect(find.mock.calls[0][0]).toEqual({ userId: user._id, propertyId });
+  });
+
+  it("lists the analysis opened (or changed) last first", async () => {
+    const sort = vi.fn();
+    const q = query([]);
+    q.sort = (order) => { sort(order); return q; };
+    vi.spyOn(Analysis, "find").mockReturnValue(q);
+    vi.spyOn(Analysis, "countDocuments").mockResolvedValue(0);
+
+    await request(app).get("/api/analyses").set("Authorization", auth());
+
+    expect(sort).toHaveBeenCalledWith({ lastOpenedAt: -1, updatedAt: -1, _id: -1 });
+  });
+
+  it("opening an analysis moves it to the top and changes nothing in it", async () => {
+    const id = oid();
+    const opened = Analysis.hydrate({ _id: id, userId: user._id, lastOpenedAt: new Date() });
+    const update = vi.spyOn(Analysis, "findOneAndUpdate").mockResolvedValue(opened);
+
+    const res = await request(app)
+      .post(`/api/analyses/${id}/open`)
+      .set("Authorization", auth());
+
+    expect(res.status).toBe(200);
+    expect(res.body.data._id).toBe(id.toString());
+    const [filter, change, options] = update.mock.calls[0];
+    expect(filter).toEqual({ _id: id.toString(), userId: user._id });
+    expect(Object.keys(change.$set)).toEqual(["lastOpenedAt"]);
+    expect(change.$set.lastOpenedAt).toBeInstanceOf(Date);
+    expect(options).toMatchObject({ new: true, timestamps: false });
+  });
+
+  it("opening is scoped to the user and needs authentication", async () => {
+    vi.spyOn(Analysis, "findOneAndUpdate").mockResolvedValue(null);
+    const id = oid().toString();
+
+    const anonymous = await request(app).post(`/api/analyses/${id}/open`);
+    const other = await request(app)
+      .post(`/api/analyses/${id}/open`)
+      .set("Authorization", auth());
+    const invalid = await request(app)
+      .post("/api/analyses/not-an-id/open")
+      .set("Authorization", auth());
+
+    expect(anonymous.status).toBe(401);
+    expect(other.status).toBe(404);
+    expect(invalid.status).toBe(400);
   });
 
   it("DELETE is scoped to the user", async () => {
