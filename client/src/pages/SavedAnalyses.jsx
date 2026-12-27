@@ -153,7 +153,7 @@ export default function SavedAnalyses() {
       aria-labelledby="saved-analyses-heading"
     >
       <header className="saved-page-header" data-reveal>
-        <h1 id="saved-analyses-heading">ניתוחים שמורים</h1>
+        <h1 id="saved-analyses-heading">היסטוריית ניתוחים</h1>
         <p role="status">{status === 'ready' ? countLine(filteredAnalyses.length) : ''}</p>
       </header>
 
