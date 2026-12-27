@@ -2150,10 +2150,21 @@
   color: var(--text-primary);
 }
 
+/* The colours of the "ניתוח השקעה" button on the property cards */
 .analysis-pdf-save {
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--text-inverse);
+  border: 1px solid transparent;
+  background: var(--primary-light);
+  color: var(--primary);
+  transition: background-color var(--transition-fast);
+}
+
+.analysis-pdf-save:hover:not(:disabled) {
+  background: #DBE8E2;
+}
+
+.analysis-pdf-save:focus-visible {
+  outline: 2px solid #648d80;
+  outline-offset: 2px;
 }
 
 .analysis-pdf-save:disabled,
@@ -2161,6 +2172,27 @@
 .analysis-pdf-close:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* The dialog fits the screen: the title, the choices and the buttons always
+   show, and only the preview scrolls (it used to push the buttons out of view) */
+.analysis-pdf-dialog {
+  display: flex;
+  flex-direction: column;
+}
+
+.analysis-pdf-dialog > * {
+  flex: none;
+}
+
+.analysis-pdf-dialog > .analysis-pdf-preview {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.analysis-pdf-dialog > .analysis-inline-notice {
+  margin: 12px 22px 0;
 }
 
 .analysis-loading-bar {

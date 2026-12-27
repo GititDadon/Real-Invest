@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Download, Eye, Loader2, X } from 'lucide-react'
+import { Download, Loader2, X } from 'lucide-react'
 import Notice, { NoticeLine } from '../components/common/Notice'
 import PropertySelector from '../components/analysis/PropertySelector'
 import InvestmentForm from '../components/analysis/InvestmentForm'
@@ -1132,7 +1132,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
                 {exportingPdf
                   ? <Loader2 className="animate-spin" size={18} aria-hidden="true" />
                   : <Download size={18} aria-hidden="true" />}
-                <span>{exportingPdf ? 'מייצא PDF…' : 'שמירת PDF'}</span>
+                <span>{exportingPdf ? 'מייצא PDF…' : 'הורדת PDF'}</span>
               </button>
             </div>
           </div>
@@ -1202,7 +1202,6 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               onClick={openPdfPreview}
               disabled={!selectedProperty || !ready || exportingPdf}
             >
-              <Eye size={18} aria-hidden="true" />
               <span>ייצוא ל-PDF</span>
             </button>
             {!previewOpen && exportNotice}
