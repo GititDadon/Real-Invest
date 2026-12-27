@@ -6,7 +6,7 @@ import { getCityRegions } from '../services/cityApi'
 let loaded = null
 let request = null
 
-function loadRegions() {
+export function loadRegions() {
   request ??= getCityRegions()
     .then((regions) => {
       loaded = regions

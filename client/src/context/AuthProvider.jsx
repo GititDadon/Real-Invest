@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AuthContext } from './AuthContext'
 import { UNAUTHORIZED_EVENT } from '../services/api'
 import * as authApi from '../services/authApi'
@@ -8,9 +8,18 @@ import { clearPropertiesSessions } from '../utils/propertiesSession'
 import { clearCompareSessions } from '../utils/compareSession'
 
 export default function AuthProvider({ children }) {
+  const accountToken = useRef(getToken())
   const [user, setUser] = useState(null)
   // With a saved token, wait for the server before deciding who is logged in
   const [isLoading, setIsLoading] = useState(() => Boolean(getToken()))
+
+  const [sessionNotice, setNotice] = useState('')
+  const googleLogin = useCallback(async credential => {
+    const account = await authApi.googleLogin(credential)
+    accountToken.current = getToken()
+    setNotice('')
+    setUser(account)
+  }, [])
 
   const isAuthenticated = Boolean(user)
 
@@ -22,11 +31,10 @@ export default function AuthProvider({ children }) {
 
     userApi.getMe()
       .then(currentUser => {
-        if (active) setUser(currentUser)
+        if (active && accountToken.current === getToken()) setUser(currentUser)
       })
       .catch(() => {
-        // An invalid token was already cleared by the API layer.
-        // If the server is unreachable, the user simply logs in again.
+        if (active && getToken()) setNotice('טעינת החשבון נכשלה. בדקו את החיבור ורעננו את הדף.')
       })
       .finally(() => {
         if (active) setIsLoading(false)
@@ -41,22 +49,34 @@ export default function AuthProvider({ children }) {
   // comparison kept in this tab goes too, as on logout.
   useEffect(() => {
     const handleUnauthorized = () => {
+      setNotice('פג תוקף ההתחברות. התחברו מחדש ובדקו ששינויי הפרופיל נשמרו.')
       clearCompareSessions()
       setUser(null)
     }
 
+    const checkSession = () => {
+      if (accountToken.current !== getToken()) handleUnauthorized()
+    }
+    window.addEventListener('storage', checkSession)
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    return () => {
+      window.removeEventListener('storage', checkSession)
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    }
   }, [])
 
   const login = async (credentials) => {
     const loggedInUser = await authApi.login(credentials)
+    accountToken.current = getToken()
+    setNotice('')
     setUser(loggedInUser)
     return loggedInUser
   }
 
   const register = async (details) => {
     const newUser = await authApi.register(details)
+    accountToken.current = getToken()
+    setNotice('')
     setUser(newUser)
     return newUser
   }
@@ -64,14 +84,17 @@ export default function AuthProvider({ children }) {
   // The properties page's kept filters and the kept comparison go too:
   // after a new login both start from their defaults
   const logout = () => {
+    setNotice('')
+    accountToken.current = null
     authApi.logout()
     clearPropertiesSessions()
     clearCompareSessions()
     setUser(null)
   }
 
-  // Saves the whole investor profile; every page sees the saved version at once
+  // Never send a previous account’s draft using a new tab’s token.
   const updateInvestorProfile = async (profile) => {
+    if (!accountToken.current || accountToken.current !== getToken()) throw new Error('Session changed')
     const updatedUser = await userApi.updateInvestorProfile(profile)
     setUser(updatedUser)
     return updatedUser
@@ -83,6 +106,8 @@ export default function AuthProvider({ children }) {
         user,
         isAuthenticated,
         isLoading,
+        googleLogin,
+        sessionNotice,
         login,
         register,
         logout,

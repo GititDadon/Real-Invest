@@ -35,7 +35,7 @@ test('personal financing feeds the same base and stress calculations', () => {
 test('unknown acquisition costs are not presented as zero', () => {
   const a = equityQuestion('הון עצמי של 800 אלף', i)
   assert.match(a, /טרם הוזנו/)
-  assert.match(a, /ציון כדאיות חלקי/)
+  assert.match(a, /אין מספיק נתונים לציון התאמה אישי/)
   assert.match(a, /פער מימון/)
 })
 test('known fees reduce capital before calculating loan', () => {

@@ -5,10 +5,9 @@ import {
   completion as profileCompletion,
   MAX_CITIES,
 } from '../components/profile/profileDraft'
-import { Loader2, Save } from 'lucide-react'
 
 import useAuth from '../hooks/useAuth'
-import { getApiErrorMessage } from '../services/api'
+import { getApiErrorMessage, UNAUTHORIZED_EVENT } from '../services/api'
 
 import ProfileHeader from '../components/profile/ProfileHeader'
 import FinancialDetails from '../components/profile/FinancialDetails'
@@ -35,13 +34,18 @@ export default function InvestorProfile() {
     return createDraft(
       user.investorProfile,
       (patch) => {
-        if (session !== getToken()) throw new Error('Session changed')
+        if (!navigator.onLine) throw new Error('Offline')
+        if (!session || session !== getToken())
+          throw new Error('Session changed')
         return updateInvestorProfile(patch)
       },
       (err) =>
-        err.response?.status === 409
-          ? 'נתוני התקציב השתנו. בדקו שההון העצמי אינו גבוה מהתקציב.'
-          : getApiErrorMessage(err),
+        !navigator.onLine
+          ? 'אין חיבור לאינטרנט. השינויים יישמרו כשהחיבור יחזור. השאירו את הדף פתוח.'
+          : err.response?.status === 409
+            ? 'נתוני התקציב השתנו. בדקו שההון העצמי אינו גבוה מהתקציב.'
+            : getApiErrorMessage(err),
+      unfinished?.owner === user._id ? unfinished.draft.changes() : undefined,
     )
   })
   const {
@@ -61,12 +65,24 @@ export default function InvestorProfile() {
       event.preventDefault()
       event.returnValue = true
     }
+    function reconnect() {
+      if (draft.get().status === 'error') draft.flush()
+    }
+    function expired() {
+      if (draft.pending()) unfinished = { owner: user._id, draft }
+    }
+    if (navigator.onLine && draft.get().error.includes('אין חיבור לאינטרנט')) reconnect()
+    window.addEventListener(UNAUTHORIZED_EVENT, expired)
+    window.addEventListener('online', reconnect)
     window.addEventListener('beforeunload', guard)
     return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, expired)
+      window.removeEventListener('online', reconnect)
       window.removeEventListener('beforeunload', guard)
       if (draft.pending() && session === getToken()) {
         const entry = { owner: user._id, session, draft }
         unfinished = entry
+        if (draft.get().status === 'error') return
         draft.flush().then(() => {
           if (unfinished === entry && !draft.pending()) unfinished = null
         })
@@ -85,41 +101,29 @@ export default function InvestorProfile() {
     )
   }
 
-  const handleSave = (event) => {
-    event.preventDefault()
-    draft.flush()
-  }
-
   return (
     <section className="investor-profile">
-      <form onSubmit={handleSave} noValidate>
+      <form onSubmit={(event) => event.preventDefault()} noValidate>
         <div className="profile-page-heading">
           <div>
             <h1>פרופיל המשקיע שלי</h1>
 
-            <p>התאימו את חוויית ההשקעה ליכולות ולמטרות שלכם</p>
+            <p>
+              השינויים נשמרים אוטומטית גם בפרופיל חלקי. להשלמה נדרשים כל השדות
+              ובחירת יישוב אחד לפחות.
+            </p>
           </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary profile-save"
-            disabled={isSaving || !draft.pending()}
-            aria-busy={isSaving}
-          >
-            {isSaving ? (
-              <Loader2 className="animate-spin" size={18} aria-hidden="true" />
-            ) : (
-              <Save size={18} />
-            )}
-            {isSaving ? 'שומרים…' : 'שמירת שינויים'}
-          </button>
         </div>
 
         <div className="profile-feedback" role={saveError ? 'alert' : 'status'}>
           {saveError ? (
             <div className="profile-error">
               {saveError}
-              {status === 'error' && <button type="submit">ניסיון נוסף</button>}
+              {status === 'error' && (
+                <button type="button" onClick={draft.flush}>
+                  ניסיון נוסף
+                </button>
+              )}
             </div>
           ) : (
             status !== 'idle' && (

@@ -17,6 +17,15 @@ function validYears(value) {
   return Number.isInteger(value) && value >= 1 && value <= 50
 }
 
+const goals = ['rental_income', 'value_appreciation', 'both']
+const risks = ['low', 'medium', 'high']
+function citiesValid(cities) {
+  return (
+    cities.length <= MAX_CITIES &&
+    cities.every((c) => c.trim() && c.trim().length <= 50)
+  )
+}
+
 export function validationError(p) {
   if (amounts.some((key) => p[key] != null && !amountProvided(p[key])))
     return 'יש להזין סכום בין 0 למיליארד ₪ או להשאיר את השדה ריק'
@@ -24,17 +33,11 @@ export function validationError(p) {
     return 'ההון העצמי לא יכול להיות גבוה מהתקציב'
   if (p.investmentYears != null && !validYears(p.investmentYears))
     return 'טווח ההשקעה חייב להיות בין שנה ל־50 שנים'
-  if (
-    p.investmentGoal &&
-    !['rental_income', 'value_appreciation', 'both'].includes(p.investmentGoal)
-  )
+  if (p.investmentGoal && !goals.includes(p.investmentGoal))
     return 'יש לבחור מטרת השקעה מהרשימה'
-  if (p.riskTolerance && !['low', 'medium', 'high'].includes(p.riskTolerance))
+  if (p.riskTolerance && !risks.includes(p.riskTolerance))
     return 'יש לבחור רמת סיכון מהרשימה'
-  if (
-    p.preferredCities.length > MAX_CITIES ||
-    p.preferredCities.some((c) => !c.trim() || c.trim().length > 50)
-  )
+  if (!citiesValid(p.preferredCities))
     return `יש לבחור עד ${MAX_CITIES} ערים עם שמות תקינים`
   return ''
 }
@@ -46,10 +49,10 @@ export function completion(p) {
         amountProvided(p[key]) &&
         !(key === 'equity' && p.budget != null && p.equity > p.budget),
     ),
-    Boolean(p.investmentGoal),
-    Boolean(p.riskTolerance),
+    goals.includes(p.investmentGoal),
+    risks.includes(p.riskTolerance),
     validYears(p.investmentYears),
-    p.preferredCities.length > 0,
+    p.preferredCities.length > 0 && citiesValid(p.preferredCities),
   ]
   return Math.round((100 * complete.filter(Boolean).length) / fields.length)
 }
@@ -81,9 +84,16 @@ function diff(base, next) {
 
 // One pending snapshot at a time. Edits made during a request are rebased
 // on the actual server response, including a change back to the original value.
-export function createDraft(initial, save, message) {
+export function createDraft(initial, save, message, recovery = {}) {
   let base = { preferredCities: [], ...initial }
-  let state = { profile: base, status: 'idle', error: '' }
+  const restored = { ...base, ...recovery }
+  let state = Object.keys(diff(base, restored)).length
+    ? {
+        profile: restored,
+        status: 'error',
+        error: 'שוחזרו שינויים שלא נשמרו. בדקו את הנתונים ונסו שוב.',
+      }
+    : { profile: base, status: 'idle', error: '' }
   const listeners = new Set()
   let timer,
     saving = false,
@@ -124,7 +134,9 @@ export function createDraft(initial, save, message) {
         Object.keys(diff(base, profile)).length ? 'dirty' : 'saved',
       )
     } catch (err) {
-      if (snapshot === state.profile) {
+      if (!Object.keys(diff(base, state.profile)).length) {
+        publish(state.profile, 'idle')
+      } else if (snapshot === state.profile) {
         queued = false
         publish(snapshot, 'error', message(err))
       }
@@ -138,6 +150,7 @@ export function createDraft(initial, save, message) {
   }
   return {
     get: () => state,
+    changes: () => diff(base, state.profile),
     subscribe(fn) {
       listeners.add(fn)
       return () => listeners.delete(fn)

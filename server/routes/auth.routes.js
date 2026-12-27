@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { googleLogin } from "../services/google.service.js";
 import express from "express";
 import { login, register } from "../controllers/auth.controller.js";
 import { requireDb } from "../middleware/db.middleware.js";
@@ -14,5 +16,13 @@ router.post("/register", registerLimiter, validate({ body: registerSchema }), re
 
 // POST /api/auth/login
 router.post("/login", loginLimiter, validate({ body: loginSchema }), login);
+
+router.post("/google", loginLimiter,
+  validate({ body: z.strictObject({ credential: z.string().min(1).max(8192) }) }),
+  async (req, res) => {
+    const data = await googleLogin(req.validated.body.credential);
+    res.json({ success: true, data });
+  }
+);
 
 export default router;

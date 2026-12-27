@@ -1,3 +1,4 @@
+import { householdSurplus } from './advisorFit.js'
 import { calculateInvestment } from './investmentCalculations.js'
 import { decision } from './decision.js'
 import money from './formatCurrency.js'
@@ -114,39 +115,29 @@ export function investmentBrief(d, i, profile, target) {
     i.availableCapital ?? (profile.equity ?? null)
   const capitalGap =
     capital != null && d.costs?.equity != null ? d.costs.equity - capital : null
-  const surplus =
-    profile.monthlyIncome != null && profile.monthlyExpenses != null
-      ? profile.monthlyIncome - profile.monthlyExpenses
-      : null
+  const surplus = householdSurplus(profile)
   const after = surplus != null && flow != null ? surplus + flow : null
   const reasons = []
-  const profileNotes = []
-  if (budgetGap != null)
-    profileNotes.push(
-      budgetGap > 0
-        ? 'חריגה מהתקציב ב־' + money(budgetGap)
-        : 'המחיר עומד בתקציב של ' + money(profile.budget),
-    )
+  // Keep standalone answers complete without repeating verdict warnings in the overview.
+  const warnings = []
+  const highlights = []
+  if (budgetGap > 0) warnings.push('חריגה מהתקציב ב־' + money(budgetGap))
+  else if (budgetGap != null) highlights.push('המחיר עומד בתקציב של ' + money(profile.budget))
   if (capitalGap > 0)
-    profileNotes.push(
-      'חסר הון של לפחות ' + money(capitalGap) + ' כולל עלויות ידועות',
-    )
-  if (after != null)
-    profileNotes.push('יתרה חודשית משוערת למשק הבית לאחר העסקה ' + money(after))
-  if (profile.investmentGoal === 'rental_income')
-    profileNotes.push(
-      flow == null
-        ? 'חסרים נתוני מימון לבדיקת יעד הכנסה שוטפת'
-        : flow > 0
-          ? 'נשארת הכנסה חודשית מהנכס'
-          : 'הנכס אינו מספק הכנסה חודשית פנויה',
-    )
+    warnings.push('חסר הון של לפחות ' + money(Math.ceil(capitalGap)) + ' כולל עלויות ידועות')
+  if (after != null) {
+    const balance = 'יתרה חודשית משוערת למשק הבית לאחר העסקה ' + money(after)
+    if (after < 0) warnings.push(balance)
+    else highlights.push(balance)
+  }
+  if (profile.investmentGoal === 'rental_income' && flow > 0)
+    highlights.push('נשארת הכנסה חודשית מהנכס')
   if (['value_appreciation', 'both'].includes(profile.investmentGoal))
-    profileNotes.push(
+    highlights.push(
       'יעד עליית הערך דורש בדיקת עסקאות באזור. אין כאן תחזית השבחה',
     )
   if (profile.riskTolerance === 'low')
-    profileNotes.push(
+    highlights.push(
       'בהתאם להעדפת סיכון נמוך, לעמידות בתרחישים ניתן משקל מוגדל',
     )
   if (budgetGap > 0) reasons.push('המחיר גבוה מהתקציב ב־' + money(budgetGap))
@@ -155,15 +146,26 @@ export function investmentBrief(d, i, profile, target) {
   if (flow < 0) reasons.push('נדרשת השלמה של ' + money(-flow) + ' בחודש')
   if (after < 0)
     reasons.push('משק הבית יישאר בגירעון של ' + money(-after) + ' בחודש')
-  if (d.metrics.grossYield < target)
-    reasons.push('התשואה נמוכה מיעד הסימולציה של ' + target + '%')
-  if (d.stress && d.stress.passed < 4)
-    reasons.push(
-      d.stress.passed === 0
-        ? 'בכל ארבעת התרחישים נוצר גירעון או הון שלילי'
-        : d.stress.passed + ' מתוך 4 תרחישים עומדים במבחן',
-    )
-  const headline = reasons.length
+  const growthOnly = profile.investmentGoal === 'value_appreciation'
+  if (profile.investmentGoal === 'rental_income' && flow === 0 && +i.monthlyRent > 0)
+    reasons.push('לא נותרת הכנסה חודשית פנויה מהנכס')
+  if (profile.investmentGoal !== 'rental_income' && d.base?.profit < 0)
+    reasons.push('בשווי קבוע ההפסד לפי העלויות הידועות הוא ' + money(-d.base.profit))
+  if (!growthOnly && +i.monthlyRent === 0)
+    reasons.push('ללא שכירות הנכס אינו מספק הכנסה שוטפת')
+  else if (!growthOnly && d.metrics.grossYield < target)
+    reasons.push('התשואה נמוכה מהיעד שהונח בסימולציה, ' + target + '%')
+  if (d.stress && d.stress.passed < d.stress.rows.length) {
+    reasons.push('הנכס עמד ב־' + d.stress.passed + ' מתוך ' + d.stress.rows.length + ' תרחישים ללא תמיכה ממשק הבית')
+  }
+  const profileNotes = [...warnings, ...highlights]
+  const headline = profile.investmentGoal === 'rental_income' && flow != null && flow <= 0
+    ? 'העסקה אינה מספקת הכנסה חודשית פנויה'
+    : growthOnly && d.base?.profit < 0
+      ? 'נדרשת עליית ערך כדי להגיע לאיזון'
+      : profile.investmentGoal === 'both' && d.base?.profit < 0
+        ? 'השכירות לבדה אינה מכסה את עלות ההשקעה'
+        : reasons.length
     ? 'כדאי לבחון מחדש את תנאי העסקה'
     : flow == null
       ? 'נדרשים נתוני מימון להחלטה'
@@ -196,16 +198,19 @@ export function investmentBrief(d, i, profile, target) {
             ' באותם תנאי מימון.'
           : ' בחודש.'),
     )
+  const insights = reasons.length ? reasons : [
+    flow == null
+      ? 'יש להשלים הוצאות ומימון לפני הערכת הרווחיות'
+      : growthOnly ? 'התזרים אינו שלילי. יש לבחון את מחיר המכירה הנדרש לאיזון' : 'התזרים אינו שלילי ויעד התשואה מתקיים לפי ההנחות',
+  ]
   return {
     headline,
-    reason:
-      reasons.join('. ') ||
-      (flow == null
-        ? 'ניתן לבחון את התשואה בלבד'
-        : 'התזרים אינו שלילי ויעד התשואה מתקיים לפי ההנחות'),
+    insights,
+    reason: insights.join('. '),
     ceiling,
     actions,
     weak,
+    highlights: highlights.join('. '),
     fit: profileNotes.length
       ? profileNotes.join('. ') + '.'
       : 'חסרים נתוני פרופיל להערכת התאמה אישית.',
@@ -226,7 +231,7 @@ export function flowComparison(deal, current, full) {
     return 'אין מספיק נתוני שכירות ומימון להשוואת תזרים.'
   }
   if (baseline == null)
-    return 'הדשבורד לא הציג תזרים. כאן החישוב מבוסס על הנתונים שהושלמו ביועץ.'
+    return 'התזרים חושב לאחר השלמת הנתונים.'
   const changes = [
     ['monthlyRent', 'שכירות'],
     ['equity', 'הון עצמי'],
@@ -238,11 +243,11 @@ export function flowComparison(deal, current, full) {
     .map(([, label]) => label)
   const delta = Math.round(full.monthlyCashFlow) - Math.round(baseline)
   if (!delta)
-    return 'התזרים זהה לדשבורד. משכר הדירה מנוכים החזר המשכנתה והוצאות הנכס בלבד.'
+    return 'התזרים לא השתנה. הוא משקף את השכירות בניכוי החזר המשכנתה והוצאות הנכס.'
   return (
-    'בדשבורד ' +
+    'לפני השינוי התזרים היה ' +
     money(baseline) +
-    ' לחודש. ביועץ התזרים ' +
+    ' לחודש. כעת הוא ' +
     (delta > 0 ? 'גבוה' : 'נמוך') +
     ' ב־' +
     money(Math.abs(delta)) +
@@ -260,6 +265,7 @@ export function missingProfile(profile) {
     ['monthlyExpenses', 'הוצאות משק הבית'],
     ['investmentGoal', 'מטרת השקעה'],
     ['riskTolerance', 'רמת סיכון'],
+    ['investmentYears', 'טווח השקעה'],
   ]
     .filter(([key]) => profile[key] == null || profile[key] === '')
     .map(([, label]) => label)

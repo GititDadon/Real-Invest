@@ -11,7 +11,13 @@ import {
   SearchX,
 } from 'lucide-react'
 
-import useCityRegions from '../../hooks/useCityRegions'
+import { cityRegions as fallback } from '../../data/cities'
+import { loadRegions } from '../../hooks/useCityRegions'
+
+const cityKey = name => name.replace(/[-־]/g, ' ').replace(/\s+/g, ' ').trim()
+  .replace(/^תל אביב יפו$/, 'תל אביב')
+  .replace(/^מודיעין מכבים רעות$/, 'מודיעין')
+  .replace(/^קרית /, 'קריית ').replace('פתח תקוה', 'פתח תקווה')
 
 export default function PreferredCities({
   selectedCities = [],
@@ -19,7 +25,6 @@ export default function PreferredCities({
   onClear,
 }) {
   // Every locality by district (from data.gov.il, as on the properties page)
-  const cityRegions = useCityRegions()
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [activeRegion, setActiveRegion] = useState('הכול')
@@ -28,6 +33,19 @@ export default function PreferredCities({
   const triggerRef = useRef(null)
   const searchRef = useRef(null)
 
+  const [list, setList] = useState(null)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (!isOpen) return
+    let active = true
+    loadRegions().then(regions => {
+      if (active) setList({ regions: regions ?? fallback, stale: !regions })
+    })
+    return () => { active = false }
+  }, [isOpen, attempt])
+
+  const cityRegions = list?.regions || []
+  const selected = new Map(selectedCities.map(city => [cityKey(city), city]))
   const filteredCities = cityRegions
 
     .filter(region =>
@@ -37,13 +55,13 @@ export default function PreferredCities({
 
     .flatMap(region =>
       region.cities.map(city => ({
-        name: city,
+        name: selected.get(cityKey(city)) || city,
         region: region.name,
       }))
     )
 
     .filter(city =>
-      city.name.includes(search.trim())
+      cityKey(city.name).includes(cityKey(search))
     )
 
   // Handle dropdown opening and closing
@@ -251,6 +269,17 @@ export default function PreferredCities({
 
             </div>
 
+            <small role="status">
+              {!list ? 'טוענים יישובים…' : list.stale ? <>
+                הרשימה הזמינה עשויה להיות חלקית או לא עדכנית.{' '}
+                <button type="button" onClick={() => {
+                  setActiveRegion('הכול')
+                  setList(null)
+                  retry(n => n + 1)
+                }}>ניסיון נוסף</button>
+              </> : 'מקור היישובים · data.gov.il'}
+            </small>
+
             {/* Region filter */}
 
             <select
@@ -317,7 +346,7 @@ export default function PreferredCities({
 
               {/* Empty results */}
 
-              {filteredCities.length === 0 && (
+              {list && filteredCities.length === 0 && (
                 <div className="city-no-results">
 
                   <SearchX size={28} />

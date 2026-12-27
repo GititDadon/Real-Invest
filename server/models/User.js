@@ -70,6 +70,7 @@ const userSchema = new mongoose.Schema(
       versionKey: false,
       transform(doc, ret) {
         delete ret.passwordHash;
+        delete ret.googleId;
         return ret;
       },
     },

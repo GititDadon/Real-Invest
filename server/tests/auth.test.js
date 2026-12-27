@@ -265,6 +265,7 @@ describe("PUT /api/users/me/investor-profile", () => {
     ["amount above limit", { budget: 1000000001 }],
     ["an unknown risk level", { riskTolerance: "minmum" }],
     ["a negative amount", { monthlyIncome: -1 }],
+    ["five cities", { preferredCities: ["א","ב","ג","ד","ה"] }],
     ["an unknown field", { userId: "someone-else" }],
   ])("rejects %s with 400", async (_, change) => {
     const user = await makeUser();
@@ -300,3 +301,16 @@ describe('partial profile saves', () => {
     expect(update.mock.calls[0][0].$or).toContainEqual({'investorProfile.equity':{$lte:1000}})
   })
 })
+
+it("rejects identity and privilege injection before any write", async () => {
+  const user = await makeUser();
+  const auth = signIn(user);
+  const update = vi.spyOn(User, "findOneAndUpdate").mockResolvedValue(null);
+  for (const field of ["_id", "role", "authProvider", "googleId", "passwordHash", "email", "$set"]) {
+    await request(app).put("/api/users/me/investor-profile")
+      .set("Authorization", auth).send({ equity: 0, [field]: "other" }).expect(400);
+  }
+  expect(update).not.toHaveBeenCalled();
+  await request(app).get("/api/users/me").expect(401);
+  await request(app).post("/api/auth/google").send({ credential: "invalid", role: "admin" }).expect(400);
+});
