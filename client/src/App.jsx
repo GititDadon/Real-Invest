@@ -7,6 +7,7 @@ import {
 // Layouts
 import DashboardLayout from './components/layout/DashboardLayout'
 import PublicLayout from './components/layout/PublicLayout'
+import TopNavLayout from './components/layout/TopNavLayout'
 
 // Authentication
 import ProtectedRoute from './components/auth/ProtectedRoute'
@@ -48,6 +49,15 @@ export default function App() {
 
           <Route path="/dashboard" element={<Dashboard />} />
 
+          <Route path="/profile" element={<InvestorProfile />} />
+
+        </Route>
+
+        {/* Pages with the navigation on top (instead of the sidebar). To
+            move a page, move its route here. */}
+
+        <Route element={<TopNavLayout />}>
+
           <Route path="/properties" element={<Properties />} />
 
           <Route path="/analysis" element={<DealAnalyzer />} />
@@ -55,8 +65,6 @@ export default function App() {
           <Route path="/compare" element={<Compare />} />
 
           <Route path="/saved" element={<SavedAnalyses />} />
-
-          <Route path="/profile" element={<InvestorProfile />} />
 
         </Route>
 

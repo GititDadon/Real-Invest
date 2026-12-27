@@ -1,0 +1,295 @@
+/* The top navigation (TopNavLayout). Everything is under .tn-* so pages in
+   the sidebar layout are not affected. */
+
+.tn-layout {
+  --tn-height: 48px;
+  min-height: 100dvh;
+}
+
+.tn-layout > .dashboard-main {
+  min-height: 100dvh;
+}
+
+/* ---------- The bar: a floating island of clear glass ---------- */
+
+.tn-bar {
+  --tn-gap: 10px;
+  position: sticky;
+  top: var(--tn-gap);
+  z-index: 40;
+  height: var(--tn-height);
+  /* 16px from the sides; on a very wide screen, no wider than the content */
+  margin: var(--tn-gap) max(16px, calc((100% - var(--content-max-width)) / 2)) 0;
+  border-radius: 16px;
+  /* Very see-through: the page's colours stay vivid behind it */
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.26)
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(2) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(2) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  /* A light top edge, a fine outline and a soft shadow under the island */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(23, 34, 31, 0.05),
+    0 14px 34px -18px rgba(20, 37, 35, 0.3);
+}
+
+.tn-inner {
+  height: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+/* ---------- Logo: the towers and the name in one line ---------- */
+
+.tn-brand {
+  display: flex;
+  flex-shrink: 0;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.tn-brand .rv-brand {
+  gap: 8px;
+  padding: 0;
+}
+
+.tn-brand .rv-brand-symbol {
+  width: 24px;
+  height: 24px;
+}
+
+.tn-brand .rv-brand-text {
+  display: flex;
+}
+
+.tn-brand .rv-brand-name {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  line-height: 1;
+}
+
+.tn-brand .rv-brand-tagline {
+  display: none;
+}
+
+/* ---------- The pages, with a line under the current one ---------- */
+
+.tn-links {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  gap: 2px;
+}
+
+.tn-link {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.tn-link:hover {
+  color: var(--text-primary);
+}
+
+.tn-link.active {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* As wide as the link, drawn only under its text (the side borders are the
+   link's 12px padding) */
+.tn-line {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  box-sizing: border-box;
+  border-inline: 12px solid transparent;
+  background: var(--primary);
+  background-clip: padding-box;
+  border-radius: 2px 2px 0 0;
+  pointer-events: none;
+}
+
+.tn-line.is-animated {
+  transition:
+    left 320ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    width 320ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.tn-link:focus-visible,
+.tn-brand:focus-visible,
+.tn-menu-btn:focus-visible,
+.tn-menu-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* ---------- Account menu (its dropdown is in layout.css) ---------- */
+
+.tn-user {
+  margin-inline-start: auto;
+}
+
+.tn-layout .tn-user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  padding-inline-end: 10px;
+  border-radius: 999px;
+}
+
+/* A darker veil, not a solid grey, so the glass shows around it */
+.tn-layout .tn-user-trigger:hover,
+.tn-layout .tn-user-trigger.is-open {
+  background: rgba(23, 34, 31, 0.06);
+  border-color: transparent;
+}
+
+.tn-avatar {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--text-inverse);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tn-user-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tn-user .user-dropdown {
+  top: calc(100% + 8px);
+}
+
+/* ---------- Narrow screens: the pages in a menu ---------- */
+
+.tn-menu {
+  display: none;
+}
+
+.tn-menu-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.tn-menu-btn:hover {
+  background: rgba(23, 34, 31, 0.06);
+}
+
+/* A card under the island, as wide as it; solid white, to read easily */
+.tn-menu-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline: -1px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 20px 40px -20px rgba(20, 37, 35, 0.3);
+  animation: tnMenuIn 180ms ease both;
+}
+
+.tn-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.tn-menu-link:hover {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+.tn-menu-link.active {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@keyframes tnMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 1000px) {
+  .tn-bar {
+    --tn-gap: 8px;
+    margin-inline: 10px;
+  }
+
+  .tn-inner {
+    padding: 0 8px;
+    gap: 10px;
+  }
+
+  .tn-links {
+    display: none;
+  }
+
+  .tn-menu {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .tn-user-name,
+  .tn-user .user-chevron {
+    display: none;
+  }
+
+  .tn-layout .tn-user-trigger {
+    padding: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-line.is-animated {
+    transition: none;
+  }
+
+  .tn-menu-list {
+    animation: none;
+  }
+}
