@@ -1,7 +1,8 @@
 /* FilterSelect: a menu styled like the properties filter bar. Closed, a
-   white field with ⌄; open, a white rounded list under it with group
-   headings, a light background on the active choice and ✓ on the chosen
-   (and, for a long list, a search box on top). */
+   field with ⌄ (each bar styles it as a part of its glass); open, a list
+   of frosted glass under it with group headings, a light veil on the
+   active choice, a green tint and ✓ on the chosen (and, for a long list,
+   a search row on top). */
 .filter-select {
   position: relative;
 }
@@ -52,25 +53,44 @@
   transform: rotate(180deg);
 }
 
+/* The open list: frosted glass (variables.css), opening with a short fade */
 .filter-select-list {
   position: absolute;
   inset-inline: 0;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   z-index: 30;
   max-height: 340px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid #e2e0d8;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 12px 28px rgba(20, 37, 35, 0.12);
+  border: 1px solid var(--glass-list-border);
+  border-radius: 16px;
+  background: var(--glass-list-bg);
+  -webkit-backdrop-filter: var(--glass-list-blur);
+  backdrop-filter: var(--glass-list-blur);
+  box-shadow: var(--glass-list-shadow);
+  transform-origin: top center;
+  animation: filterSelectIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes filterSelectIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+
+/* A thin scrollbar, with no arrows */
+.filter-select-list,
+.filter-select-options {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(22, 34, 29, 0.18) transparent;
 }
 
 .filter-select-heading {
-  padding: 10px 10px 4px;
-  color: #6b7280;
-  font-size: 0.78rem;
-  font-weight: 700;
+  padding: 12px 10px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .filter-select-option {
@@ -78,9 +98,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: #1f2937;
   font-size: 0.95rem;
   cursor: pointer;
@@ -91,13 +111,20 @@
   padding-inline-start: 18px;
 }
 
+/* Under the pointer or the arrow keys: a light veil over the glass */
 .filter-select-option.is-active {
-  background: #f1f5f3;
+  background: rgba(23, 34, 31, 0.05);
 }
 
+/* The chosen one: green, with a see-through green tint */
 .filter-select-option[aria-selected='true'] {
-  color: #0f766e;
+  background: rgba(36, 75, 67, 0.08);
+  color: var(--primary);
   font-weight: 600;
+}
+
+.filter-select-option.is-active[aria-selected='true'] {
+  background: rgba(36, 75, 67, 0.13);
 }
 
 .filter-select-check {
@@ -121,31 +148,39 @@
   padding: 0;
 }
 
+/* The search: a row of the glass with a magnifier, no box of its own */
 .filter-select-search {
-  padding: 8px;
-  border-bottom: 1px solid #f0eee8;
+  border-bottom: 1px solid var(--glass-line);
 }
 
 .filter-select-search input {
   width: 100%;
-  height: 40px;
+  height: 46px;
   box-sizing: border-box;
-  padding: 0 12px;
-  border: 1px solid #e2e0d8;
-  border-radius: 10px;
-  background: #ffffff;
+  padding: 0 14px;
+  padding-inline-start: 38px;
+  border: 0;
+  border-radius: 0;
+  /* The magnifier (#6B7470, as --text-muted) */
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7470' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
   color: #1f2937;
   font-size: 0.9rem;
   outline: none;
 }
 
-.filter-select-search input::placeholder {
-  color: #9aa1a6;
+[dir='ltr'] .filter-select-search input {
+  background-position: left 14px center;
 }
 
-.filter-select-search input:focus {
-  border-color: #648d80;
-  box-shadow: 0 0 0 3px rgba(100, 141, 128, 0.15);
+.filter-select-search input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Typing: a green line along the row's foot */
+.filter-select-search input:focus-visible {
+  box-shadow: inset 0 -2px 0 var(--primary);
 }
 
 .filter-select-options {
@@ -169,5 +204,9 @@
   .filter-select-chevron,
   .filter-select-trigger {
     transition: none;
+  }
+
+  .filter-select-list {
+    animation: none;
   }
 }

@@ -8,6 +8,11 @@ import InvestmentMetrics from '../components/analysis/InvestmentMetrics'
 import GrowthProjection from '../components/analysis/GrowthProjection'
 import InvestmentScore from '../components/analysis/InvestmentScore'
 import ScenarioChecker from '../components/analysis/ScenarioChecker'
+import {
+  DealSkeleton,
+  PropertySkeleton,
+  ResultsSkeleton,
+} from '../components/analysis/AnalysisSkeletons'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
 import useRentEstimates from '../hooks/useRentEstimates'
@@ -233,8 +238,6 @@ function AnalysisHeader() {
   )
 }
 
-const shimmer = extra => `analysis-loading-bar analysis-loading-shimmer ${extra}`
-
 // While loading: the page's frame with grey bars in place of the content
 function AnalysisLoading() {
   return (
@@ -248,85 +251,13 @@ function AnalysisLoading() {
         <div className="analysis-col-in">
           <span className="analysis-loading-input analysis-loading-shimmer" />
           <div className="analysis-property">
-            <div className="analysis-loading-property-image analysis-loading-shimmer" />
-            <div className="analysis-property-info">
-              <span className={shimmer('analysis-loading-bar-title')} />
-              <span className={shimmer('analysis-loading-bar-location')} />
-              <span className={shimmer('analysis-loading-bar-price')} />
-            </div>
+            <PropertySkeleton />
           </div>
-          <div className="analysis-card">
-            <span className={shimmer('analysis-loading-bar-heading')} />
-            <span className={shimmer('analysis-loading-bar-copy')} />
-            {[0, 1, 2, 3].map(index => (
-              <div className="analysis-loading-field" key={index}>
-                <span className={shimmer('analysis-loading-bar-label')} />
-                <span className="analysis-loading-input analysis-loading-shimmer" />
-              </div>
-            ))}
-          </div>
+          <DealSkeleton />
         </div>
-        <div className="analysis-col-out">
-          <div className="analysis-metrics">
-            {[0, 1, 2, 3].map(index => (
-              <div className="analysis-metric" key={index}>
-                <span className={shimmer('analysis-loading-bar-small')} />
-                <span className={shimmer('analysis-loading-bar-value')} />
-              </div>
-            ))}
-          </div>
-          {[0, 1].map(index => (
-            <div className="analysis-card" key={index}>
-              <span className={shimmer('analysis-loading-bar-heading')} />
-              <span className="analysis-loading-chart analysis-loading-shimmer" />
-            </div>
-          ))}
-        </div>
+        <ResultsSkeleton />
       </div>
     </section>
-  )
-}
-
-const METRIC_LABELS = ['תשואה שנתית ברוטו', 'תזרים חודשי', 'מימון נדרש', 'החזר משכנתה חודשי']
-const DEAL_LABELS = ['מחיר רכישה', 'הון עצמי', 'שכירות חודשית', 'הוצאות חודשיות']
-
-// No property yet: the page keeps its frame, empty and quiet, with no numbers
-function EmptyDeal() {
-  return (
-    <section className="analysis-card analysis-deal-card is-placeholder" aria-hidden="true">
-      <div className="analysis-card-heading">
-        <div><h2>נתוני העסקה</h2></div>
-      </div>
-      <div className="analysis-fields">
-        {DEAL_LABELS.map(label => (
-          <div className="analysis-field" key={label}>
-            <span className="analysis-field-label">{label}</span>
-            <span className="analysis-input" />
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function EmptyResults() {
-  return (
-    <div className="analysis-col-out is-placeholder" aria-hidden="true">
-      <section className="analysis-metrics">
-        {METRIC_LABELS.map(label => (
-          <article className="analysis-metric" key={label}>
-            <div className="analysis-metric-header"><span>{label}</span></div>
-            <strong className="financial-number">—</strong>
-          </article>
-        ))}
-      </section>
-      {['תחזית שווי הנכס', 'ציון כדאיות', 'בדיקת תרחיש'].map(title => (
-        <section className="analysis-card analysis-placeholder-card" key={title}>
-          <div className="analysis-section-heading"><h2>{title}</h2></div>
-          <span className="analysis-placeholder-body" />
-        </section>
-      ))}
-    </div>
   )
 }
 
@@ -1273,19 +1204,25 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               equityLocked
               saveMessage={saveMessage}
             />
-          ) : <EmptyDeal />}
+          ) : (
+            // No property yet: the page as it looks while it loads, lighter
+            <DealSkeleton className="analysis-placeholder-loading" aria-hidden="true" />
+          )}
 
-          <div className="analysis-actions">
-            <button
-              type="button"
-              className="btn analysis-export-button"
-              onClick={openPdfPreview}
-              disabled={!selectedProperty || !ready || exportingPdf}
-            >
-              <span>ייצוא ל-PDF</span>
-            </button>
-            {!previewOpen && exportNotice}
-          </div>
+          {/* No property: nothing to export, so no button (as while loading) */}
+          {selectedProperty && (
+            <div className="analysis-actions">
+              <button
+                type="button"
+                className="btn analysis-export-button"
+                onClick={openPdfPreview}
+                disabled={!ready || exportingPdf}
+              >
+                <span>ייצוא ל-PDF</span>
+              </button>
+              {!previewOpen && exportNotice}
+            </div>
+          )}
         </div>
 
         {selectedProperty ? (
@@ -1325,7 +1262,9 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               />
             )}
           </div>
-        ) : <EmptyResults />}
+        ) : (
+          <ResultsSkeleton className="analysis-placeholder-loading" aria-hidden="true" />
+        )}
       </div>
     </section>
   )

@@ -338,6 +338,14 @@ function CompareContent({ savedProperties, loadFailed }) {
         maxProperties={MAX_PROPERTIES}
         hasSaved={savedProperties.length > 0}
         savedFailed={loadFailed}
+        emptyNotice={!loadFailed && !properties.length && (savedProperties.length ? (
+          <span>בחרו נכס מהרשימה, או הדביקו קישור מיד 2 להשוואה בלי לשמור.</span>
+        ) : (
+          <span>
+            עוד אין נכסים להשוואה. שמרו נכסים <Link to="/dashboard">מהדשבורד</Link> או{' '}
+            <Link to="/properties">ממאגר הנכסים</Link>, או הדביקו קישור מיד 2.
+          </span>
+        ))}
         onAdd={addProperty}
         onReplace={replaceProperty}
         onAddFromLink={addPropertyFromLink}
@@ -439,22 +447,7 @@ function CompareContent({ savedProperties, loadFailed }) {
           />
         </>
       ) : !loadFailed && (
-        <section className="compare-empty-state" role="status" data-reveal>
-          {savedProperties.length ? (
-            <>
-              <h2>בחרו נכסים להשוואה</h2>
-              <p>הוסיפו נכס מהרשימה כדי להתחיל להשוות.</p>
-            </>
-          ) : (
-            <>
-              <h2>עוד לא שמרתם נכסים</h2>
-              <p>
-                סמנו נכסים <Link to="/dashboard">בדשבורד</Link> כדי שיופיעו כאן,
-                או הדביקו קישור מיד 2 להשוואה בלי לשמור.
-              </p>
-            </>
-          )}
-        </section>
+        <ComparePlaceholder />
       )}
 
       <Disclaimer data-reveal />
@@ -500,6 +493,42 @@ function CompareSkeleton() {
       <ComparisonInsightsSkeleton count={MAX_PROPERTIES} />
       <Disclaimer />
     </section>
+  )
+}
+
+/**
+ * No property to compare: the page as it looks while it loads, lighter and
+ * with a softer light (compare.css), under the message beneath the add
+ * field. It cannot be clicked, and screen readers skip it.
+ */
+function ComparePlaceholder() {
+  return (
+    <div className="compare-placeholder" aria-hidden="true" data-reveal>
+      <div className="compare-cards-heading">
+        <h2>{CARDS_TITLE}</h2>
+        <Skeleton className="compare-count-skeleton" width={92} height={14} />
+      </div>
+
+      <div className="compare-property-grid">
+        {Array.from({ length: MAX_PROPERTIES }, (_, index) => (
+          <ComparePropertyCardSkeleton key={index} />
+        ))}
+      </div>
+
+      <section className="compare-panel">
+        <FinancialHeading />
+        <ComparisonTableSkeleton count={MAX_PROPERTIES} />
+      </section>
+
+      <section className="compare-panel">
+        <ChartHeading>
+          <ChartTabs value={chartMetrics[0].key} disabled />
+        </ChartHeading>
+        <ComparisonChartSkeleton count={MAX_PROPERTIES} />
+      </section>
+
+      <ComparisonInsightsSkeleton count={MAX_PROPERTIES} />
+    </div>
   )
 }
 

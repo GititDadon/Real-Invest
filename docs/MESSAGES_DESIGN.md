@@ -90,8 +90,9 @@ These are the page-specific choices made while reviewing it:
 - **Saved properties failed to load:** a single error notice with the API's
   message. The refresh icon reloads the saved list without reloading the page.
   There is no separate empty-state box.
-- **How to search is said once:** in the field's placeholder ("חיפוש לפי עיר,
-  שכונה או כתובת, או הדבקת קישור מיד 2"). The line under the field is empty
+- **How to search is said once:** in the field's placeholder ("הוספת נכס: חיפוש
+  לפי עיר, שכונה או כתובת, או קישור מיד 2"); the field has no visible label.
+  The line under the field is empty
   until there is a message: a success, "no match", or "ההשוואה מלאה…". While
   typing, the open list explains what happens (e.g. "לחצו על + כדי להוסיף את
   הנכס מהקישור.").
@@ -102,8 +103,15 @@ These are the page-specific choices made while reviewing it:
   after +, under the field (the list closes).
 - **One property:** "הוסיפו נכס נוסף" keeps its dashed green box, with no icon.
   The note in the insights card is an `info` notice.
-- **No properties** ("עוד לא שמרתם נכסים" / "בחרו נכסים להשוואה"): the same
-  dashed green box, centred.
+- **No saved properties:** an `info` line under the add bar ("עוד אין נכסים
+  להשוואה. שמרו נכסים מהדשבורד או ממאגר הנכסים, או הדביקו קישור מיד 2.",
+  with links to both pages), and below it the page as it looks while it
+  loads: lighter, with a slower, softer light, not clickable, hidden from
+  screen readers. The Deal Analyzer with no property does the same: all but
+  the picker (label, field, + and the line under it) as while it loads.
+- **Saved properties, none selected:** the same, with the line "בחרו נכס
+  מהרשימה, או הדביקו קישור מיד 2 להשוואה בלי לשמור." (as on the Deal
+  Analyzer). Compare has no dashed box for an empty comparison any more.
 - **A plot has no rent:** the table and the chart both show "לא רלוונטי למגרש",
   with a "?" that explains why. The chart is always shown, with no message in
   its place.
