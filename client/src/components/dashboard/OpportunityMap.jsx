@@ -117,22 +117,19 @@ function LastAnalysis({ analysis, onRetry }) {
   const amount = value => metric(value) === null ? '—' : nis(Number(value))
   return (
     <aside className="om-side">
-      <div>
-        <div className="om-kicker">הניתוח האחרון</div>
-        <div className="om-name">
-          {analysis.propertySnapshot?.title || 'ניתוח ידני'}
-        </div>
+      <h2 className="om-kicker">הניתוח האחרון</h2>
+      <div className="om-summary">
+        {(analysis.propertySnapshot?.imageUrl || analysis.propertySnapshot?.images?.[0]) && (
+          <img alt="" src={analysis.propertySnapshot.imageUrl || analysis.propertySnapshot.images[0]}
+            onError={event => { event.currentTarget.hidden = true }} />
+        )}
+        <div className="om-name">{analysis.propertySnapshot?.title || 'ניתוח ידני'}</div>
+        <dl>
+          <div><dt>מחיר נכס</dt><dd>{amount(inputs.purchasePrice)}</dd></div>
+          <div><dt>תשואה ברוטו</dt><dd>{gross === null ? '—' : gross.toFixed(2) + '%'}</dd></div>
+          <div><dt>תזרים חודשי</dt><dd dir="ltr" className={flow < 0 ? 'rd-loss' : undefined}>{amount(flow)}</dd></div>
+        </dl>
       </div>
-      <dl>
-        <div>
-          <dt>מחיר</dt>
-          <dd>{amount(inputs.purchasePrice)}</dd>
-        </div>
-        <div>
-          <dt>תשואה ברוטו</dt>
-          <dd>{gross === null ? '—' : gross.toFixed(2) + '%'}</dd>
-        </div>
-      </dl>
       <button
         type="button"
         className="om-open"
@@ -140,14 +137,8 @@ function LastAnalysis({ analysis, onRetry }) {
           navigate('/analysis?analysisId=' + encodeURIComponent(analysis._id))
         }
       >
-        פתיחת הניתוח
+        המשך לניתוח ←
       </button>
-      <div className="om-night">
-        <div>
-          <small>{!flow ? 'תזרים חודשי' : flow < 0 ? 'תוסיפו בכל חודש' : 'נשאר לכם בכל חודש'}</small>
-          <b>{flow === null ? '—' : nis(Math.abs(flow))}</b>
-        </div>
-      </div>
     </aside>
   )
 }
@@ -534,7 +525,7 @@ export default function OpportunityMap({
             </div>
             <div className="om-meta">
               {/* What the map shows: the same as the search or the tab */}
-              {sourceLabel && <span className="om-source">{sourceLabel}</span>}
+              <span className="om-source">מחיר נכס מול מחיר למ״ר{sourceLabel && ' · ' + sourceLabel}</span>
               {budget != null && (
                 <span className="om-pill">
                   <i aria-hidden="true" />

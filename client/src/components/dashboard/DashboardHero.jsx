@@ -1,6 +1,7 @@
-import { ArrowLeft, Sparkle, X } from 'lucide-react'
+import { Search, Sparkles, X } from 'lucide-react'
 
 export default function DashboardHero({
+  name,
   enabled,
   onToggle,
   busy,
@@ -13,7 +14,8 @@ export default function DashboardHero({
 }) {
   return (
     <section className="rd-hero">
-      <h1>מה נבדוק עבורך היום?</h1>
+      <h1>שלום{name ? ', ' + name : ''}</h1>
+      <p>כאן מתחיל החיפוש אחר ההשקעה שמתאימה לך</p>
       <form
         role="search"
         onSubmit={(e) => {
@@ -21,7 +23,7 @@ export default function DashboardHero({
           onSearch(e.currentTarget.elements.query.value.trim())
         }}
       >
-        <Sparkle fill="currentColor" aria-hidden="true" />
+        <Search size={22} aria-hidden="true" />
         <input
           ref={inputRef}
           value={draft}
@@ -44,21 +46,19 @@ export default function DashboardHero({
             <X size={18} aria-hidden="true" />
           </button>
         )}
-        <button disabled={busy} className="rd-primary" aria-label="חיפוש">
-          <ArrowLeft />
+        <label className="rd-switch">
+          <input type="checkbox" role="switch" checked={enabled} onChange={onToggle}
+            aria-label="חיפוש AI" aria-describedby="rd-ai-notice" />
+          חיפוש AI <Sparkles size={16} aria-hidden="true" />
+        </label>
+        <button disabled={busy} className="rd-primary">
+          {busy ? 'מחפש…' : 'חיפוש'}
         </button>
       </form>
-      {/* A message about the search itself (e.g. not understood) */}
+      <small id="rd-ai-notice" hidden={!enabled}>
+        בחיפוש AI הטקסט נשלח לשירות חיצוני. אין להזין פרטים אישיים.
+      </small>
       {children}
-      <div className="rd-ai-option">
-        <label>
-          <input type="checkbox" checked={enabled} onChange={onToggle} />{' '}
-          חיפוש AI
-        </label>
-        <small>
-          בהפעלה, טקסט החיפוש יישלח לשירות AI חיצוני, לכן אל תכתבו בו פרטים אישיים.
-        </small>
-      </div>
     </section>
   )
 }

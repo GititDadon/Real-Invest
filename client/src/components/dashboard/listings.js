@@ -96,11 +96,11 @@ export function normalizeListings(rows) {
       image: images[0],
       // Every photo, for the card's gallery
       images,
-      rent: Number(row.monthlyRent ?? row.estimatedMonthlyRent) || 0,
+      rent: metric(row.monthlyRent ?? row.estimatedMonthlyRent),
     }))
     .map((item) => withRent({
       ...item,
-      rentSource: item.rent > 0 ? 'user' : null,
+      rentSource: item.rent != null && item.rent >= 0 ? 'user' : null,
     }))
 }
 
@@ -153,7 +153,7 @@ export function matchCriteria(item, f, terms, budget) {
     return PROPERTY_TYPES.find(t => t.label === label)?.types.includes(key)
   })) return false
   if (f.positive || f.minYield !== null) {
-    if (!(item.rent > 0)) return false
+    if (!(item.rent > 0) && !(item.rent === 0 && item.rentSource != null)) return false
     if (f.minYield !== null && grossYield(item.rent, item.price) < f.minYield) return false
     if (!f.positive) return true
     if (!Number.isFinite(terms.equity) || terms.equity > item.price) return false

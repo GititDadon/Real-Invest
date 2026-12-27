@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bookmark } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Sparkles, Bookmark } from 'lucide-react'
 import { Link, useNavigate, useNavigationType } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
 import { marketPlaces, parseLocalQuery, validLocation } from '../components/dashboard/localQuery'
 import api from '../services/api'
 import { calculateInvestment } from '../utils/investmentCalculations'
-import { InfoHint, RentHint } from '../components/common/RentHint'
+import { InfoHint } from '../components/common/RentHint'
 import Notice, { NoticeLine } from '../components/common/Notice'
 import { PLOT_RENT_HINT } from '../utils/compareMessages'
 import money from '../utils/formatCurrency'
@@ -14,6 +14,9 @@ import SmartRecommendations from '../components/dashboard/SmartRecommendations'
 import { recommendAlternatives } from '../components/dashboard/recommendations'
 import { cachedMarketGet, loadMarket } from '../components/dashboard/market'
 import { describeEmpty, describeStatus } from '../components/dashboard/dashboardStatus'
+import { explainRent } from '../utils/rentEstimate'
+import { rentConfidence } from '../utils/advisor'
+import { listingFit, listingInputs, orderByFit, withAdvisorRent } from '../components/dashboard/fitOrder'
 import DashboardHero from '../components/dashboard/DashboardHero'
 import DashboardCardSkeleton from '../components/dashboard/DashboardCardSkeleton'
 import DashboardCardGallery from '../components/dashboard/DashboardCardGallery'
@@ -27,6 +30,7 @@ import {
   searchListings,
 } from '../components/dashboard/listings'
 import '../styles/dashboard-premium.css'
+import '../components/dashboard/DashboardLayout.css'
 
 const InvestmentAdvisor = lazy(() => import('../components/dashboard/InvestmentAdvisor'))
 
@@ -113,17 +117,6 @@ function useListings(placesKey, paused, fallback = false) {
   }
 }
 
-// A listing's deal: its rent is the estimate unless it came with the listing
-function listingInputs(terms, item) {
-  return {
-    ...terms,
-    purchasePrice: item.price,
-    monthlyRent: item.rent || '',
-    rentSource: item.rentSource ?? 'estimate',
-    rentEstimate: item.rentEstimate ?? null,
-  }
-}
-
 /**
  * The values a deal shows and calculates. With rentSource 'estimate' the rent
  * is the estimate; an amount the user entered stays. Inputs from before the
@@ -152,11 +145,19 @@ function PropertyCard({
   onMark,
   onOpen,
   onAdvisor,
+  fit,
 }) {
   const result =
     inputs.monthlyRent !== '' && Number.isFinite(inputs.equity) && +inputs.equity <= +inputs.purchasePrice
       ? calculateInvestment(inputs)
       : null
+  const hasRent = inputs.monthlyRent != null && inputs.monthlyRent !== ''
+  const confidence = hasRent && !isPlot(item) ? rentConfidence(inputs) : ''
+  const hint = explainRent({ source: inputs.rentSource, amount: inputs.monthlyRent, estimate: inputs.rentEstimate })
+  const flow = hasRent ? result?.monthlyCashFlow : null
+  const yieldRate = hasRent && !isPlot(item)
+    ? result?.grossYield ?? (inputs.equity == null ? grossYield(inputs.monthlyRent, inputs.purchasePrice) : null)
+    : null
   return (
     <article
       className={
@@ -184,6 +185,11 @@ function PropertyCard({
             <Bookmark size={19} fill={marked ? 'currentColor' : 'none'} />
           </button>
         )}
+        {budget != null && (
+          <span className="rd-budget">
+            {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
+          </span>
+        )}
         {item.removed && <span className="rd-removed">הוסר מיד 2</span>}
       </DashboardCardGallery>
       <div className="rd-info">
@@ -196,8 +202,7 @@ function PropertyCard({
                   ? item.rooms + ' חדרים ב' + item.city
                   : item.title}
             </h3>
-            {item.area && <small>{item.area}</small>}
-            <strong>{money(+inputs.purchasePrice)}</strong>
+            {item.area && <small>· {item.area}</small>}
           </div>
         </div>
         <div className="rd-facts">
@@ -210,74 +215,61 @@ function PropertyCard({
           {item.displaySize > 0 && (
             <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר {areaWordOf(item)}</span>
           )}
-          {budget != null && (
-            <span className="rd-budget">
-              {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
-            </span>
-          )}
         </div>
+        <strong className="rd-price">{money(+inputs.purchasePrice)}</strong>
         {isPlot(item) ? (
-          // No automatic rent for a plot; it can still be checked as a deal
-          <>
-            <p className="rd-rent rent-label">
-              שכירות: לא רלוונטי למגרש
-              <InfoHint {...PLOT_HINT} />
-            </p>
-            <div className="rd-card-actions">
-              {onAdvisor && (
-                <button className="rd-advisor-open" aria-haspopup="dialog" onClick={onAdvisor}>
-                  לייעוץ השקעות חכם
-                </button>
-              )}
-              <button className="rd-primary" onClick={onOpen}>
-                לבדיקת העסקה <ArrowLeft size={18} />
-              </button>
-            </div>
-          </>
+          <p className="rd-rent rent-label">
+            שכירות: לא רלוונטי למגרש <InfoHint {...PLOT_HINT} />
+          </p>
         ) : (
           <>
-            <p className="rd-rent rent-label">
-              {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}:{' '}
-              {inputs.monthlyRent !== '' ? money(+inputs.monthlyRent) : 'אין מספיק נתונים'}
-              <RentHint
-                source={inputs.rentSource}
-                amount={inputs.monthlyRent}
-                estimate={inputs.rentEstimate}
-              />
-            </p>
-            {inputs.equity == null && inputs.monthlyRent !== '' ? (
-              <div className="rd-values">
-                <div>תזרים חודשי<b>חסר הון עצמי</b></div>
-                <div>תשואה ברוטו<b>{grossYield(inputs.monthlyRent, inputs.purchasePrice).toFixed(2)}%</b></div>
+            <div className="rd-values">
+              <div>
+                <span className="rent-label">
+                  {inputs.rentSource === 'estimate' ? 'שכירות משוערת' : 'שכירות'}
+                  <InfoHint {...hint} label="מקור השכירות ורמת האמינות" note={confidence || hint.note} />
+                </span>
+                <b>{hasRent ? money(+inputs.monthlyRent) : '—'}</b>
               </div>
-            ) : result ? (
-              <div className="rd-values">
-                <div>
-                  תזרים חודשי<b>{money(result.monthlyCashFlow)}</b>
-                </div>
-                <div>
-                  תשואה ברוטו<b>{result.grossYield.toFixed(2)}%</b>
-                </div>
+              <div>
+                תשואה ברוטו
+                <b>{Number.isFinite(yieldRate) ? yieldRate.toFixed(2) + '%' : '—'}</b>
               </div>
-            ) : (
-              <p>
-                {+inputs.equity > +inputs.purchasePrice
-                  ? 'יש לעדכן את סכום ההון העצמי לעסקה'
-                  : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
-              </p>
-            )}
-            <div className="rd-card-actions">
-              {onAdvisor && (
-                <button className="rd-advisor-open" aria-haspopup="dialog" onClick={onAdvisor}>
-                  לייעוץ השקעות חכם
-                </button>
-              )}
-              <button className="rd-primary" onClick={onOpen}>
-                לבדיקת העסקה <ArrowLeft size={18} />
-              </button>
+              <div>
+                תזרים חודשי
+                <b dir="ltr" className={flow < 0 ? 'rd-loss' : undefined}>
+                  {Number.isFinite(flow) ? money(flow) : '—'}
+                </b>
+              </div>
             </div>
+            {!result && <small>
+              {+inputs.equity > +inputs.purchasePrice
+                ? 'יש לעדכן את סכום ההון העצמי לעסקה'
+                : hasRent ? 'חסר הון עצמי לחישוב התזרים' : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
+            </small>}
           </>
         )}
+        {(fit !== undefined || confidence) && (
+          <small className="rd-fit">
+            {fit ? (
+              <>
+                <b>התאמה אישית <bdi>{fit.score}/100</bdi></b>
+                {fit.coverage < 100 && <span>ציון חלקי · כיסוי {fit.coverage}%</span>}
+              </>
+            ) : fit === null && (isPlot(item) ? 'מגרש · ללא דירוג מגורים' : 'אין מספיק נתונים לציון התאמה')}
+            {confidence && <span>{inputs.rentSource === 'user'
+              ? 'שכירות ידנית · לא אומתה מול השוק'
+              : confidence.split(' · ')[0]}</span>}
+          </small>
+        )}
+        <div className="rd-card-actions">
+          {onAdvisor && (
+            <button className="rd-advisor-open rd-primary" aria-haspopup="dialog" onClick={onAdvisor}>
+              <Sparkles size={17} aria-hidden="true" /> לייעוץ השקעות חכם
+            </button>
+          )}
+          <button className="rd-analyze" onClick={onOpen}>לניתוח העסקה</button>
+        </div>
       </div>
     </article>
   )
@@ -301,35 +293,7 @@ export default function Dashboard() {
     }
     return null
   })
-  function analyze(item, dealInputs) {
-    const inputs = withDealRent(dealInputs)
-    try {
-      sessionStorage.setItem(
-        returnKey,
-        JSON.stringify({ query, filter, limit, picked, ai: ai?.filters ? ai : null }),
-      )
-    } catch {
-      /* optional */
-    }
-    const property = item && {
-      _id: item.id,
-      city: item.city,
-      neighborhood: item.area,
-      address: item.address,
-      title: item.title,
-      rooms: item.rooms,
-      price: item.price || +inputs.purchasePrice,
-      imageUrl: item.image,
-      // Every photo, so the analysis gallery can browse them too
-      images: item.images,
-      // Built area first, like the rest of the app (the rent estimate uses it)
-      sizeSqm: item.sizeSqm || item.size,
-      propertyType: item.type,
-    }
-    navigate('/analysis', { state: { dashboardDeal: { property, inputs } } })
-    window.scrollTo(0, 0)
-  }
-  const profile = user?.investorProfile ?? {}
+  const profile = useMemo(() => user?.investorProfile ?? {}, [user])
   const preferred = [...new Set((profile.preferredCities ?? [])
     .map(city => String(city).trim()).filter(Boolean))]
   // The search, the opportunity map and the list always show one source:
@@ -351,7 +315,8 @@ export default function Dashboard() {
   // A tab the user chose. Only the default tab, when its preferred cities
   // have no listings, falls back to all properties
   const [chosen, setChosen] = useState(Boolean(previous?.filter))
-  const criteria = ai?.filters ?? (query ? parseLocalQuery(query) : null)
+  const criteria = useMemo(() => ai?.filters ?? (query ? parseLocalQuery(query) : null), [ai, query])
+  const [sortByFit, setSortByFit] = useState(previous?.sortByFit === true)
   const favoritesOnly = !query && filter === 'favorites'
   // "ערים מועדפות" without preferred cities loads nothing
   const noPreferred = !query && filter === 'preferred' && !preferred.length
@@ -365,7 +330,7 @@ export default function Dashboard() {
     favoritesOnly || noPreferred,
     !query && filter === 'preferred' && !chosen,
   )
-  const items = noPreferred ? [] : market.items
+  const items = useMemo(() => noPreferred ? [] : market.items, [noPreferred, market.items])
   // The tab that is marked: "כל הנכסים" after a fall back
   const shownFilter = !favoritesOnly && market.fallbackFrom ? 'all' : filter
   // The apartment chosen on the opportunity map
@@ -394,37 +359,72 @@ export default function Dashboard() {
     : noPreferred ? 'live' : market.status
   const refresh = favoritesOnly ? () => { clearSavedError(); reload() } : market.refresh
   const partial = !favoritesOnly && Boolean(market.partial)
-  const favorites = savedProperties.map((property) => property.id)
-  // The "marked" filter shows the saved snapshots, even when a property is
-  // not in the current search results or was removed from Yad2
-  const removedIds = new Set(
-    savedProperties.filter((p) => p.isRemoved).map((p) => p.id),
-  )
-  // A saved property that is also in the search results gets the same rent
-  // estimate (the one from similar rentals, when found there)
-  const savedListings = normalizeListings(savedProperties).map((item) => {
-    const live = items.find((listing) => listing.id === item.id)
-    return {
-      ...item,
-      ...(live && {
-        rent: live.rent,
-        rentEstimate: live.rentEstimate,
-        rentSource: live.rentSource,
-      }),
-      removed: removedIds.has(item.id),
-    }
-  })
-  const terms = {
-    ...defaults,
-    equity: criteria?.equity ?? profile.equity ?? null,
-  }
-  // The preferred cities are already what was loaded; a search has no tab
+  const equity = criteria?.equity ?? profile.equity ?? null
+  const terms = useMemo(() => ({ ...defaults, equity }), [equity])
   const listFilter = query || filter === 'preferred' ? 'all' : filter
-  const matches = searchListings(
-    favoritesOnly ? savedListings : items, criteria, listFilter, profile, favorites, terms,
-  )
+  const sourceListings = useMemo(() => {
+    if (!favoritesOnly) return items
+    // The "marked" filter shows the saved snapshots, even when a property is
+    // not in the current search results or was removed from Yad2
+    const removedIds = new Set(
+      savedProperties.filter((p) => p.isRemoved).map((p) => p.id),
+    )
+    // A saved property that is also in the search results gets the same rent
+    // estimate (the one from similar rentals, when found there)
+    return normalizeListings(savedProperties).map((item) => {
+      const live = items.find((listing) => listing.id === item.id)
+      return {
+        ...item,
+        ...(live && {
+          rent: live.rent,
+          rentEstimate: live.rentEstimate,
+          rentSource: live.rentSource,
+        }),
+        removed: removedIds.has(item.id),
+      }
+    })
+  }, [items, favoritesOnly, savedProperties])
+  const effectiveListings = useMemo(() => rentDrafts.size
+    ? sourceListings.map(item => withAdvisorRent(item, rentDrafts.get(item.id)))
+    : sourceListings, [sourceListings, rentDrafts])
+  const matches = useMemo(() => searchListings(
+    effectiveListings, criteria, listFilter, profile,
+    favoritesOnly ? savedProperties.map(property => property.id) : [], terms,
+  ), [effectiveListings, criteria, listFilter, profile, favoritesOnly, savedProperties, terms])
+  const ranking = useMemo(() => {
+    if (!sortByFit) return null
+    return orderByFit(matches, item => listingFit(item, listingInputs(terms, item), profile))
+  }, [sortByFit, matches, terms, profile])
+  function analyze(item, dealInputs) {
+    const inputs = withDealRent(dealInputs)
+    try {
+      sessionStorage.setItem(
+        returnKey,
+        JSON.stringify({ query, filter, limit, picked, sortByFit, ai: ai?.filters ? ai : null }),
+      )
+    } catch {
+      /* optional */
+    }
+    const property = item && {
+      _id: item.id,
+      city: item.city,
+      neighborhood: item.area,
+      address: item.address,
+      title: item.title,
+      rooms: item.rooms,
+      price: item.price || +inputs.purchasePrice,
+      imageUrl: item.image,
+      // Every photo, so the analysis gallery can browse them too
+      images: item.images,
+      // Built area first, like the rest of the app (the rent estimate uses it)
+      sizeSqm: item.sizeSqm || item.size,
+      propertyType: item.type,
+    }
+    navigate('/analysis', { state: { dashboardDeal: { property, inputs } } })
+    window.scrollTo(0, 0)
+  }
   const alternatives = query && !partial && status === 'live' && !matches.length
-    ? recommendAlternatives(items, ai?.filters, terms, profile.budget)
+    ? recommendAlternatives(effectiveListings, ai?.filters, terms, profile.budget)
     : []
   // After a click on the map: the order the map gave, while that apartment is
   // in the list. Properties not on the map (no price or size, or new to the
@@ -438,7 +438,7 @@ export default function Dashboard() {
         }
         return rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1
       })
-    : matches
+    : ranking?.items ?? matches
   const visible = ordered.slice(0, limit)
   // On a narrow screen the chosen card is out of sight, under the map
   useEffect(() => {
@@ -562,7 +562,7 @@ export default function Dashboard() {
   })
 
   return (
-    <div className={'rd' + (query ? ' rd-searching' : '')}>
+    <div className={'rd rd-final' + (query ? ' rd-searching' : '')}>
       {advisor && (
         <Suspense fallback={<p role="status">טוענים את היועץ…</p>}>
           <InvestmentAdvisor
@@ -571,7 +571,11 @@ export default function Dashboard() {
             searchEquity={criteria?.equity}
             saved={rentDrafts.get(advisor.item.id)}
             onClose={changes => {
-              setRentDrafts(old => new Map(old).set(advisor.item.id, changes))
+              setRentDrafts(old => {
+                const saved = old.get(advisor.item.id)
+                if ((saved?.manual ?? null) === changes.manual && (saved?.rooms ?? '') === changes.rooms) return old
+                return new Map(old).set(advisor.item.id, changes)
+              })
               setAdvisor(null)
             }}
             onAnalyze={(inputs, item) => analyze(item, inputs)}
@@ -579,6 +583,7 @@ export default function Dashboard() {
         </Suspense>
       )}
       <DashboardHero
+        name={user?.fullName?.trim().split(/\s+/)[0]}
         draft={draft}
         inputRef={input}
         onDraft={(value) => {
@@ -610,6 +615,33 @@ export default function Dashboard() {
           </NoticeLine>
         )}
       </DashboardHero>
+      {/* After a search no option is marked: choosing one leaves the
+          search and shows that option */}
+      <div className="rd-filters" role="group" aria-label="סינון נכסים">
+        {filters.map(([id, label, iconOnly]) => {
+          const pressed = !query && id === shownFilter
+          return (
+            <button
+              key={id}
+              aria-pressed={pressed}
+              aria-label={iconOnly ? label : undefined}
+              title={iconOnly ? label : undefined}
+              className={iconOnly ? 'rd-filter-icon' : undefined}
+              onClick={() => chooseFilter(id)}
+            >
+              {iconOnly ? (
+                <Bookmark
+                  size={17}
+                  fill={pressed ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+              ) : (
+                label
+              )}
+            </button>
+          )
+        })}
+      </div>
       <OpportunityMap
         properties={matches.filter(item => !isPlot(item)).map(toMapProperty)}
         plotsHidden={matches.filter(isPlot).length}
@@ -633,33 +665,19 @@ export default function Dashboard() {
       <div ref={results} className="rd-results" role="region" aria-label="רשימת נכסים">
         <div className="rd-row rd-heading">
           <h2>{query ? 'תוצאות החיפוש' : 'הזדמנויות להשקעה'}</h2>
-          {/* After a search no option is marked: choosing one leaves the
-              search and shows that option */}
-          <div className="rd-filters" role="group" aria-label="סינון נכסים">
-            {filters.map(([id, label, iconOnly]) => {
-              const pressed = !query && id === shownFilter
-              return (
-                <button
-                  key={id}
-                  aria-pressed={pressed}
-                  aria-label={iconOnly ? label : undefined}
-                  title={iconOnly ? label : undefined}
-                  className={iconOnly ? 'rd-filter-icon' : undefined}
-                  onClick={() => chooseFilter(id)}
-                >
-                  {iconOnly ? (
-                    <Bookmark
-                      size={17}
-                      fill={pressed ? 'currentColor' : 'none'}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    label
-                  )}
-                </button>
-              )
-            })}
-          </div>
+          <label className="rd-order">
+            <span>מיון הנכסים שנטענו בלבד</span>
+            <select value={pickedActive ? 'map' : sortByFit ? 'fit' : 'default'}
+              onChange={event => {
+                setPicked(null)
+                setMapSelected(null)
+                setSortByFit(event.target.value === 'fit')
+              }}>
+              <option value="default">סדר מקורי</option>
+              <option value="fit">ציון התאמה אישי להשקעה · מהגבוה לנמוך</option>
+              {pickedActive && <option value="map">קרבה לבחירה במפה</option>}
+            </select>
+          </label>
         </div>
         {/* One line: what the search, the map and the list show now */}
         {line && (
@@ -701,15 +719,16 @@ export default function Dashboard() {
                 <PropertyCard
                   key={item.id}
                   item={item}
-                  inputs={withDealRent(inputs)}
+                  inputs={inputs}
                   budget={profile.budget}
+                  fit={ranking?.scores.get(item)}
                   featured={visible.length === 1}
                   picked={pickedActive && item.id === picked.id}
                   marked={isSaved(item.id)}
                   pending={isPending(item.id)}
                   onMark={() => toggleSaved(item.id)}
                   onAdvisor={isResidential(item) || isPlot(item)
-                    ? () => setAdvisor({ item, plot: isPlot(item), inputs: withDealRent(inputs) })
+                    ? () => setAdvisor({ item, plot: isPlot(item), inputs: listingInputs(terms, item.originalListing ?? item) })
                     : undefined}
                   onOpen={() => analyze(item, inputs)}
                 />
