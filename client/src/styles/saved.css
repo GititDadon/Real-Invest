@@ -505,9 +505,9 @@
   padding: 6px 16px 16px;
 }
 
-/* The foot's three parts in glass, each in its own colour and size as
-   before: a light top edge, a fine outline in its colour and a soft shadow
-   in its colour. (No backdrop-filter: they sit on the white card, and it
+/* The foot's three parts in soft pastel glass, each in its own colour,
+   with 6px corners: a light top edge, a faint outline in its colour and a
+   small shadow in its colour. (No backdrop-filter: they sit on the white card, and it
    would trap the cash flow's tooltip in its own layer.) */
 
 /* Cash flow: sand glass */
@@ -517,12 +517,12 @@
   align-items: center;
   min-height: 44px;
   padding: 7px 12px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(240, 230, 210, 0.95), rgba(246, 241, 231, 0.7));
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(246, 239, 226, 0.9), rgba(250, 246, 239, 0.7));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(149, 101, 38, 0.12),
-    0 8px 18px -14px rgba(149, 101, 38, 0.5);
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgba(149, 101, 38, 0.08),
+    0 6px 14px -12px rgba(149, 101, 38, 0.3);
   box-sizing: border-box;
   outline: none;
 }
@@ -554,7 +554,7 @@
   height: 44px;
   /* The outline is drawn by the inset shadow; the border keeps the size */
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 6px;
   font: inherit;
   cursor: pointer;
   transition:
@@ -571,40 +571,39 @@
 
 /* "ניתוח מלא": mint glass, deeper under the pointer */
 .saved-card__open {
-  background: linear-gradient(180deg, rgba(220, 235, 228, 0.95), rgba(232, 240, 237, 0.7));
+  background: linear-gradient(180deg, rgba(232, 242, 237, 0.9), rgba(241, 246, 243, 0.7));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(36, 75, 67, 0.13),
-    0 8px 18px -14px rgba(36, 75, 67, 0.5);
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgba(36, 75, 67, 0.09),
+    0 6px 14px -12px rgba(36, 75, 67, 0.3);
   color: var(--primary);
   font-weight: 800;
 }
 
 .saved-card__open:hover {
-  background: linear-gradient(180deg, rgba(207, 227, 218, 0.98), rgba(221, 233, 227, 0.8));
+  background: linear-gradient(180deg, rgba(222, 236, 229, 0.95), rgba(233, 242, 237, 0.8));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(36, 75, 67, 0.2),
-    0 10px 20px -12px rgba(36, 75, 67, 0.55);
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgba(36, 75, 67, 0.14),
+    0 8px 16px -12px rgba(36, 75, 67, 0.38);
 }
 
 /* Delete: white glass; red glass under the pointer */
 .saved-card__delete {
   padding: 0;
-  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.7));
+  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.8));
   box-shadow:
     inset 0 1px 0 #ffffff,
-    inset 0 0 0 1px var(--border),
-    0 6px 14px -12px rgba(20, 37, 35, 0.4);
+    inset 0 0 0 1px rgba(22, 34, 29, 0.07);
   color: var(--text-muted);
 }
 
 .saved-card__delete:hover {
-  background: linear-gradient(180deg, rgba(248, 224, 224, 0.95), rgba(251, 236, 236, 0.7));
+  background: linear-gradient(180deg, rgba(251, 234, 234, 0.9), rgba(253, 243, 243, 0.7));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(185, 64, 64, 0.2),
-    0 8px 18px -14px rgba(185, 64, 64, 0.5);
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgba(185, 64, 64, 0.13),
+    0 6px 14px -12px rgba(185, 64, 64, 0.3);
   color: var(--danger);
 }
 
