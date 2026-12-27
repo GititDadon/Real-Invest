@@ -114,7 +114,6 @@ function LastAnalysis({ analysis, onRetry }) {
   const results = analysis.results ?? {}
   const flow = metric(results.monthlyCashFlow)
   const gross = metric(results.grossYield)
-  const score = metric(results.score)
   const amount = value => metric(value) === null ? '—' : nis(Number(value))
   return (
     <aside className="om-side">
@@ -128,14 +127,6 @@ function LastAnalysis({ analysis, onRetry }) {
         <div>
           <dt>מחיר</dt>
           <dd>{amount(inputs.purchasePrice)}</dd>
-        </div>
-        <div>
-          <dt>הון עצמי</dt>
-          <dd>{amount(inputs.equity)}</dd>
-        </div>
-        <div>
-          <dt>שכירות</dt>
-          <dd>{amount(inputs.estimatedMonthlyRent)}</dd>
         </div>
         <div>
           <dt>תשואה ברוטו</dt>
@@ -155,10 +146,6 @@ function LastAnalysis({ analysis, onRetry }) {
         <div>
           <small>{!flow ? 'תזרים חודשי' : flow < 0 ? 'תוסיפו בכל חודש' : 'נשאר לכם בכל חודש'}</small>
           <b>{flow === null ? '—' : nis(Math.abs(flow))}</b>
-        </div>
-        <div className="om-score">
-          <b style={score === null ? { color: 'inherit' } : undefined}>{score ?? '—'}</b>
-          <small>ציון</small>
         </div>
       </div>
     </aside>

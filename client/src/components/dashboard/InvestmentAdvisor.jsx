@@ -111,6 +111,20 @@ export default function InvestmentAdvisor({
     rentEstimate: estimate,
   }
   const funding = financingSummary(draft)
+  const financingRef = useRef(null)
+  const rentRef = useRef(null)
+  const needsRent = rent === '' || +rent < 0
+  const needsEquity = draft.equity == null || draft.equity === ''
+  function completeInputs() {
+    if (needsRent) {
+      rentRef.current?.focus()
+    } else {
+      financingRef.current.open = true
+      const invalid = financingRef.current.querySelector('input:invalid')
+      const field = invalid ?? financingRef.current.querySelector('input')
+      field?.focus()
+    }
+  }
   const rentNote = edited
     ? 'שכירות בהזנה ידנית'
     : inputs.rentSource === 'estimate'
@@ -139,12 +153,10 @@ export default function InvestmentAdvisor({
   const showScore = Boolean(
     metrics?.full && result?.coverage >= 50 && Number.isFinite(result.score),
   )
-  const scoreConfidence = brief?.weak
-    ? 'נמוכה'
-    : calculation.rentSource === 'estimate' &&
-        estimate?.method === 'comparables'
-      ? 'בינונית'
-      : 'מוגבלת'
+  const confidenceLabel = calculation.rentSource !== 'estimate'
+    ? 'שכירות שהוזנה · לא אומתה'
+    : 'אמינות אומדן השכירות · ' + (brief?.weak ? 'נמוכה'
+      : estimate?.method === 'comparables' ? 'בינונית' : 'מוגבלת')
   const costs = acquisitionCosts(draft)
   const personalGap =
     draft.availableCapital == null
@@ -189,18 +201,18 @@ export default function InvestmentAdvisor({
     let text = advisorAnswer(id, calculation, target)
     if (brief) {
       if (id === 'overview')
-        text = [brief.headline, brief.reason, brief.fit, brief.actions[0]].join(
+        text = [brief.headline, brief.reason, brief.highlights, brief.actions[0]].filter(Boolean).join(
           '\n\n',
         )
       if (id === 'improve')
         text = [
-          'מחיר תיאורטי ליעד ברוטו של ' +
+          brief.ceiling > 0 && 'מחיר תיאורטי ליעד ברוטו של ' +
             target +
-            '% היא ' +
+            '% הוא ' +
             money(brief.ceiling) +
             '. אין כאן הערכת שווי שוק.',
           ...brief.actions,
-        ].join('\n\n')
+        ].filter(Boolean).join('\n\n')
       if (id === 'risk' && scenarios) {
         const worst = scenarios.rows.reduce((a, b) =>
           a.cash <= b.cash ? a : b,
@@ -374,7 +386,7 @@ export default function InvestmentAdvisor({
             <div className={styles.summary}>
               <div>
                 <small>{showScore ? 'ציון השקעה ראשוני' : 'ציון השקעה'}</small>
-                <h3>{brief?.headline ?? 'חסר נתון שכירות לחישוב הציון'}</h3>
+                <h3>{brief?.headline ?? 'נדרשת שכירות להערכת העסקה'}</h3>
               </div>
               <div
                 className={styles.score}
@@ -389,7 +401,11 @@ export default function InvestmentAdvisor({
                 {showScore && <span>מתוך 100</span>}
               </div>
             </div>
-            {brief && <p>{brief.reason}.</p>}
+            {brief && (
+              <ul className={styles.insights}>
+                {brief.insights.map(note => <li key={note}>{note}</li>)}
+              </ul>
+            )}
             {metrics && (
               <div className={styles.metrics}>
                 <div>
@@ -398,38 +414,36 @@ export default function InvestmentAdvisor({
                 </div>
                 <div>
                   <small>תזרים חודשי</small>
-                  <b>
+                  <b className={metrics.full?.monthlyCashFlow < 0 ? 'rv-negative' : undefined}>
                     {metrics.full ? money(metrics.full.monthlyCashFlow) : '—'}
                   </b>
                 </div>
                 <div>
-                  <small>שכירות לחודש</small>
-                  <b>{money(+rent)}</b>
+                  {result.annualGap > 0 ? (
+                    <>
+                      <small>השלמה בשנה</small>
+                      <b>{money(result.annualGap)}</b>
+                    </>
+                  ) : (
+                    <>
+                      <small>שכירות לאיזון</small>
+                      <b>{result.breakEven == null ? '—' : money(Math.ceil(result.breakEven))}</b>
+                    </>
+                  )}
                 </div>
               </div>
             )}
-            <small>
-              {showScore ? (
-                <>
-                  <strong>
-                    אמינות {scoreConfidence} · כיסוי מדדים {result.coverage}%
-                  </strong>
-                  {brief.weak
-                    ? 'השכירות נגזרה מתשואה כללית. יש לאמת אותה מול חוזה או מודעות דומות לפני החלטה.'
-                    : calculation.rentSource !== 'estimate'
-                      ? 'הציון מבוסס על שכירות שהוזנה ולא אומתה מול השוק.'
-                      : estimate?.method === 'comparables'
-                        ? 'ההשוואה מבוססת על מחירים מבוקשים ולא על חוזים חתומים.'
-                        : estimate?.method === 'cbs'
-                          ? 'השכירות מבוססת על ממוצע עירוני ולא על חוזה בנכס.'
-                          : 'מקור השכירות לא אומת.'}
-                </>
-              ) : metrics ? (
-                'כדי להציג ציון יש להשלים הון עצמי והנחות מימון תקינות.'
-              ) : (
-                'אפשר להזין שכירות לסימולציה. עד אז לא יוצג ציון.'
-              )}
-            </small>
+            {metrics && (
+              <details className={styles.confidence}>
+                <summary>{confidenceLabel}</summary>
+                <small>{confidence}</small>
+              </details>
+            )}
+            {(!funding || needsRent) && (
+              <button type="button" disabled={busy} onClick={completeInputs}>
+                {needsRent ? 'להזנת שכירות לסימולציה' : needsEquity ? 'להשלמת הון עצמי לחישוב תזרים' : 'לתיקון הנחות המימון'}
+              </button>
+            )}
           </section>
         )}
         {tab === 'overview' && !metrics && funding && (
@@ -467,14 +481,31 @@ export default function InvestmentAdvisor({
         {tab === 'overview' && brief && (
           <>
             <div className={styles.explain}>
-              <p>{flowNote}</p>
+              {metrics.full && (
+                <details>
+                  <summary>מה משפיע על התזרים?</summary>
+                  <p>{flowNote}</p>
+                </details>
+              )}
+              {scenarios && (
+                <details>
+                  <summary>בדיקות רגישות · עמידה ב־{scenarios.passed} מתוך {scenarios.rows.length} תרחישים</summary>
+                  <p>
+                    בדקנו מה יקרה אם הריבית תעלה, הדירה תישאר ריקה לחודשיים,
+                    הכנסות השכירות ייפגעו בזמן מלחמה או שווי הנכס ירד.
+                    בכל תרחיש נבדק אם השכירות מכסה את ההחזר וההוצאות.
+                    בירידת שווי נבדק גם אם שווי הנכס עדיין מכסה את החוב.
+                  </p>
+                  <small>מספר התרחישים שעברו את הבדיקה אינו תחזית או הסתברות להצלחה.</small>
+                </details>
+              )}
               {showScore && (
                 <details>
                   <summary>
                     איך נקבע הציון? · כיסוי של {result.coverage}%
                   </summary>
                   <p>
-                    הציון משקלל את הקרבה ליעד התשואה, את התזרים שנשאר מהשכירות
+                    זהו ציון ראשוני לפי הנחות הסימולציה. ציון הכדאיות בניתוח המלא עשוי להיות שונה. הציון משקלל את הקרבה ליעד התשואה, את התזרים שנשאר מהשכירות
                     ואת עמידות העסקה לשינויים. התאמת ההון נכללת רק כשהעלויות
                     וההון הזמין ידועים.
                   </p>
@@ -499,9 +530,9 @@ export default function InvestmentAdvisor({
             </div>
             <section className={styles.plan}>
               <label>
-                יעד תשואה ברוטו לסימולציה
+                יעד תשואה ברוטו (הנחה לסימולציה)
                 <select
-                  aria-label="יעד תשואה ברוטו לסימולציה"
+                  aria-label="יעד תשואה ברוטו (הנחה לסימולציה)"
                   disabled={busy}
                   value={target}
                   onChange={(e) => {
@@ -516,35 +547,30 @@ export default function InvestmentAdvisor({
                   ))}
                 </select>
               </label>
-              <small>מחיר תיאורטי להשגת יעד התשואה</small>
-              <strong>
+              <small>מחיר רכישה מרבי תיאורטי לפי השכירות הנוכחית</small>
+              <strong aria-live="polite" aria-atomic="true">
                 {brief.ceiling > 0
                   ? money(brief.ceiling)
                   : 'אין מחיר חיובי שעומד ביעד'}
               </strong>
-              <p>{brief.actions[0]}</p>
-              <small>
-                המחיר מניח שכירות קבועה. כדי להעריך מחיר שוק יש להשוות לעסקאות
-                מכירה דומות באזור.
-              </small>
-              <details>
-                <summary>איך לשפר את העסקה?</summary>
-                {brief.actions.slice(1).map((action) => (
-                  <p key={action}>{action}</p>
-                ))}
-              </details>
-            </section>
-            <section className={styles.fit}>
-              <h3>התאמה לפרופיל שלך</h3>
-              <p>{brief.fit}</p>
+              {brief.ceiling > 0 && <p>{brief.actions[0]}</p>}
+              {metrics.grossYield < target && <p>{brief.actions[1]}</p>}
+              <small>המחיר מניח שכירות קבועה. להערכת שווי שוק יש להשוות לעסקאות מכירה באזור.</small>
+              {brief.actions.slice(2).map(action => <p key={action}>{action}</p>)}
             </section>
           </>
         )}
-        {missing.length > 0 && (
-          <div className={styles.profile}>
-            <small>להתאמה אישית יש להשלים או לאשר {missing.join(', ')}.</small>
-            <Link to="/profile">להשלמת פרופיל המשקיע</Link>
-          </div>
+        {tab === 'overview' && (brief?.highlights || missing.length > 0) && (
+          <section className={styles.fit}>
+            <h3>התאמה לפרופיל שלך</h3>
+            {brief?.highlights && <p>{brief.highlights}.</p>}
+            {missing.length > 0 && (
+              <div className={styles.profile}>
+                <small>חסר בפרופיל: {missing.join(', ')}.</small>
+                <Link to="/profile">להשלמת פרופיל המשקיע</Link>
+              </div>
+            )}
+          </section>
         )}
         {missingRooms && !stored && (!estimate || rooms) && tab !== 'chat' && (
           <label className="rv-advisor-field">
@@ -571,13 +597,13 @@ export default function InvestmentAdvisor({
             <section className="rv-rent-estimate">
               <div className="rv-rent-heading">
                 <small>שכירות חודשית</small>
-                {rent !== '' && (
+                {rent !== '' && +rent >= 0 && (
                   <button disabled={busy} onClick={() => setEditing((v) => !v)}>
-                    {editing ? 'סיום' : 'עריכה'}
+                    {editing ? 'סיום' : 'עריכת שכירות'}
                   </button>
                 )}
               </div>
-              {rent !== '' && +rent >= 0 && <strong>{money(+rent)}</strong>}
+              {!editing && rent !== '' && +rent >= 0 && <strong>{money(+rent)}</strong>}
               <small role="status">
                 {rentNote ||
                   'אין אומדן שכירות עצמאי. אפשר להזין שכירות ידועה או הנחה לסימולציה.'}
@@ -591,6 +617,7 @@ export default function InvestmentAdvisor({
                     step="any"
                     inputMode="decimal"
                     disabled={busy}
+                    ref={rentRef}
                     value={rent ?? ''}
                     placeholder="סכום ידוע או הנחה לסימולציה"
                     onChange={(e) => update('monthlyRent', e.target.value)}
@@ -614,10 +641,10 @@ export default function InvestmentAdvisor({
                 </button>
               )}
             </section>
-            <details>
+            <details ref={financingRef}>
               <summary>הנחות מימון והוצאות</summary>
               <small>
-                הריבית, התקופה והוצאות הנכס הן הנחות הדשבורד וניתנות לעריכה.
+                אפשר לשנות את הריבית, תקופת ההלוואה והוצאות הנכס.
                 הוצאות הנכס אינן הוצאות משק הבית.
               </small>
               <div className="rv-advisor-fields">
@@ -626,8 +653,10 @@ export default function InvestmentAdvisor({
                     {label}
                     <input
                       type="number"
-                      min="0"
-                      step="any"
+                      required
+                      min={key === 'mortgageYears' ? 1 : 0}
+                      max={key === 'equity' ? draft.purchasePrice : key === 'interestRate' ? 100 : key === 'mortgageYears' ? 50 : undefined}
+                      step={key === 'mortgageYears' ? 1 : 'any'}
                       disabled={busy}
                       value={draft[key] ?? ''}
                       onChange={(e) => update(key, e.target.value)}
@@ -635,10 +664,10 @@ export default function InvestmentAdvisor({
                   </label>
                 ))}
               </div>
+              {!funding && (
+                <p role="alert">יש להזין הון עצמי בין אפס למחיר הנכס, הוצאות שאינן שליליות, ריבית תקינה ותקופת הלוואה.</p>
+              )}
             </details>
-            {!funding && (
-              <p role="alert">יש להשלים הון עצמי והנחות מימון תקינות.</p>
-            )}
           </>
         )}
         {tab === 'overview' && costs && (

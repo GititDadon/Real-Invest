@@ -123,6 +123,9 @@ test('budget, disposable income, risk preference and stress losses inform the lo
   )
   assert.match(brief.reason, /50,000/)
   assert.match(brief.fit, /יתרה חודשית/)
+  assert.ok(brief.insights.length > 1)
+  assert.equal(brief.insights.join('. '), brief.reason)
+  assert.ok(brief.insights.some(note => note.includes('מתוך 4 תרחישים')))
   assert.equal(d.parts.at(-1).weight, 30)
   assert.equal(
     d.parts.reduce((s, p) => s + p.weight, 0),
@@ -136,7 +139,7 @@ test('budget, disposable income, risk preference and stress losses inform the lo
 import { flowComparison, missingProfile } from '../src/utils/advisor.js'
 test('cash flow comparison identifies local overrides and absent equity', () => {
   const base = advisorMetrics(inputs).full
-  assert.match(flowComparison(inputs, inputs, base), /זהה לדשבורד/)
+  assert.match(flowComparison(inputs, inputs, base), /התזרים לא השתנה/)
   const changed = { ...inputs, monthlyRent: inputs.monthlyRent + 500 }
   assert.match(
     flowComparison(inputs, changed, advisorMetrics(changed).full),
@@ -166,4 +169,14 @@ test('theoretical yield ceiling and discount always use the asking price', () =>
     }),
     [],
   )
+})
+
+test('overview keeps budget warnings once and standalone profile answers retain them', () => {
+  const profile = { budget: 500000, monthlyIncome: 30000, monthlyExpenses: 0 }
+  const brief = investmentBrief(decision(inputs), inputs, profile, 4.5)
+  assert.match(brief.reason, /50,000/)
+  assert.doesNotMatch(brief.highlights, /50,000/)
+  assert.match(brief.highlights, /יתרה חודשית/)
+  assert.match(brief.fit, /50,000/)
+  assert.equal(investmentBrief(decision(inputs), inputs, {}, 4.5).highlights, '')
 })

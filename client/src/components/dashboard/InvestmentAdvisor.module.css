@@ -20,14 +20,20 @@
   font-size: 13px;
   line-height: 1.45;
 }
-.verdict small strong {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--ink);
-}
-.verdict.verdict p {
-  color: inherit;
+.insights {
+  margin: 0;
+  padding-inline-start: 1.2em;
   line-height: 1.55;
+}
+.insights li + li {
+  margin-block-start: 4px;
+}
+.confidence summary {
+  width: fit-content;
+  color: #616966;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
 }
 .verdict.verdict h3 {
   color: inherit;
