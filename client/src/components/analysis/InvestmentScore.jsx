@@ -1,12 +1,9 @@
-import { Fragment, useState } from 'react'
-import { BadgeCheck } from 'lucide-react'
+import { Fragment } from 'react'
 import HelpTooltip from './HelpTooltip'
 import {
   calculateDebtCoverageScore,
   calculateInvestmentScore,
-  calculateProjectedInvestment,
 } from '../../utils/investmentCalculations'
-import formatCurrency from '../../utils/formatCurrency'
 
 export function getRiskLevel(metrics) {
   const debtCoverageRatio = metrics.monthlyMortgagePayment > 0
@@ -55,7 +52,7 @@ export function getScoreCriteria(metrics) {
       tooltip: {
         id: 'debt-coverage',
         title: 'יחס כיסוי חוב (DSCR)',
-        description: 'בודק פי כמה ההכנסה הנקייה משכירות (אחרי הוצאות שוטפות) מכסה את החזר המשכנתא החודשי.',
+        description: 'בודק פי כמה ההכנסה הנקייה משכירות (אחרי הוצאות שוטפות) מכסה את החזר המשכנתה החודשי.',
         formula: 'הכנסה תפעולית נטו חודשית ÷ החזר משכנתה חודשי',
         rows: [
           { threshold: 'מעל 1.15', status: 'עודף ומרווח ביטחון', tone: 'positive' },
@@ -75,7 +72,7 @@ export function getScoreCriteria(metrics) {
       },
     },
     {
-      sectionTitle: 'מדדי עסקה נוספים',
+      sectionTitle: 'מדדים נוספים',
       label: 'אחוז מימון',
       value: Math.min(100, Math.max(0, metrics.loanToValue)),
       display: `${metrics.loanToValue.toFixed(2)}%`,
@@ -88,49 +85,65 @@ export function getScoreCriteria(metrics) {
   ]
 }
 
-export function InvestmentScoreCard({
-  metrics,
-  annualGrowthRate = 3,
-  title = 'ציון כדאיות ראשוני',
-  subtitle = 'מדד המחשה המבוסס על הנתונים שהוזנו',
-  holdingYears,
-  onHoldingYearsChange,
-}) {
-  const [internalHoldingYears, setInternalHoldingYears] = useState(10)
-  const selectedHoldingYears = holdingYears ?? internalHoldingYears
-  const setHoldingYears = onHoldingYearsChange ?? setInternalHoldingYears
-  const score = calculateInvestmentScore(metrics)
-  const criteria = getScoreCriteria(metrics)
-  const projectedInvestment = calculateProjectedInvestment(
-    metrics,
-    annualGrowthRate,
-    selectedHoldingYears
-  )
-  const projectedProfit = projectedInvestment.netProfit
-  const investedEquity = Number(metrics.equity) || 0
-  const profitPercent = investedEquity > 0
-    ? (projectedProfit / investedEquity) * 100
-    : null
-  const projectedAmountClass = amount => (
-    `analysis-metric-tooltip-value${amount < 0 ? ' is-negative' : ''}`
-  )
+// The score on a ring of fine ticks, lit clockwise from the top
+const DIAL_TICKS = 60
+
+function ScoreDial({ score }) {
+  const lit = Math.round((score / 100) * DIAL_TICKS)
 
   return (
-    <section className="analysis-score-card">
-      <div className="analysis-score-header">
-        <span className="analysis-score-icon" aria-hidden="true">
-          <BadgeCheck size={22} />
-        </span>
-        <div>
-          <div className="analysis-score-title-row">
-            <h2>{title}</h2>
-          </div>
-          <p>{subtitle}</p>
-        </div>
-        <strong className="analysis-score-value financial-number">
-          {score}<small>/100</small>
-        </strong>
+    <div className="analysis-score-dial" role="img" aria-label={`ציון ${score} מתוך 100`}>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        {Array.from({ length: DIAL_TICKS }, (_, index) => {
+          const angle = (index / DIAL_TICKS) * Math.PI * 2 - Math.PI / 2
+          const inner = index % 5 === 0 ? 78 : 81
+          return (
+            <line
+              key={index}
+              className={index < lit ? 'is-on' : undefined}
+              x1={100 + Math.cos(angle) * inner}
+              y1={100 + Math.sin(angle) * inner}
+              x2={100 + Math.cos(angle) * 92}
+              y2={100 + Math.sin(angle) * 92}
+            />
+          )
+        })}
+      </svg>
+      <div className="analysis-score-dial-value" aria-hidden="true">
+        <strong className="financial-number">{score}</strong>
+        <small className="financial-number">/100</small>
       </div>
+    </div>
+  )
+}
+
+// A bar of fine vertical lines, filled from the right
+function FineBar({ value }) {
+  const width = Math.min(100, Math.max(0, value))
+  const full = width > 0 ? 100 / (width / 100) : 100
+
+  return (
+    <div className="analysis-fine-bar">
+      <span style={{ width: `${width}%`, '--full': `${full}%` }} />
+    </div>
+  )
+}
+
+export function InvestmentScoreCard({
+  metrics,
+  title = 'ציון כדאיות',
+  subtitle = 'מדד המחשה המבוסס על הנתונים שהוזנו',
+}) {
+  const score = calculateInvestmentScore(metrics)
+  const criteria = getScoreCriteria(metrics)
+
+  return (
+    <section className="analysis-score-card analysis-card">
+      <div className="analysis-section-heading">
+        <h2>{title}</h2>
+        <p>{subtitle}</p>
+      </div>
+      <ScoreDial score={score} />
       <div className="analysis-score-criteria">
         {criteria.map(({ label, value, display, tooltip, sectionTitle }) => (
           <Fragment key={label}>
@@ -180,95 +193,10 @@ export function InvestmentScoreCard({
                 </div>
                 <strong dir="ltr">{display}</strong>
               </div>
-              <div className="analysis-score-track">
-                <span style={{ width: `${value}%` }} />
-              </div>
+              <FineBar value={value} />
             </div>
           </Fragment>
         ))}
-      </div>
-      <div className="analysis-score-profit">
-        <div className="analysis-score-profit-heading">
-          <div className="analysis-score-profit-title">
-            <span>רווח לאחר החזקה בנכס</span>
-            <HelpTooltip
-              label="איך מחושב הרווח לאחר החזקה בנכס"
-              boxClassName="analysis-metric-tooltip-box analysis-metric-tooltip-box--profit"
-            >
-                <strong className="analysis-metric-tooltip-title">
-                  חישוב הרווח לאחר ההחזקה
-                </strong>
-                <p className="analysis-metric-tooltip-desc">
-                  החישוב כולל עליית ערך שנתית של {annualGrowthRate}%,
-                  תזרים שכירות לאחר הוצאות והחזרים, ובניכוי יתרת המשכנתה
-                  בסוף התקופה. השכירות וההוצאות נחשבות קבועות לאורך התקופה.
-                </p>
-                <div className="analysis-metric-tooltip-rows">
-                  <div>
-                    <span>שווי הנכס הצפוי</span>
-                    <strong className={projectedAmountClass(projectedInvestment.projectedPropertyValue)}>
-                      {formatCurrency(projectedInvestment.projectedPropertyValue)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>
-                      {projectedInvestment.propertyValueChange >= 0
-                        ? 'עליית ערך הנכס'
-                        : 'ירידת ערך הנכס'}
-                    </span>
-                    <strong className={projectedAmountClass(projectedInvestment.propertyValueChange)}>
-                      {formatCurrency(projectedInvestment.propertyValueChange)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>
-                      {projectedInvestment.cumulativeCashFlow >= 0
-                        ? 'רווח מתזרים השכירות'
-                        : 'הפסד מתזרים השכירות'}
-                    </span>
-                    <strong className={projectedAmountClass(projectedInvestment.cumulativeCashFlow)}>
-                      {formatCurrency(projectedInvestment.cumulativeCashFlow)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>יתרת המשכנתה בסוף התקופה</span>
-                    <strong className={projectedAmountClass(projectedInvestment.remainingMortgageBalance)}>
-                      {formatCurrency(projectedInvestment.remainingMortgageBalance)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>הון עצמי שהושקע</span>
-                    <strong className={projectedAmountClass(projectedInvestment.equity)}>
-                      {formatCurrency(projectedInvestment.equity)}
-                    </strong>
-                  </div>
-                </div>
-            </HelpTooltip>
-          </div>
-          <label>
-            <span>מספר שנים</span>
-            <select
-              value={selectedHoldingYears}
-              onChange={event => setHoldingYears(Number(event.target.value))}
-              aria-label="מספר שנים לחישוב רווח"
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={25}>25</option>
-              <option value={30}>30</option>
-            </select>
-          </label>
-        </div>
-        <strong className="financial-number" dir="ltr">
-          {formatCurrency(projectedProfit)}
-        </strong>
-        <p>
-          <span dir="ltr">
-            {profitPercent === null ? '—' : `${profitPercent.toFixed(1)}%`}
-          </span>
-          {' '}תשואה על ההון המושקע
-        </p>
       </div>
       <p className="analysis-score-disclaimer">
         ציון זה אינו ייעוץ השקעות ואינו מחליף בדיקה מקצועית.
@@ -277,18 +205,6 @@ export function InvestmentScoreCard({
   )
 }
 
-export default function InvestmentScore({
-  metrics,
-  annualGrowthRate,
-  holdingYears,
-  onHoldingYearsChange,
-}) {
-  return (
-    <InvestmentScoreCard
-      metrics={metrics}
-      annualGrowthRate={annualGrowthRate}
-      holdingYears={holdingYears}
-      onHoldingYearsChange={onHoldingYearsChange}
-    />
-  )
+export default function InvestmentScore({ metrics }) {
+  return <InvestmentScoreCard metrics={metrics} />
 }

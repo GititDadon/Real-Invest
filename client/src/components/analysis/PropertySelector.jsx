@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   Building2,
   ChevronDown,
@@ -11,7 +11,18 @@ import {
 import formatCurrency from '../../utils/formatCurrency'
 import { areaWord } from '../../utils/propertyType'
 import { getApiErrorMessage } from '../../services/api'
+import propertyTitle from '../../utils/propertyTitle'
+import { NoticeLine } from '../common/Notice'
 import AnalysisPropertyGallery from './AnalysisPropertyGallery'
+
+const SUCCESS_VISIBLE_MS = 7000
+
+// Rooms and city when the rooms are known ("4 חדרים בחולון"), else the listing's own title
+function displayTitle(property) {
+  return Number.isFinite(property.rooms)
+    ? propertyTitle(property)
+    : property.title || property.city || 'נכס'
+}
 
 function looksLikeLink(value) {
   return /yad2\.co\.il|^https?:\/\//i.test(value.trim())
@@ -36,6 +47,10 @@ export default function PropertySelector({
   isSaved,
   isPending,
   onToggleSaved,
+  // With no property: a line under the picker, and a red picker when loading failed
+  emptyLine = null,
+  pickerInvalid = false,
+  propertyNotice = null,
 }) {
   const listboxId = useId()
   const [query, setQuery] = useState('')
@@ -54,6 +69,13 @@ export default function PropertySelector({
     })
   const activeIndex = Math.min(highlight, Math.max(options.length - 1, 0))
   const showList = isOpen && !isLink && options.length > 0
+
+  // A success line fades after a few seconds
+  useEffect(() => {
+    if (!status?.ok) return undefined
+    const timer = setTimeout(() => setStatus(null), SUCCESS_VISIBLE_MS)
+    return () => clearTimeout(timer)
+  }, [status])
 
   function chooseProperty(property) {
     onSelect(property)
@@ -111,14 +133,14 @@ export default function PropertySelector({
     }
   }
 
-  const saved = isSaved(selectedProperty._id)
-  const pending = isPending(selectedProperty._id)
-  const title = selectedProperty.title || selectedProperty.city || 'נכס'
+  const saved = selectedProperty ? isSaved(selectedProperty._id) : false
+  const pending = selectedProperty ? isPending(selectedProperty._id) : false
+  const invalid = (status && !status.ok) || pickerInvalid
 
   return (
     <>
       <form
-        className="analysis-property-picker"
+        className={`analysis-property-picker${invalid ? ' is-invalid' : ''}`}
         onSubmit={handleSubmit}
         aria-busy={isLoading}
       >
@@ -158,7 +180,7 @@ export default function PropertySelector({
                 ? `${listboxId}-${activeIndex}`
                 : undefined}
               aria-describedby="analysis-property-status"
-              aria-invalid={status && !status.ok ? true : undefined}
+              aria-invalid={invalid ? true : undefined}
               onChange={event => {
                 setQuery(event.target.value)
                 setHighlight(0)
@@ -202,7 +224,7 @@ export default function PropertySelector({
                       <Building2 size={22} aria-hidden="true" />
                     )}
                     <span>
-                      <strong>{property.title || property.city || 'נכס'}</strong>
+                      <strong>{displayTitle(property)}</strong>
                       <small>
                         {formatCurrency(property.price)}
                         {property.isRemoved ? ' · הוסר מיד 2' : ''}
@@ -225,39 +247,55 @@ export default function PropertySelector({
               : <Plus size={20} aria-hidden="true" />}
           </button>
         </div>
-        <p
-          id="analysis-property-status"
-          className={status ? `analysis-property-status ${status.ok ? 'is-success' : 'is-error'}` : 'analysis-property-status'}
-          role={status && !status.ok ? 'alert' : 'status'}
-          aria-live="polite"
-        >
-          {status?.message || ''}
-        </p>
+        <div id="analysis-property-status" className="analysis-property-status" aria-live="polite">
+          {status?.message ? (
+            <NoticeLine tone={status.ok ? 'success' : 'error'} role={status.ok ? 'status' : 'alert'}>
+              {status.message}
+            </NoticeLine>
+          ) : emptyLine}
+        </div>
       </form>
 
-      <section className="analysis-property" aria-label="בחירת נכס לניתוח">
-        <AnalysisPropertyGallery
-          property={selectedProperty}
-          isSaved={saved}
-          isPending={pending}
-          onToggleSaved={onToggleSaved}
-        />
+      <section
+        className={`analysis-property${selectedProperty ? '' : ' is-empty'}`}
+        aria-label="הנכס לניתוח"
+      >
+        {selectedProperty ? (
+          <>
+            <AnalysisPropertyGallery
+              property={selectedProperty}
+              isSaved={saved}
+              isPending={pending}
+              onToggleSaved={onToggleSaved}
+            />
 
-        <div className="analysis-property-info">
-          <h2 className="analysis-property-title">{title}</h2>
-          <p className="analysis-property-location">
-            <MapPin size={20} aria-hidden="true" />
-            {[selectedProperty.neighborhood, selectedProperty.city]
-              .filter(Boolean)
-              .join(' · ')}
-            {selectedProperty.sizeSqm
-              ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
-              : ''}
-          </p>
-          <strong className="analysis-property-price financial-number">
-            {formatCurrency(purchasePrice)}
-          </strong>
-        </div>
+            <div className="analysis-property-info">
+              <h2 className="analysis-property-title">{displayTitle(selectedProperty)}</h2>
+              <p className="analysis-property-location">
+                <MapPin size={16} aria-hidden="true" />
+                {[selectedProperty.neighborhood, selectedProperty.city]
+                  .filter(Boolean)
+                  .join(' · ')}
+                {selectedProperty.sizeSqm
+                  ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
+                  : ''}
+              </p>
+              <strong className="analysis-property-price financial-number">
+                {formatCurrency(purchasePrice)}
+              </strong>
+            </div>
+            {propertyNotice}
+          </>
+        ) : (
+          <>
+            <div className="analysis-property-image is-placeholder" aria-hidden="true">
+              <Building2 size={34} />
+            </div>
+            <div className="analysis-property-info">
+              <p className="analysis-property-empty">לא נבחר נכס לניתוח</p>
+            </div>
+          </>
+        )}
       </section>
     </>
   )

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Calculator, LockKeyhole } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import MortgageCalculator from './MortgageCalculator'
 import { RentHint, RentSuggestion } from '../common/RentHint'
+import { NoticeLine } from '../common/Notice'
 
 const fields = [
   { key: 'purchasePrice', label: 'מחיר רכישה', min: 1 },
   { key: 'equity', label: 'הון עצמי', min: 0 },
-  { key: 'monthlyRent', label: 'שכירות חודשית צפויה', min: 0 },
+  { key: 'monthlyRent', label: 'שכירות חודשית', min: 0 },
   { key: 'monthlyExpenses', label: 'הוצאות חודשיות', min: 0 },
 ]
 
@@ -16,9 +16,10 @@ export default function InvestmentForm({
   onChange,
   interestRate,
   mortgageYears,
-  loanAmount,
   rent,
   equityLocked = false,
+  // A save line to show under the field or slider that changed, by its key
+  saveMessage = {},
 }) {
   const [fieldErrors, setFieldErrors] = useState({})
   const fieldErrorTimers = useRef(new Map())
@@ -64,36 +65,26 @@ export default function InvestmentForm({
   return (
     <section className="analysis-card analysis-deal-card">
       <div className="analysis-card-heading">
-        <span className="analysis-card-icon" aria-hidden="true">
-          <Calculator size={20} />
-        </span>
         <div>
           <h2>נתוני העסקה</h2>
-          <p>אפשר לערוך את נתוני העסקה כאן, מלבד ההון העצמי שמתעדכן בפרופיל</p>
+          <p>
+            אפשר לערוך את נתוני העסקה כאן, מלבד ההון העצמי שמתעדכן בפרופיל. הניתוח נשמר
+            אוטומטית וכל שינוי נשמר לבד, ואפשר לצפות בו ב<Link to="/saved">היסטוריית ניתוחים</Link>.
+          </p>
         </div>
       </div>
       <div className="analysis-fields">
         {fields.map(({ key, label, min }) => {
           const error = fieldErrors[key] || (
             key === 'purchasePrice' && !purchasePriceValid
-              ? 'מחיר הנכס חייב להיות גדול מ-0.'
+              ? 'מחיר רכישה חייב להיות גדול מ־0.'
               : ''
           )
           const allowsZero = key === 'monthlyRent' || key === 'monthlyExpenses'
 
           return (
           <div className="analysis-field" key={key}>
-            {key === 'equity' && equityLocked ? (
-              <div className="analysis-readonly-label">
-                <label className="analysis-field-label" htmlFor={`analysis-${key}`}>
-                  {label}
-                </label>
-                <span className="analysis-readonly-badge">
-                  <LockKeyhole size={14} aria-hidden="true" />
-                  לקריאה בלבד
-                </span>
-              </div>
-            ) : key === 'monthlyRent' && rent ? (
+            {key === 'monthlyRent' && rent ? (
               <div className="rent-label">
                 <label className="analysis-field-label" htmlFor={`analysis-${key}`}>
                   {label}
@@ -113,17 +104,14 @@ export default function InvestmentForm({
             )}
             <input
               id={`analysis-${key}`}
-              className={`analysis-input${equityLocked && key === 'equity' ? ' is-readonly' : ''}`}
+              className={`analysis-input${equityLocked && key === 'equity' ? ' is-readonly' : ''}${error ? ' is-invalid' : ''}`}
               type="text"
               inputMode="decimal"
               value={values[key]}
               readOnly={equityLocked && key === 'equity'}
               aria-readonly={equityLocked && key === 'equity'}
               aria-invalid={error ? true : undefined}
-              aria-describedby={[
-                equityLocked && key === 'equity' ? 'analysis-equity-help' : null,
-                error ? `analysis-${key}-error` : null,
-              ].filter(Boolean).join(' ') || undefined}
+              aria-describedby={error ? `analysis-${key}-error` : undefined}
               onKeyDown={event => {
                 if (['-', '+', 'e', 'E'].includes(event.key)) {
                   event.preventDefault()
@@ -145,7 +133,7 @@ export default function InvestmentForm({
                   } else {
                     setFieldError(
                       key,
-                      'השדה לא יכול להיות ריק; הערך הקודם נשמר.',
+                      'השדה לא יכול להיות ריק, ולכן הערך הקודם נשמר.',
                       key === 'purchasePrice' ? 1500 : undefined,
                     )
                   }
@@ -162,7 +150,7 @@ export default function InvestmentForm({
                   setFieldError(
                     key,
                     key === 'purchasePrice'
-                      ? 'מחיר הנכס חייב להיות גדול מ-0.'
+                      ? 'מחיר רכישה חייב להיות גדול מ־0.'
                       : 'הערך חייב להיות גדול מ-0.',
                   )
                   return
@@ -182,21 +170,12 @@ export default function InvestmentForm({
                 onChange(key, Number(normalizedValue))
               }}
             />
-            {error && (
-              <p
-                id={`analysis-${key}-error`}
-                className="analysis-field-error"
-                role="alert"
-              >
+            {/* A field error has the place of the save line */}
+            {error ? (
+              <NoticeLine tone="error" id={`analysis-${key}-error`} role="alert">
                 {error}
-              </p>
-            )}
-            {equityLocked && key === 'equity' && (
-              <p className="analysis-readonly-help" id="analysis-equity-help">
-                הנתון נלקח מפרופיל המשקיע.{' '}
-                <Link to="/profile">לעדכון ההון העצמי, עברו לפרופיל</Link>
-              </p>
-            )}
+              </NoticeLine>
+            ) : saveMessage[key]}
             {key === 'monthlyRent' && rent && (
               <RentSuggestion
                 source={rent.source}
@@ -215,8 +194,8 @@ export default function InvestmentForm({
         <MortgageCalculator
           interestRate={interestRate}
           mortgageYears={mortgageYears}
-          loanAmount={loanAmount}
           onChange={onChange}
+          saveMessage={saveMessage}
           embedded
         />
       )}

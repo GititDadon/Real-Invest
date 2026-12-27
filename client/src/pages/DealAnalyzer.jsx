@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Calculator, Download, Eye, History, Info, Loader2, X } from 'lucide-react'
+import { Download, Eye, Loader2, X } from 'lucide-react'
+import Notice, { NoticeLine } from '../components/common/Notice'
 import PropertySelector from '../components/analysis/PropertySelector'
-import PropertyLinkForm from '../components/analysis/PropertyLinkForm'
 import InvestmentForm from '../components/analysis/InvestmentForm'
 import InvestmentMetrics from '../components/analysis/InvestmentMetrics'
 import GrowthProjection from '../components/analysis/GrowthProjection'
@@ -33,6 +33,7 @@ import {
   projectPropertyValue,
 } from '../utils/investmentCalculations'
 import formatCurrency from '../utils/formatCurrency'
+import { scenarioEquityValue } from '../utils/scenarioEquityRange'
 import '../styles/analysis.css'
 
 // The history is saved once the values stay unchanged this long,
@@ -49,9 +50,16 @@ const INPUT_KEYS = [
 ]
 
 const SAVE_ERROR_MESSAGES = {
-  LISTING_NOT_FOUND: 'המודעה לא נמצאה ביד 2, ולכן הניתוח לא נשמר בהיסטוריה.',
-  NOT_FOUND: 'הנכס השמור כבר לא קיים, ולכן הניתוח לא נשמר בהיסטוריה.',
+  LISTING_NOT_FOUND: 'המודעה לא נמצאה ביד 2, ולכן הניתוח לא נשמר בהיסטוריית ניתוחים.',
+  NOT_FOUND: 'הנכס השמור כבר לא קיים, ולכן הניתוח לא נשמר בהיסטוריית ניתוחים.',
+  CONFLICT: 'הניתוח עודכן במקביל. פתחו אותו מחדש ונסו שוב.',
 }
+
+// A save that succeeded is shown this long under the box that changed
+const SAVED_VISIBLE_MS = 7000
+// The holding years the PDF's profit sections start from
+const DEFAULT_HOLDING_YEARS = 10
+const SCENARIO_RATE_MAX = 10
 
 // The saved property closest to the profile budget; without a budget, the first one
 function pickDefaultProperty(properties, budget) {
@@ -159,6 +167,8 @@ function DealAnalyzerPage() {
   const [searchParams] = useSearchParams()
   const analysisId = searchParams.get('analysisId')
   const [history, setHistory] = useState(null)
+  // Bumped by "refresh" on the history message, to load the history again
+  const [historyAttempt, setHistoryAttempt] = useState(0)
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -183,85 +193,136 @@ function DealAnalyzerPage() {
     return () => {
       active = false
     }
-  }, [analysisId])
+  }, [analysisId, historyAttempt])
+
+  const retryHistory = useCallback(() => {
+    setHistory(null)
+    setHistoryAttempt(count => count + 1)
+  }, [])
 
   if (status === 'loading' || status === 'idle' || !history) {
-    return (
-      <section
-        className="analysis-page analysis-loading"
-        role="status"
-        aria-label="טוענים את דף ניתוח הכדאיות"
-      >
-        <header className="analysis-page-header">
-          <div>
-            <div className="analysis-breadcrumb">
-              <Calculator size={15} aria-hidden="true" />
-              סביבת המשקיע / ניתוח השקעה
-            </div>
-            <h1>ניתוח כדאיות השקעה</h1>
-            <p>קבלו החלטות על בסיס נתונים, לא תחושות. כל ניתוח נשמר אוטומטית בהיסטוריה.</p>
-          </div>
-          <span className="analysis-loading-export" aria-hidden="true" />
-        </header>
+    return <AnalysisLoading />
+  }
 
-        <div className="analysis-loading-property" aria-hidden="true">
-          <div className="analysis-loading-property-image analysis-loading-shimmer" />
-          <div className="analysis-loading-property-details">
-            <span className="analysis-loading-bar analysis-loading-bar-title analysis-loading-shimmer" />
-            <span className="analysis-loading-bar analysis-loading-bar-location analysis-loading-shimmer" />
-            <span className="analysis-loading-bar analysis-loading-bar-price analysis-loading-shimmer" />
-          </div>
-        </div>
+  return (
+    <DealAnalyzerContent
+      // Saved properties that load after a failure start the page again
+      key={status}
+      savedProperties={savedProperties}
+      loadFailed={status === 'error'}
+      history={history}
+      onRetryHistory={retryHistory}
+    />
+  )
+}
 
-        <div className="analysis-loading-metrics" aria-hidden="true">
-          {[0, 1, 2, 3].map(index => (
-            <div className="analysis-loading-metric" key={index}>
-              <span className="analysis-loading-bar analysis-loading-bar-small analysis-loading-shimmer" />
-              <span className="analysis-loading-bar analysis-loading-bar-value analysis-loading-shimmer" />
-            </div>
-          ))}
-        </div>
+function AnalysisHeader() {
+  return (
+    <header className="analysis-page-header">
+      <h1>ניתוח השקעה</h1>
+      <p>קבלו החלטות על בסיס נתונים, לא תחושות.</p>
+    </header>
+  )
+}
 
-        <div className="analysis-card analysis-loading-card" aria-hidden="true">
-          <div className="analysis-card-heading">
-            <span className="analysis-loading-icon analysis-loading-shimmer" />
-            <div>
-              <span className="analysis-loading-bar analysis-loading-bar-heading analysis-loading-shimmer" />
-              <span className="analysis-loading-bar analysis-loading-bar-copy analysis-loading-shimmer" />
+const shimmer = extra => `analysis-loading-bar analysis-loading-shimmer ${extra}`
+
+// While loading: the page's frame with grey bars in place of the content
+function AnalysisLoading() {
+  return (
+    <section
+      className="analysis-page analysis-loading"
+      role="status"
+      aria-label="טוענים את דף ניתוח ההשקעה"
+    >
+      <AnalysisHeader />
+      <div className="analysis-layout" aria-hidden="true">
+        <div className="analysis-col-in">
+          <span className="analysis-loading-input analysis-loading-shimmer" />
+          <div className="analysis-property">
+            <div className="analysis-loading-property-image analysis-loading-shimmer" />
+            <div className="analysis-property-info">
+              <span className={shimmer('analysis-loading-bar-title')} />
+              <span className={shimmer('analysis-loading-bar-location')} />
+              <span className={shimmer('analysis-loading-bar-price')} />
             </div>
           </div>
-          <div className="analysis-loading-fields">
+          <div className="analysis-card">
+            <span className={shimmer('analysis-loading-bar-heading')} />
+            <span className={shimmer('analysis-loading-bar-copy')} />
             {[0, 1, 2, 3].map(index => (
               <div className="analysis-loading-field" key={index}>
-                <span className="analysis-loading-bar analysis-loading-bar-label analysis-loading-shimmer" />
+                <span className={shimmer('analysis-loading-bar-label')} />
                 <span className="analysis-loading-input analysis-loading-shimmer" />
               </div>
             ))}
           </div>
         </div>
-
-        <div className="analysis-loading-bottom" aria-hidden="true">
+        <div className="analysis-col-out">
+          <div className="analysis-metrics">
+            {[0, 1, 2, 3].map(index => (
+              <div className="analysis-metric" key={index}>
+                <span className={shimmer('analysis-loading-bar-small')} />
+                <span className={shimmer('analysis-loading-bar-value')} />
+              </div>
+            ))}
+          </div>
           {[0, 1].map(index => (
-            <div className="analysis-card analysis-loading-card" key={index}>
-              <span className="analysis-loading-bar analysis-loading-bar-heading analysis-loading-shimmer" />
+            <div className="analysis-card" key={index}>
+              <span className={shimmer('analysis-loading-bar-heading')} />
               <span className="analysis-loading-chart analysis-loading-shimmer" />
             </div>
           ))}
         </div>
-      </section>
-    )
-  }
-
-  return (
-    <DealAnalyzerContent
-      savedProperties={savedProperties}
-      loadFailed={status === 'error'}
-      history={history}
-    />
+      </div>
+    </section>
   )
 }
 
-function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
+const METRIC_LABELS = ['תשואה שנתית ברוטו', 'תזרים חודשי', 'מימון נדרש', 'החזר משכנתה חודשי']
+const DEAL_LABELS = ['מחיר רכישה', 'הון עצמי', 'שכירות חודשית', 'הוצאות חודשיות']
+
+// No property yet: the page keeps its frame, empty and quiet, with no numbers
+function EmptyDeal() {
+  return (
+    <section className="analysis-card analysis-deal-card is-placeholder" aria-hidden="true">
+      <div className="analysis-card-heading">
+        <div><h2>נתוני העסקה</h2></div>
+      </div>
+      <div className="analysis-fields">
+        {DEAL_LABELS.map(label => (
+          <div className="analysis-field" key={label}>
+            <span className="analysis-field-label">{label}</span>
+            <span className="analysis-input" />
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function EmptyResults() {
+  return (
+    <div className="analysis-col-out is-placeholder" aria-hidden="true">
+      <section className="analysis-metrics">
+        {METRIC_LABELS.map(label => (
+          <article className="analysis-metric" key={label}>
+            <div className="analysis-metric-header"><span>{label}</span></div>
+            <strong className="financial-number">—</strong>
+          </article>
+        ))}
+      </section>
+      {['תחזית שווי הנכס', 'ציון כדאיות', 'בדיקת תרחיש'].map(title => (
+        <section className="analysis-card analysis-placeholder-card" key={title}>
+          <div className="analysis-section-heading"><h2>{title}</h2></div>
+          <span className="analysis-placeholder-body" />
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHistory }) {
   const { user } = useAuth()
   const analysisPageRef = useRef(null)
   const [exportingPdf, setExportingPdf] = useState(false)
@@ -290,38 +351,16 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     25: false,
     30: false,
   })
-  const [baselineHoldingYears, setBaselineHoldingYears] = useState(10)
-  const [scenarioHoldingYears, setScenarioHoldingYears] = useState(10)
-  useEffect(() => {
-    if (!pdfSections.baselineProfit) return
-    setPdfHoldingYears({
-      5: false,
-      10: false,
-      20: false,
-      25: false,
-      30: false,
-      [baselineHoldingYears]: true,
-    })
-  }, [baselineHoldingYears, pdfSections.baselineProfit])
-
-  useEffect(() => {
-    if (!pdfSections.scenarioProfit) return
-    setPdfScenarioHoldingYears({
-      5: false,
-      10: false,
-      20: false,
-      25: false,
-      30: false,
-      [scenarioHoldingYears]: true,
-    })
-  }, [scenarioHoldingYears, pdfSections.scenarioProfit])
   const {
     isSaved,
     isPending,
     toggleSaved,
     error: savedPropertyError,
     clearError: clearSavedPropertyError,
+    reload: reloadSavedProperties,
   } = useSavedProperties()
+  // The history message that the user closed
+  const [openFailedClosed, setOpenFailedClosed] = useState(false)
   const profile = user?.investorProfile ?? {}
   const { dashboardDeal: deal, property: chosenProperty } = useLocation().state ?? {}
 
@@ -418,10 +457,12 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
   // The latest analysis of each property: state for showing, a ref for saving
   const [historyByProperty, setHistoryByProperty] = useState(start.byProperty)
   const historyRef = useRef(new Map(start.byProperty))
-  // { status: 'saving' | 'saved' | 'error', propertyId, message }
+  // { status: 'saving' | 'saved' | 'error', propertyId, message, conflict }
   const [save, setSave] = useState({ status: 'idle' })
   // Whether the values of the current property were changed by the user
   const editedRef = useRef(start.edited)
+  // The field or slider the user changed last: its save line is shown under it
+  const [lastChange, setLastChange] = useState(null)
   // Values waiting for the save delay
   const pendingRef = useRef(null)
   // Saves run one after another, so a property is never created twice
@@ -445,27 +486,25 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     Number.isFinite(Number(values.purchasePrice)) && Number(values.purchasePrice) > 0
   const ready = purchasePriceValid && isValidInputs(values)
   const metrics = purchasePriceValid ? calculateInvestment(values) : null
-  const remainingEquityCapacity = Math.max(
-    0,
-    purchasePriceValid
-      ? Number(values.purchasePrice) - Number(values.equity)
-      : 0
-  )
-  const additionalEquityMax = Math.min(500000, remainingEquityCapacity)
-  const cappedAdditionalEquity = Math.min(
+  // The scenario's knobs show absolute values, starting from the deal's rate and
+  // the profile's equity, which sits in the middle of its knob
+  const baseEquity = Number(values.equity) || 0
+  const scenarioEquity = scenarioEquityValue(
+    baseEquity,
     scenarioAdditionalEquity,
-    additionalEquityMax
+    purchasePriceValid ? Number(values.purchasePrice) : 0
   )
-  const scenarioInterestRate = Math.max(
-    0,
-    Number(values.interestRate) + scenarioRateChange
+  const cappedAdditionalEquity = purchasePriceValid ? scenarioEquity - baseEquity : 0
+  const scenarioInterestRate = Math.min(
+    Math.max(SCENARIO_RATE_MAX, Number(values.interestRate) || 0),
+    Math.max(0, Number(values.interestRate) + scenarioRateChange)
   )
   const scenarioMetrics = ready
     ? applyDepreciation(
       calculateInvestment({
         ...values,
         interestRate: scenarioInterestRate,
-        equity: Number(values.equity) + cappedAdditionalEquity,
+        equity: baseEquity + cappedAdditionalEquity,
         monthlyRent: (
           Number(values.monthlyRent) *
           (12 - scenarioVacantMonths)
@@ -476,7 +515,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     : null
   const hasScenarioChange =
     scenarioRateChange !== 0 ||
-    scenarioAdditionalEquity !== 0 ||
+    cappedAdditionalEquity !== 0 ||
     scenarioVacantMonths !== 0 ||
     scenarioDepreciationPercent !== 0
 
@@ -505,15 +544,18 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
         historyRef.current.set(property._id, saved)
         setHistoryByProperty(current => new Map(current).set(property._id, saved))
-        setSave({ status: 'saved', propertyId: property._id })
+        const done = { status: 'saved', propertyId: property._id }
+        setSave(done)
+        // The success line fades after a few seconds, unless a newer save took its place
+        setTimeout(() => {
+          setSave(current => (current === done ? { status: 'idle' } : current))
+        }, SAVED_VISIBLE_MS)
       } catch (error) {
         setSave({
           status: 'error',
           propertyId: property._id,
-          message: getApiErrorMessage(error, {
-            ...SAVE_ERROR_MESSAGES,
-            CONFLICT: 'הניתוח עודכן במקביל. פתחו אותו מחדש ונסו שוב.',
-          }),
+          message: getApiErrorMessage(error, SAVE_ERROR_MESSAGES),
+          conflict: error.response?.status === 409,
         })
       }
     }
@@ -575,9 +617,12 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     if (pending?.edited) enqueueSave(pending)
   }, [enqueueSave])
 
-  // Typing a rent makes it the user's: it is kept and never replaced
+  // Typing a rent makes it the user's: it is kept and never replaced.
+  // A new rate in the mortgage calculator is the scenario's new starting rate.
   function updateInput(key, value) {
     editedRef.current = true
+    setLastChange(key)
+    if (key === 'interestRate') setScenarioRateChange(0)
     setInputs(current => ({
       ...current,
       [key]: value,
@@ -591,6 +636,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
     const existing = historyRef.current.get(property._id)
     editedRef.current = false
+    setLastChange(null)
     setSelectedPropertySnapshot(property)
     setSelectedPropertyId(property._id)
     setInputs(existing
@@ -614,7 +660,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
     const known = properties.find(property => property._id === adId)
     if (known) {
       selectProperty(known)
-      return { ok: true, message: 'הנכס נבחר' }
+      return { ok: true, message: 'הנכס נבחר.' }
     }
 
     // Analyzed before: open it from the history, with no call to Yad2
@@ -623,7 +669,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
       const property = toHistoryProperty(analyzed)
       setLinkedProperty(property)
       selectProperty(property)
-      return { ok: true, message: 'הנכס נבחר' }
+      return { ok: true, message: 'הנכס נבחר.' }
     }
 
     const result = await loadYad2Property(adId)
@@ -631,7 +677,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
 
     setLinkedProperty(result.property)
     selectProperty(result.property)
-    return { ok: true }
+    return { ok: true, message: 'הנכס נבחר.' }
   }
 
   const saveForProperty = save.propertyId === selectedProperty?._id ? save : null
@@ -651,7 +697,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
           20: false,
           25: false,
           30: false,
-          [baselineHoldingYears]: true,
+          [DEFAULT_HOLDING_YEARS]: true,
         })
       }
       if (section === 'scenarioProfit' && next) {
@@ -661,7 +707,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
           20: false,
           25: false,
           30: false,
-          [scenarioHoldingYears]: true,
+          [DEFAULT_HOLDING_YEARS]: true,
         })
       }
       return {
@@ -699,64 +745,98 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
       await exportElementToPdf(previewRef.current, filename)
       setPreviewOpen(false)
     } catch {
-      setExportError('לא הצלחנו לייצא את הניתוח לקובץ PDF. נסו שוב.')
+      setExportError('לא הצלחנו לייצא את הניתוח לקובץ PDF.')
     } finally {
       setExportingPdf(false)
     }
   }
 
-  let saveStatus = null
-  if (saveForProperty?.status === 'saving') {
-    saveStatus = {
-      tone: 'saving',
-      icon: <Loader2 className="animate-spin" size={18} aria-hidden="true" />,
-      text: 'שומרים בהיסטוריה…',
-    }
-  } else if (saveForProperty?.status === 'error') {
-    saveStatus = {
-      tone: 'error',
-      icon: <AlertCircle size={18} aria-hidden="true" />,
-      text: 'לא נשמר בהיסטוריה',
-    }
-  } else if (hasChanges) {
-    saveStatus = {
-      tone: 'pending',
-      icon: <History size={18} aria-hidden="true" />,
-      text: 'יישמר בהיסטוריה אוטומטית',
-    }
+  function retrySave() {
+    if (selectedProperty && ready) enqueueSave({ property: selectedProperty, inputs: values })
   }
+
+  // A save error: a refresh tries again; a conflict can only be closed
+  const saveError = saveForProperty?.status === 'error' && (
+    <Notice
+      tone="error"
+      role="alert"
+      className="analysis-inline-notice"
+      onRetry={saveForProperty.conflict ? undefined : retrySave}
+      onClose={saveForProperty.conflict ? () => setSave({ status: 'idle' }) : undefined}
+    >
+      {saveForProperty.message}
+    </Notice>
+  )
+
+  // The autosave line under the box the user changed: waiting, saving, saved
+  let saveLine = null
+  if (saveError) {
+    saveLine = saveError
+  } else if (saveForProperty?.status === 'saving') {
+    saveLine = (
+      <NoticeLine tone="help" className="analysis-save-line is-saving" role="status">
+        <Loader2 className="animate-spin" size={14} aria-hidden="true" />
+        שומרים בהיסטוריית ניתוחים…
+      </NoticeLine>
+    )
+  } else if (hasChanges) {
+    saveLine = (
+      <NoticeLine tone="info" className="analysis-save-line" role="status">
+        יישמר אוטומטית בהיסטוריית ניתוחים.
+      </NoticeLine>
+    )
+  } else if (saveForProperty?.status === 'saved') {
+    saveLine = (
+      <NoticeLine tone="success" className="analysis-save-line" role="status">
+        השינוי נשמר בהיסטוריית ניתוחים.
+      </NoticeLine>
+    )
+  }
+  const saveMessage = lastChange && saveLine ? { [lastChange]: saveLine } : {}
+  // A save the user did not start (a property just opened) shows only its error
+  const propertyNotice = (
+    <>
+      {!lastChange && saveError}
+      {savedPropertyError && (
+        <Notice
+          tone="error"
+          role="alert"
+          className="analysis-inline-notice"
+          onClose={clearSavedPropertyError}
+        >
+          {savedPropertyError}
+        </Notice>
+      )}
+    </>
+  )
+
+  const emptyLine = selectedProperty ? null : loadFailed ? (
+    <NoticeLine tone="error" role="alert">
+      <span>
+        לא הצלחנו לטעון את הנכסים השמורים. בינתיים אפשר לנתח נכס מקישור ביד 2.{' '}
+        <button type="button" className="notice-line-action" onClick={reloadSavedProperties}>
+          ניסיון נוסף
+        </button>
+      </span>
+    </NoticeLine>
+  ) : (
+    <NoticeLine tone="info">
+      <span>
+        עוד לא שמרתם נכסים. סמנו נכסים <Link to="/dashboard">בדשבורד</Link> כדי שיופיעו כאן,
+        או הדביקו קישור מיד 2 לניתוח בלי לשמור.
+      </span>
+    </NoticeLine>
+  )
+
+  const exportNotice = exportError && (
+    <Notice tone="error" role="alert" className="analysis-inline-notice" onRetry={exportPdf}>
+      {exportError}
+    </Notice>
+  )
 
   return (
     <section className="analysis-page" ref={analysisPageRef}>
-      <header className="analysis-page-header">
-        <div>
-          <div className="analysis-breadcrumb">
-            <Calculator size={15} aria-hidden="true" />
-            סביבת המשקיע / ניתוח השקעה
-          </div>
-          <h1>ניתוח כדאיות השקעה</h1>
-          <p>קבלו החלטות על בסיס נתונים, לא תחושות. כל ניתוח נשמר אוטומטית בהיסטוריה.</p>
-        </div>
-        <button
-          type="button"
-          className="analysis-export-button"
-          onClick={openPdfPreview}
-          disabled={!selectedProperty || !ready || exportingPdf}
-        >
-          <Eye size={18} aria-hidden="true" />
-          <span>ייצוא ל-PDF</span>
-        </button>
-        {saveStatus && (
-          <div
-            className={`analysis-autosave is-${saveStatus.tone}`}
-            role="status"
-            aria-live="polite"
-          >
-            {saveStatus.icon}
-            <span>{saveStatus.text}</span>
-          </div>
-        )}
-      </header>
+      <AnalysisHeader />
 
       {previewOpen && ready && (
         <div className="analysis-pdf-overlay" role="dialog" aria-modal="true" aria-label="תצוגה מקדימה לפני ייצוא PDF">
@@ -949,14 +1029,14 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
                     <h3>בדיקת תרחיש</h3>
                     <p className="analysis-pdf-growth-note">
                       שינוי בריבית: {scenarioRateChange > 0 ? '+' : ''}{scenarioRateChange}% ·
-                      {' '}הון עצמי נוסף: {formatCurrency(cappedAdditionalEquity)} ·
+                      {' '}שינוי בהון העצמי: {cappedAdditionalEquity > 0 ? '+' : ''}{formatCurrency(cappedAdditionalEquity)} ·
                       {' '}חודשים ללא שוכר: {scenarioVacantMonths} ·
                       {' '}ירידת ערך הנכס: {scenarioDepreciationPercent}%
                     </p>
                     <div className="analysis-pdf-grid">
                       {[
                         ['ריבית סופית', `${scenarioInterestRate}%`],
-                        ['הון עצמי סופי', formatCurrency(Number(values.equity) + cappedAdditionalEquity)],
+                        ['הון עצמי סופי', formatCurrency(baseEquity + cappedAdditionalEquity)],
                         ['שכירות לתרחיש', formatCurrency(scenarioMetrics.monthlyRent)],
                         ['תזרים חודשי · בסיס', formatCurrency(metrics.monthlyCashFlow)],
                         ['תזרים חודשי · תרחיש', formatCurrency(scenarioMetrics.monthlyCashFlow)],
@@ -1015,6 +1095,8 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
               </footer>
             </div>
 
+            {exportNotice}
+
             <div className="analysis-pdf-dialog-footer">
               <button type="button" className="analysis-pdf-cancel" onClick={() => setPreviewOpen(false)} disabled={exportingPdf}>
                 ביטול
@@ -1030,132 +1112,109 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history }) {
         </div>
       )}
 
-      {exportError && (
-        <p className="analysis-feedback is-error" role="alert">
-          {exportError}
-        </p>
-      )}
-      {saveForProperty?.status === 'error' && (
-        <p className="analysis-feedback is-error" role="alert">
-          {saveForProperty.message}
-        </p>
-      )}
-      {history.openFailed && (
-        <p className="analysis-feedback is-error" role="alert">
-          לא מצאנו את הניתוח שביקשתם. ייתכן שהוא נמחק מההיסטוריה.
-        </p>
-      )}
-      {history.failed && (
-        <p className="analysis-feedback is-error" role="alert">
-          לא הצלחנו לטעון את היסטוריית הניתוחים. ניתוחים חדשים עדיין יישמרו בה.
-        </p>
+      {((history.openFailed && !openFailedClosed) || history.failed) && (
+        <div className="analysis-page-notices">
+          {history.openFailed && !openFailedClosed && (
+            <Notice tone="error" role="alert" onClose={() => setOpenFailedClosed(true)}>
+              לא מצאנו את הניתוח שביקשתם. ייתכן שהוא נמחק מהיסטוריית ניתוחים.
+            </Notice>
+          )}
+          {history.failed && (
+            <Notice tone="error" role="alert" onRetry={onRetryHistory}>
+              לא הצלחנו לטעון את היסטוריית ניתוחים. ניתוחים חדשים עדיין יישמרו בה.
+            </Notice>
+          )}
+        </div>
       )}
 
-      {selectedProperty ? (
-        <>
+      <div className={`analysis-layout${selectedProperty ? '' : ' is-empty'}`}>
+        <div className="analysis-col-in">
           <PropertySelector
             properties={savedProperties}
-            selectedProperty={selectedProperty}
+            selectedProperty={selectedProperty ?? null}
             purchasePrice={metrics?.purchasePrice ?? 0}
             onSelect={selectProperty}
             onAddFromLink={addPropertyFromLink}
             isSaved={isSaved}
             isPending={isPending}
             onToggleSaved={toggleSaved}
+            emptyLine={emptyLine}
+            pickerInvalid={!selectedProperty && loadFailed}
+            propertyNotice={propertyNotice}
           />
 
-          {savedPropertyError && (
-            <p className="analysis-feedback is-error" role="alert">
-              {savedPropertyError}
-              <button
-                type="button"
-                aria-label="סגירת הודעת השמירה"
-                onClick={clearSavedPropertyError}
-              >
-                ×
-              </button>
-            </p>
-          )}
-
-          {ready ? <InvestmentMetrics metrics={metrics} /> : (
-            <p className="analysis-feedback" role="status">
-              {!purchasePriceValid
-                ? 'הזינו מחיר רכישה תקין כדי להציג את החישובים והניתוחים.'
-                : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
-            </p>
-          )}
-
-          <InvestmentForm
-            key={selectedProperty._id}
-            values={values}
-            onChange={updateInput}
-            rent={{
-              source: inputs.rentSource,
-              estimate: values.rentEstimate,
-              searching: rentSearching,
-              // A plot has no estimate: the field stays empty until typed
-              land: isLand(selectedProperty),
-            }}
-            interestRate={inputs.interestRate}
-            mortgageYears={inputs.mortgageYears}
-            loanAmount={metrics?.loanAmount ?? 0}
-            equityLocked
-          />
-
-          {ready && <div className="analysis-two-column">
-            <GrowthProjection
-              purchasePrice={metrics.purchasePrice}
-              annualGrowthRate={annualGrowthRate}
-              onAnnualGrowthRateChange={setAnnualGrowthRate}
+          {selectedProperty ? (
+            <InvestmentForm
+              key={selectedProperty._id}
+              values={values}
+              onChange={updateInput}
+              rent={{
+                source: inputs.rentSource,
+                estimate: values.rentEstimate,
+                searching: rentSearching,
+                // A plot has no estimate: the field stays empty until typed
+                land: isLand(selectedProperty),
+              }}
+              interestRate={inputs.interestRate}
+              mortgageYears={inputs.mortgageYears}
+              equityLocked
+              saveMessage={saveMessage}
             />
-            <InvestmentScore
-              metrics={metrics}
-              annualGrowthRate={annualGrowthRate}
-              holdingYears={baselineHoldingYears}
-              onHoldingYearsChange={setBaselineHoldingYears}
-            />
-          </div>}
+          ) : <EmptyDeal />}
 
-          <p className="analysis-disclaimer">
-            <Info size={15} aria-hidden="true" />
-            החישובים להמחשה בלבד ואינם כוללים מסים. התחזית אינה הבטחת
-            תשואה.
-          </p>
-          {purchasePriceValid && <ScenarioChecker
-            inputs={inputs}
-            disabled={!ready}
-            annualGrowthRate={annualGrowthRate}
-            rateChange={scenarioRateChange}
-            onRateChange={setScenarioRateChange}
-            additionalEquity={scenarioAdditionalEquity}
-            onAdditionalEquity={setScenarioAdditionalEquity}
-            vacantMonths={scenarioVacantMonths}
-            onVacantMonths={setScenarioVacantMonths}
-            depreciationPercent={scenarioDepreciationPercent}
-            onDepreciationPercent={setScenarioDepreciationPercent}
-            holdingYears={scenarioHoldingYears}
-            onHoldingYearsChange={setScenarioHoldingYears}
-          />}
-        </>
-      ) : (
-        <section className="analysis-empty-state" role="status">
-          {loadFailed ? (
-            <>
-              <h2>לא הצלחנו לטעון את הנכסים השמורים</h2>
-              <p>נסו לרענן את הדף. בינתיים אפשר לנתח נכס מקישור ביד 2.</p>
-            </>
-          ) : (
-            <>
-              <h2>עוד לא שמרתם נכסים</h2>
-              <p>
-                סמנו נכסים <Link to="/dashboard">בדשבורד</Link> כדי שיופיעו כאן,
-                או הדביקו קישור מיד 2 לניתוח בלי לשמור.
-              </p>
-            </>
-          )}
-          <PropertyLinkForm onSubmit={addPropertyFromLink} />
-        </section>
-      )}
+          <div className="analysis-actions">
+            <button
+              type="button"
+              className="btn analysis-export-button"
+              onClick={openPdfPreview}
+              disabled={!selectedProperty || !ready || exportingPdf}
+            >
+              <Eye size={18} aria-hidden="true" />
+              <span>ייצוא ל-PDF</span>
+            </button>
+            {!previewOpen && exportNotice}
+          </div>
+        </div>
+
+        {selectedProperty ? (
+          <div className="analysis-col-out">
+            {ready ? <InvestmentMetrics metrics={metrics} /> : (
+              <Notice tone="info" role="status" className="analysis-inline-notice">
+                {!purchasePriceValid
+                  ? 'הזינו מחיר רכישה תקין כדי להציג את החישובים והניתוחים.'
+                  : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
+              </Notice>
+            )}
+
+            {ready && (
+              <>
+                <GrowthProjection
+                  purchasePrice={metrics.purchasePrice}
+                  annualGrowthRate={annualGrowthRate}
+                  onAnnualGrowthRateChange={setAnnualGrowthRate}
+                  metrics={metrics}
+                />
+                <InvestmentScore metrics={metrics} />
+              </>
+            )}
+
+            {purchasePriceValid && (
+              <ScenarioChecker
+                inputs={values}
+                disabled={!ready}
+                rateChange={scenarioRateChange}
+                onRateChange={setScenarioRateChange}
+                additionalEquity={scenarioAdditionalEquity}
+                onAdditionalEquity={setScenarioAdditionalEquity}
+                vacantMonths={scenarioVacantMonths}
+                onVacantMonths={setScenarioVacantMonths}
+                depreciationPercent={scenarioDepreciationPercent}
+                onDepreciationPercent={setScenarioDepreciationPercent}
+              />
+            )}
+          </div>
+        ) : <EmptyResults />}
+      </div>
     </section>
   )
 }

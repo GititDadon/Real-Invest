@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import HelpTooltip from './HelpTooltip'
 import formatCurrency from '../../utils/formatCurrency'
-import { projectPropertyValue } from '../../utils/investmentCalculations'
+import {
+  calculateProjectedInvestment,
+  projectPropertyValue,
+} from '../../utils/investmentCalculations'
 
 // The lines: every 0.5% from a decline of 6% a year to a rise of 10%
 const FAN_MIN = -6
@@ -128,7 +131,10 @@ const percent = rate => <bdi dir="ltr">{rate}%</bdi>
 const yearLabel = year =>
   year === 0 ? 'היום' : year === YEARS ? `${year} שנה` : `${year} שנים`
 
-export default function GrowthProjection({ purchasePrice, annualGrowthRate, onAnnualGrowthRateChange }) {
+const amountClass = amount =>
+  `analysis-metric-tooltip-value${amount < 0 ? ' is-negative' : ''}`
+
+export default function GrowthProjection({ purchasePrice, annualGrowthRate, onAnnualGrowthRateChange, metrics }) {
   const price = Math.max(0, Number(purchasePrice) || 0)
   const rate = Number(annualGrowthRate) || 0
   const [preview, setPreview] = useState(null)
@@ -260,11 +266,12 @@ export default function GrowthProjection({ purchasePrice, annualGrowthRate, onAn
   const selectedValue = projectPropertyValue(price, rate, focusYear)
   const change = selectedValue - price
   const changePercent = price > 0 ? (change / price) * 100 : 0
+  // The profit after holding the property until the year in focus, at the chosen rate
+  const projected = metrics ? calculateProjectedInvestment(metrics, rate, focusYear) : null
 
   return (
     <section className="analysis-card analysis-growth-card">
       <div className="analysis-card-heading analysis-growth-heading">
-        <span className="analysis-card-icon" aria-hidden="true">↗</span>
         <div>
           <div className="analysis-growth-title">
             <h2>תחזית שווי הנכס</h2>
@@ -302,7 +309,6 @@ export default function GrowthProjection({ purchasePrice, annualGrowthRate, onAn
         aria-label="מניפת תרחישים לשווי הנכס. חיצים למעלה ולמטה מחליפים אחוז, ימינה ושמאלה מחליפים שנה"
         onKeyDown={handleChartKeyDown}
       >
-        <span className="analysis-growth-axis-title" aria-hidden="true">שווי הנכס (₪)</span>
         <div className={`analysis-growth-plot${preview !== null ? ' is-hovering' : ''}`} ref={plotRef}>
           <svg
             viewBox={`0 0 ${W} ${H}`}
@@ -382,11 +388,77 @@ export default function GrowthProjection({ purchasePrice, annualGrowthRate, onAn
           <strong className="financial-number">{formatCurrency(selectedValue)}</strong>
         </div>
         <div>
-          <span>{change < 0 ? 'ירידת ערך מצטברת' : 'עליית ערך מצטברת'}</span>
+          <span className="analysis-growth-summary-label">
+            {change < 0 ? 'ירידת ערך מצטברת' : 'עליית ערך מצטברת'}
+            <HelpTooltip label="מה זו עליית ערך מצטברת" boxClassName="analysis-metric-tooltip-box">
+              <p className="analysis-metric-tooltip-desc">
+                בכמה ישתנה שווי הנכס מהמחיר של היום ועד השנה שנבחרה בגרף, לפי האחוז השנתי
+                שבחרתם. זה רק השינוי במחיר הנכס, בלי משכנתה, שכירות או הוצאות.
+              </p>
+            </HelpTooltip>
+          </span>
           <strong className="financial-number" dir="ltr">
             {change >= 0 ? '+' : ''}{formatCurrency(change)} ({changePercent.toFixed(0)}%)
           </strong>
         </div>
+        {projected && (
+          <div className="analysis-growth-profit">
+            <span className="analysis-growth-summary-label">
+              רווח לאחר החזקה בנכס
+              <HelpTooltip
+                label="איך מחושב הרווח לאחר החזקה בנכס"
+                boxClassName="analysis-metric-tooltip-box analysis-metric-tooltip-box--profit"
+              >
+                <strong className="analysis-metric-tooltip-title">
+                  חישוב הרווח לאחר ההחזקה
+                </strong>
+                <p className="analysis-metric-tooltip-desc">
+                  החישוב כולל עליית ערך שנתית של {percent(rate)}, תזרים שכירות לאחר הוצאות
+                  והחזרים, ובניכוי יתרת המשכנתה בסוף התקופה. אותה שנה כמו השווי ועליית הערך.
+                  השכירות וההוצאות נחשבות קבועות לאורך התקופה.
+                </p>
+                <div className="analysis-metric-tooltip-rows">
+                  <div>
+                    <span>שווי הנכס הצפוי</span>
+                    <strong className={amountClass(projected.projectedPropertyValue)}>
+                      {formatCurrency(projected.projectedPropertyValue)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>{projected.propertyValueChange >= 0 ? 'עליית ערך הנכס' : 'ירידת ערך הנכס'}</span>
+                    <strong className={amountClass(projected.propertyValueChange)}>
+                      {formatCurrency(projected.propertyValueChange)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>{projected.cumulativeCashFlow >= 0 ? 'רווח מתזרים השכירות' : 'הפסד מתזרים השכירות'}</span>
+                    <strong className={amountClass(projected.cumulativeCashFlow)}>
+                      {formatCurrency(projected.cumulativeCashFlow)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>יתרת המשכנתה בסוף התקופה</span>
+                    <strong className={amountClass(projected.remainingMortgageBalance)}>
+                      {formatCurrency(projected.remainingMortgageBalance)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>הון עצמי שהושקע</span>
+                    <strong className={amountClass(projected.equity)}>
+                      {formatCurrency(projected.equity)}
+                    </strong>
+                  </div>
+                </div>
+              </HelpTooltip>
+            </span>
+            <strong
+              className={`financial-number${projected.netProfit < 0 ? ' is-negative' : ''}`}
+              dir="ltr"
+            >
+              {formatCurrency(projected.netProfit)}
+            </strong>
+          </div>
+        )}
         <div className="analysis-growth-rate-box" ref={rateBoxRef}>
           <label htmlFor="analysis-growth-rate">האחוז שנבחר</label>
           <div className="analysis-growth-rate-field">
