@@ -411,13 +411,6 @@
   object-fit: cover;
 }
 
-.analysis-property-image.is-placeholder {
-  display: grid;
-  place-items: center;
-  color: rgba(20, 37, 35, 0.4);
-  background: var(--surface-muted);
-}
-
 .analysis-property-info {
   display: grid;
   gap: 6px;
@@ -451,14 +444,6 @@
   font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
-}
-
-.analysis-property-empty {
-  margin: 0;
-  padding-top: 2px;
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 500;
 }
 
 /* ---------- Deal fields ---------- */
@@ -1881,21 +1866,23 @@
   color: var(--text-secondary);
 }
 
-/* ---------- No property yet: the page keeps its frame, empty and quiet ---------- */
-.analysis-deal-card.is-placeholder,
-.analysis-col-out.is-placeholder {
-  opacity: 0.4;
-  filter: grayscale(1);
+/* ---------- No property yet: the page as it looks while it loads (the
+   picker stays as it is), lighter, with a slower and softer light ---------- */
+.analysis-placeholder-loading {
+  opacity: 0.6;
   pointer-events: none;
   user-select: none;
 }
 
-.analysis-placeholder-body {
-  display: block;
-  height: 140px;
-  margin-top: 16px;
-  border-radius: var(--radius-md);
-  background: var(--background);
+.analysis-placeholder-loading .analysis-loading-shimmer::after,
+.analysis-placeholder-loading.analysis-loading-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  animation-duration: 2.4s;
 }
 
 /* ---------- Loading ---------- */
@@ -1906,11 +1893,17 @@
 .analysis-loading .analysis-col-in,
 .analysis-loading .analysis-col-out,
 .analysis-loading .analysis-property-info,
-.analysis-loading .analysis-card {
+.analysis-loading .analysis-card,
+.analysis-col-out.analysis-placeholder-loading,
+.analysis-placeholder-loading .analysis-property-info,
+.analysis-card.analysis-placeholder-loading,
+.analysis-placeholder-loading .analysis-card {
   gap: 14px;
 }
 
-.analysis-loading .analysis-card {
+.analysis-loading .analysis-card,
+.analysis-card.analysis-placeholder-loading,
+.analysis-placeholder-loading .analysis-card {
   display: grid;
 }
 
@@ -2266,6 +2259,12 @@
 @keyframes analysis-loading-shimmer {
   100% {
     transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analysis-loading-shimmer::after {
+    display: none;
   }
 }
 

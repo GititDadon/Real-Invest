@@ -14,6 +14,7 @@ import { getApiErrorMessage } from '../../services/api'
 import propertyTitle from '../../utils/propertyTitle'
 import { NoticeLine } from '../common/Notice'
 import AnalysisPropertyGallery from './AnalysisPropertyGallery'
+import { PropertySkeleton } from './AnalysisSkeletons'
 
 const SUCCESS_VISIBLE_MS = 7000
 
@@ -259,49 +260,40 @@ export default function PropertySelector({
         </div>
       </form>
 
-      <section
-        className={`analysis-property${selectedProperty ? '' : ' is-empty'}`}
-        aria-label="הנכס לניתוח"
-      >
-        {selectedProperty ? (
-          <>
-            <AnalysisPropertyGallery
-              property={selectedProperty}
-              isSaved={saved}
-              isPending={pending}
-              onToggleSaved={onToggleSaved}
-            />
+      {selectedProperty ? (
+        <section className="analysis-property" aria-label="הנכס לניתוח">
+          <AnalysisPropertyGallery
+            property={selectedProperty}
+            isSaved={saved}
+            isPending={pending}
+            onToggleSaved={onToggleSaved}
+          />
 
-            <div className="analysis-property-info">
-              <h2 className="analysis-property-title">{displayTitle(selectedProperty)}</h2>
-              <p className="analysis-property-location">
-                <MapPin size={16} aria-hidden="true" />
-                {[selectedProperty.neighborhood, selectedProperty.city]
-                  .filter(Boolean)
-                  .join(' · ')}
-                {selectedProperty.sizeSqm
-                  ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
-                  : ''}
-              </p>
-              {listingPrice > 0 && (
-                <strong className="analysis-property-price financial-number">
-                  {formatCurrency(listingPrice)}
-                </strong>
-              )}
-            </div>
-            {propertyNotice}
-          </>
-        ) : (
-          <>
-            <div className="analysis-property-image is-placeholder" aria-hidden="true">
-              <Building2 size={34} />
-            </div>
-            <div className="analysis-property-info">
-              <p className="analysis-property-empty">לא נבחר נכס לניתוח</p>
-            </div>
-          </>
-        )}
-      </section>
+          <div className="analysis-property-info">
+            <h2 className="analysis-property-title">{displayTitle(selectedProperty)}</h2>
+            <p className="analysis-property-location">
+              <MapPin size={16} aria-hidden="true" />
+              {[selectedProperty.neighborhood, selectedProperty.city]
+                .filter(Boolean)
+                .join(' · ')}
+              {selectedProperty.sizeSqm
+                ? ` · ${selectedProperty.sizeSqm} מ״ר ${areaWord(selectedProperty)}`
+                : ''}
+            </p>
+            {listingPrice > 0 && (
+              <strong className="analysis-property-price financial-number">
+                {formatCurrency(listingPrice)}
+              </strong>
+            )}
+          </div>
+          {propertyNotice}
+        </section>
+      ) : (
+        // No property yet: its card as it looks while the page loads, lighter
+        <div className="analysis-property analysis-placeholder-loading" aria-hidden="true">
+          <PropertySkeleton />
+        </div>
+      )}
     </>
   )
 }
