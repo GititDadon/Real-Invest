@@ -36,6 +36,12 @@ import {
 } from '../utils/investmentCalculations'
 import formatCurrency from '../utils/formatCurrency'
 import { scenarioEquityValue } from '../utils/scenarioEquityRange'
+import {
+  analyzerSessionKey,
+  readAnalyzerState,
+  removeAnalyzerState,
+  writeAnalyzerState,
+} from '../utils/analyzerSession'
 import '../styles/analysis.css'
 
 // The history is saved once the values stay unchanged this long,
@@ -366,9 +372,11 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
   const profile = user?.investorProfile ?? {}
   const { dashboardDeal: deal, property: chosenProperty } = useLocation().state ?? {}
 
+  const sessionKey = analyzerSessionKey(user)
+
   // What opens first: an analysis from the history page, a deal from the
-  // dashboard, a property from the property pool, the last analysis in the
-  // history, or a new one for the saved property closest to the budget
+  // dashboard or a property from the property pool (an explicit opening);
+  // otherwise the page as it was left in this tab, or an empty page
   const [start] = useState(() => {
     const byProperty = latestByProperty(history.analyses)
     if (history.opened) {
@@ -416,21 +424,49 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
           property,
           inputs: buildInitialInputs(property, profile.equity),
         }
-    } else if (history.analyses[0]) {
-      opening = fromHistory(history.analyses[0])
     } else {
-      const property = pickDefaultProperty(savedProperties, profile.budget)
-      opening = {
-        property,
-        inputs: buildInitialInputs(property, profile.equity),
+      // A saved property removed from the saved ones on another page empties
+      // the page; one that was never saved (a link, the dashboard, the pool)
+      // stays. While the saved properties failed to load, it is not known.
+      const kept = readAnalyzerState(sessionKey)
+      const savedNow = kept && savedItem(kept.property._id)
+      if (kept && (savedNow || !kept.wasSaved || loadFailed)) {
+        return {
+          property: savedNow || kept.property,
+          inputs: kept.inputs,
+          kept,
+          byProperty,
+          explicit: false,
+        }
       }
+      opening = {
+        property: undefined,
+        inputs: buildInitialInputs(undefined, profile.equity),
+      }
+      return { ...opening, kept: null, byProperty, explicit: false }
     }
 
-    return { ...opening, byProperty }
+    return { ...opening, kept: null, byProperty, explicit: true }
   })
 
+  // An explicit opening is used once: a refresh or a return through the
+  // browser's back button shows the page as it was left, not the opening
+  // again. Only the browser's entry is cleaned, so the router does not
+  // load the page again.
+  useEffect(() => {
+    if (!start.explicit) return
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('analysisId')
+      // The router keeps location.state in the entry's "usr"
+      window.history.replaceState({ ...window.history.state, usr: null }, '', url)
+    } catch {
+      // The entry stays: a refresh opens the same property again
+    }
+  }, [start])
+
   // A property from a pasted link: for this analysis only, not saved
-  const [linkedProperty, setLinkedProperty] = useState(null)
+  const [linkedProperty, setLinkedProperty] = useState(start.kept?.linkedProperty ?? null)
   const [selectedPropertySnapshot, setSelectedPropertySnapshot] = useState(start.property)
 
   // The list: a property that is not saved (from a link, the dashboard or the
@@ -447,10 +483,15 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
     start.property?._id || ''
   )
   const [inputs, setInputs] = useState(start.inputs)
-  const [scenarioRateChange, setScenarioRateChange] = useState(0)
-  const [scenarioAdditionalEquity, setScenarioAdditionalEquity] = useState(0)
-  const [scenarioVacantMonths, setScenarioVacantMonths] = useState(0)
-  const [scenarioDepreciationPercent, setScenarioDepreciationPercent] = useState(0)
+  const keptScenario = start.kept?.scenario
+  const [scenarioRateChange, setScenarioRateChange] = useState(keptScenario?.rateChange ?? 0)
+  const [scenarioAdditionalEquity, setScenarioAdditionalEquity] = useState(
+    keptScenario?.additionalEquity ?? 0
+  )
+  const [scenarioVacantMonths, setScenarioVacantMonths] = useState(keptScenario?.vacantMonths ?? 0)
+  const [scenarioDepreciationPercent, setScenarioDepreciationPercent] = useState(
+    keptScenario?.depreciationPercent ?? 0
+  )
   // The latest analysis of each property: state for showing, a ref for saving
   const [historyByProperty, setHistoryByProperty] = useState(start.byProperty)
   const historyRef = useRef(new Map(start.byProperty))
@@ -464,8 +505,44 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
   const selectedProperty = properties.find(
     property => property._id === selectedPropertyId
   )
-  const [annualGrowthRate, setAnnualGrowthRate] = useState(3)
+  const [annualGrowthRate, setAnnualGrowthRate] = useState(start.kept?.annualGrowthRate ?? 3)
   const currentAnalysis = selectedProperty && historyByProperty.get(selectedProperty._id)
+
+  // The page is kept in this tab from the first property it opens; while
+  // the saved properties failed to load, the kept answer is carried over
+  const selectedWasSaved = Boolean(selectedProperty) && (loadFailed
+    ? start.kept?.property._id === selectedProperty._id && start.kept.wasSaved
+    : savedProperties.some(property => property._id === selectedProperty._id))
+  useEffect(() => {
+    if (!selectedProperty) {
+      removeAnalyzerState(sessionKey)
+      return
+    }
+    writeAnalyzerState(sessionKey, {
+      property: selectedProperty,
+      wasSaved: selectedWasSaved,
+      linkedProperty,
+      inputs,
+      scenario: {
+        rateChange: scenarioRateChange,
+        additionalEquity: scenarioAdditionalEquity,
+        vacantMonths: scenarioVacantMonths,
+        depreciationPercent: scenarioDepreciationPercent,
+      },
+      annualGrowthRate,
+    })
+  }, [
+    sessionKey,
+    selectedProperty,
+    selectedWasSaved,
+    linkedProperty,
+    inputs,
+    scenarioRateChange,
+    scenarioAdditionalEquity,
+    scenarioVacantMonths,
+    scenarioDepreciationPercent,
+    annualGrowthRate,
+  ])
 
   // The rent: the user's amount, or the estimate (the default). Similar
   // rentals are looked up for the selected property only, once per visit.
@@ -845,6 +922,10 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
           ניסיון נוסף
         </button>
       </span>
+    </NoticeLine>
+  ) : savedProperties.length ? (
+    <NoticeLine tone="info">
+      <span>בחרו נכס מהרשימה, או הדביקו קישור מיד 2 לניתוח בלי לשמור.</span>
     </NoticeLine>
   ) : (
     <NoticeLine tone="info">

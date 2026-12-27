@@ -6,6 +6,7 @@ import * as userApi from '../services/userApi'
 import { getToken } from '../services/tokenStorage'
 import { clearPropertiesSessions } from '../utils/propertiesSession'
 import { clearCompareSessions } from '../utils/compareSession'
+import { clearAnalyzerSessions } from '../utils/analyzerSession'
 
 export default function AuthProvider({ children }) {
   const accountToken = useRef(getToken())
@@ -46,11 +47,12 @@ export default function AuthProvider({ children }) {
   }, [])
 
   // The server rejected the token (expired or invalid): log out. The
-  // comparison kept in this tab goes too, as on logout.
+  // comparison and the analysis kept in this tab go too, as on logout.
   useEffect(() => {
     const handleUnauthorized = () => {
       setNotice('פג תוקף ההתחברות. התחברו מחדש ובדקו ששינויי הפרופיל נשמרו.')
       clearCompareSessions()
+      clearAnalyzerSessions()
       setUser(null)
     }
 
@@ -81,14 +83,15 @@ export default function AuthProvider({ children }) {
     return newUser
   }
 
-  // The properties page's kept filters and the kept comparison go too:
-  // after a new login both start from their defaults
+  // The properties page's kept filters, the kept comparison and the kept
+  // analysis go too: after a new login they start from their defaults
   const logout = () => {
     setNotice('')
     accountToken.current = null
     authApi.logout()
     clearPropertiesSessions()
     clearCompareSessions()
+    clearAnalyzerSessions()
     setUser(null)
   }
 

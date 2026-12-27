@@ -1,9 +1,9 @@
 /**
  * Nothing to show: the dashed green box of the Compare page, centred (see
  * docs/MESSAGES_DESIGN.md). With a city chosen, a way back to every analysis;
- * with no analyses at all, a way to the analysis page.
+ * with no analyses at all, only a line saying so (no link to another page).
  */
-export default function SavedEmptyState({ hasCityFilter, onResetFilters, onNewAnalysis }) {
+export default function SavedEmptyState({ hasCityFilter, onResetFilters }) {
   return (
     <section className="saved-empty" role="status">
       {hasCityFilter ? (
@@ -19,13 +19,8 @@ export default function SavedEmptyState({ hasCityFilter, onResetFilters, onNewAn
         </>
       ) : (
         <>
-          <h2>עוד אין ניתוחים שמורים</h2>
-          <p>
-            כל ניתוח השקעה שתעשו יישמר כאן.{' '}
-            <button type="button" onClick={onNewAnalysis}>
-              לניתוח השקעה
-            </button>
-          </p>
+          <h2>עוד לא ניתחתם נכסים</h2>
+          <p>כל נכס שתנתחו יתווסף להיסטוריה כאן באופן אוטומטי.</p>
         </>
       )}
     </section>

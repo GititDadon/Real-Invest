@@ -119,10 +119,6 @@ export default function SavedAnalyses() {
     navigate(`/analysis?analysisId=${encodeURIComponent(item._id)}`)
   }
 
-  function handleNewAnalysis() {
-    navigate('/analysis')
-  }
-
   async function handleConfirmDelete(analysisId) {
     if (isDeleting) return
 
@@ -154,7 +150,12 @@ export default function SavedAnalyses() {
     >
       <header className="saved-page-header" data-reveal>
         <h1 id="saved-analyses-heading">היסטוריית ניתוחים</h1>
-        <p role="status">{status === 'ready' ? countLine(filteredAnalyses.length) : ''}</p>
+        {/* With no analyses at all the green box says so: no count line */}
+        <p role="status">
+          {status === 'ready' && analyses.length > 0
+            ? countLine(filteredAnalyses.length)
+            : ''}
+        </p>
       </header>
 
       {status === 'ready' && analyses.length > 0 && (
@@ -201,7 +202,6 @@ export default function SavedAnalyses() {
         <SavedEmptyState
           hasCityFilter={city !== ''}
           onResetFilters={handleResetFilters}
-          onNewAnalysis={handleNewAnalysis}
         />
       )}
 
