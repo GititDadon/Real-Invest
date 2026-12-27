@@ -185,16 +185,35 @@ export async function updateAnalysisInputs(userId, id, { inputs: changes }) {
   analysis.inputs = inputs;
   analysis.results = calculateResults(inputs);
   analysis.calculationVersion = CALCULATION_VERSION;
+  analysis.lastOpenedAt = new Date();
 
   return analysis.save();
 }
 
+/**
+ * The user opened the analysis: it moves to the top of the history.
+ * Nothing in it changes, so updatedAt (its last change) stays.
+ */
+export async function markAnalysisOpened(userId, id) {
+  const analysis = await Analysis.findOneAndUpdate(
+    { _id: id, userId },
+    { $set: { lastOpenedAt: new Date() } },
+    { new: true, timestamps: false }
+  );
+  if (!analysis) {
+    throw AppError.notFound("Analysis not found");
+  }
+  return analysis;
+}
+
+// The history: opened (or changed) last first; analyses from before
+// lastOpenedAt existed follow, by their last change
 export async function listAnalyses(userId, { page, limit, propertyId }) {
   const filter = { userId, ...(propertyId && { propertyId }) };
 
   const [items, total] = await Promise.all([
     Analysis.find(filter)
-      .sort({ updatedAt: -1, _id: -1 })
+      .sort({ lastOpenedAt: -1, updatedAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
     Analysis.countDocuments(filter),

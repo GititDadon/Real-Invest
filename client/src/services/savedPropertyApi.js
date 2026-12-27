@@ -27,19 +27,16 @@ export async function deleteSavedProperty(savedPropertyId) {
 
 /**
  * A saved property in the shape the pages use for a property
- * (the same fields as the local Yad2 properties), plus where it stands on Yad2.
+ * (the same fields as the local Yad2 properties). A listing removed from
+ * Yad2 never gets here: the server leaves it out of the saved list.
  */
 export function toPropertyItem(saved) {
-  const status = saved.availability?.status || 'unknown'
-
   return {
     ...saved.snapshot,
     id: saved.adId,
     _id: saved.adId,
     url: saved.url,
     savedPropertyId: saved._id,
-    availability: status,
-    isRemoved: status === 'removed',
     dataType: 'saved',
   }
 }

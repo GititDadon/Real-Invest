@@ -11,7 +11,7 @@ vi.mock('../config/db.js', () => ({
   disconnectDB: vi.fn(),
 }))
 
-const { aiCompare, buildInput } = await import('../routes/aiCompare.js')
+const { aiCompare, buildInput, stripKeys } = await import('../routes/aiCompare.js')
 const { errorHandler } = await import('../middleware/error.middleware.js')
 const { User } = await import('../models/User.js')
 const { signToken } = await import('../services/auth.service.js')
@@ -58,8 +58,9 @@ const rishon = { ...haifa, id: 'r1', city: 'ראשון לציון', price: 23500
 
 const answerFor = (properties) => ({
   summary: 'באר שבע מובילה בתשואה ברוטו.',
-  properties: properties.map((item) => ({
-    id: item.id,
+  // The model knows the properties by their keys only (P1, P2, P3)
+  properties: properties.map((_, index) => ({
+    key: `P${index + 1}`,
     fit: 'mid',
     reason: 'בתוך התקציב.',
     pros: ['מחיר נמוך'],
@@ -109,7 +110,7 @@ describe('POST /api/ai/compare', () => {
 
     expect(res.status).toBe(200)
     expect(seen.properties[1]).toMatchObject({
-      id: 'b1',
+      key: 'P2',
       price: '1,150,000 ₪',
       grossYield: '4.49%',
       netYield: null,
@@ -120,17 +121,48 @@ describe('POST /api/ai/compare', () => {
     })
     expect(seen.investor).toMatchObject({ goal: 'הכנסה משכירות', budget: '2,000,000 ₪' })
     expect(JSON.stringify(seen)).not.toMatch(/investor@example\.com|משקיעה/)
-    expect(res.body.insights.properties).toHaveLength(2)
+    expect(res.body.insights.properties.map((item) => item.id)).toEqual(['h1', 'b1'])
+  })
+
+  it('never sends the model the listing ids', async () => {
+    let seen
+    const ad = { ...beersheva, id: 'yb60ogk3', city: 'אשקלון' }
+    await send((input) => {
+      seen = JSON.stringify(input)
+      return answerFor([haifa, ad])
+    }, { properties: [haifa, ad] })
+    expect(seen).not.toContain('yb60ogk3')
+    expect(seen).not.toContain('"h1"')
+  })
+
+  it('takes out a key the model wrote in the text and gives each property its id back', async () => {
+    const ad = { ...beersheva, id: 'yb60ogk3', city: 'אשקלון' }
+    const leaked = answerFor([haifa, ad])
+    leaked.summary = 'הדירה באשקלון (P2) מובילה בתשואה על פני P1.'
+    leaked.properties.reverse()
+    leaked.properties[0].pros = ['תשואה גבוהה מ־(P1, P2)', 'P2']
+    leaked.nextStep = 'בדקו את השכירות של [P2].'
+
+    const res = await send(() => leaked, { properties: [haifa, ad] })
+    expect(res.status).toBe(200)
+    const { insights } = res.body
+    expect(insights.summary).toBe('הדירה באשקלון מובילה בתשואה על פני.')
+    expect(insights.nextStep).toBe('בדקו את השכירות של.')
+    expect(insights.properties.map((item) => item.id)).toEqual(['yb60ogk3', 'h1'])
+    expect(insights.properties[0].pros).toEqual(['תשואה גבוהה מ־'])
   })
 
   it('rejects an answer that misses a property or adds one', async () => {
     const missing = await send(() => answerFor([haifa]), { properties: [haifa, beersheva] })
     expect(missing.status).toBe(502)
-    const extra = await send(
-      () => answerFor([haifa, { id: 'other' }]),
-      { properties: [haifa, beersheva] },
-    )
+    const extra = await send(() => answerFor([haifa, beersheva, rishon]), { properties: [haifa, beersheva] })
     expect(extra.status).toBe(502)
+    const twice = answerFor([haifa, beersheva])
+    twice.properties[1].key = 'P1'
+    expect((await send(() => twice, { properties: [haifa, beersheva] })).status).toBe(502)
+    const listingId = answerFor([haifa, beersheva])
+    listingId.properties[1].key = 'b1'
+    expect((await send(() => listingId, { properties: [haifa, beersheva] })).status).toBe(502)
   })
 
   it('does not accept extra fields from the model, and keeps four points at most', async () => {
@@ -142,9 +174,6 @@ describe('POST /api/ai/compare', () => {
 
     const many = answerFor([haifa, beersheva])
     many.properties[0].pros = ['א', 'ב', 'ג', 'ד', 'ה', 'ו']
-    const res = await send(() => many, { properties: [haifa, { ...beersheva, id: 'b2' }] })
-    expect(res.status).toBe(502)
-    many.properties[1].id = 'b2'
     const trimmed = await send(() => many, { properties: [haifa, { ...beersheva, id: 'b2' }] })
     expect(trimmed.body.insights.properties[0].pros).toHaveLength(4)
   })
@@ -179,20 +208,20 @@ describe('buildInput', () => {
   it('names the best yield only when every property that needs a rent has one', () => {
     const missing = buildInput([haifa, { ...beersheva, monthlyRent: null }], profile)
     expect(missing.comparison.highestYield).toBeNull()
-    expect(missing.comparison.missingRent).toEqual(['b1'])
+    expect(missing.comparison.missingRent).toEqual(['P2'])
 
     const full = buildInput([haifa, beersheva, rishon], profile)
-    expect(full.comparison.highestYield).toEqual({ id: 'b1', kind: 'gross', value: '4.49%' })
-    expect(full.comparison.lowestPrice).toEqual({ id: 'b1', value: '1,150,000 ₪' })
-    expect(full.comparison.withinBudget).toEqual(['h1', 'b1'])
+    expect(full.comparison.highestYield).toEqual({ key: 'P2', kind: 'gross', value: '4.49%' })
+    expect(full.comparison.lowestPrice).toEqual({ key: 'P2', value: '1,150,000 ₪' })
+    expect(full.comparison.withinBudget).toEqual(['P1', 'P2'])
     expect(full.properties[2].overBudget).toBe('350,000 ₪')
   })
 
   it('names no best yield or price for a listing without a price', () => {
     const input = buildInput([haifa, { ...beersheva, price: null }], profile)
     expect(input.comparison.highestYield).toBeNull()
-    expect(input.comparison.missingPrice).toEqual(['b1'])
-    expect(input.comparison.lowestPrice.id).toBe('h1')
+    expect(input.comparison.missingPrice).toEqual(['P2'])
+    expect(input.comparison.lowestPrice.key).toBe('P1')
     expect(input.properties[1]).toMatchObject({ price: null, grossYield: null, withinBudget: null })
   })
 
@@ -200,7 +229,7 @@ describe('buildInput', () => {
     const plot = { ...rishon, propertyType: 'מגרש', isLand: true, monthlyRent: null }
     const input = buildInput([haifa, plot], profile)
     expect(input.comparison.missingRent).toEqual([])
-    expect(input.comparison.highestYield.id).toBe('h1')
+    expect(input.comparison.highestYield.key).toBe('P1')
     expect(input.properties[1]).toMatchObject({ grossYield: null, rentSource: null })
   })
 
@@ -209,7 +238,13 @@ describe('buildInput', () => {
       [{ ...haifa, monthlyExpenses: 1500 }, { ...beersheva, monthlyExpenses: 300 }],
       profile,
     )
-    expect(input.comparison.highestYield).toEqual({ id: 'b1', kind: 'net', value: '4.17%' })
+    expect(input.comparison.highestYield).toEqual({ key: 'P2', kind: 'net', value: '4.17%' })
     expect(input.properties[0].netYield).toBe('2.81%')
+  })
+})
+
+describe('stripKeys', () => {
+  it('leaves text without keys as it is, Hebrew and numbers included', () => {
+    expect(stripKeys('תשואה של 4.49% (הערכה) בחיפה.')).toBe('תשואה של 4.49% (הערכה) בחיפה.')
   })
 })

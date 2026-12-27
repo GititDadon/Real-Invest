@@ -1,19 +1,15 @@
-import { Banknote, CalendarClock, Percent } from 'lucide-react'
-import formatCurrency from '../../utils/formatCurrency'
+import { CalendarClock, Percent } from 'lucide-react'
 
 export default function MortgageCalculator({
   interestRate,
   mortgageYears,
-  loanAmount,
   onChange,
   embedded = false,
+  saveMessage = {},
 }) {
   return (
     <section className={`analysis-card${embedded ? ' analysis-mortgage-embedded' : ''}`}>
       <div className="analysis-card-heading">
-        <span className="analysis-card-icon" aria-hidden="true">
-          <Banknote size={19} />
-        </span>
         <div>
           <h2>חישוב החזר חודשי בשיטת שפיצר</h2>
         </div>
@@ -35,11 +31,13 @@ export default function MortgageCalculator({
               max="10"
               step="0.1"
               value={interestRate}
+              style={{ '--fill': `${(interestRate / 10) * 100}%` }}
               onChange={event => onChange('interestRate', Number(event.target.value))}
             />
             <div className="analysis-range-limits" aria-hidden="true">
               <span>0%</span><span>10%</span>
             </div>
+            {saveMessage.interestRate}
           </div>
           <div className="analysis-range-field">
             <div className="analysis-range-heading">
@@ -56,16 +54,14 @@ export default function MortgageCalculator({
               max="30"
               step="1"
               value={mortgageYears}
+              style={{ '--fill': `${((mortgageYears - 5) / 25) * 100}%` }}
               onChange={event => onChange('mortgageYears', Number(event.target.value))}
             />
             <div className="analysis-range-limits" aria-hidden="true">
               <span>5 שנים</span><span>30 שנים</span>
             </div>
+            {saveMessage.mortgageYears}
           </div>
-        </div>
-        <div className="analysis-loan-summary">
-          <span>סכום מימון נדרש</span>
-          <strong className="financial-number">{formatCurrency(loanAmount)}</strong>
         </div>
       </div>
     </section>

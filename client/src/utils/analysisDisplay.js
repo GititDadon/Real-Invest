@@ -12,10 +12,18 @@ export function analysisCardTitle(analysis) {
   return city || property.title || what || 'נכס'
 }
 
-// When the analysis was last saved: "היום, 14:52", "אתמול, 20:53", else
-// the date ("23.12.2026"). now: for tests.
+// The history's order: when the analysis was last opened or changed. An
+// analysis saved before lastOpenedAt existed has its last change. NaN when
+// unknown.
+export function analysisTime(analysis) {
+  const when = analysis?.lastOpenedAt || analysis?.updatedAt || analysis?.createdAt
+  return when ? new Date(when).getTime() : NaN
+}
+
+// When the analysis was last opened or changed: "היום, 14:52",
+// "אתמול, 20:53", else the date ("23.12.2026"). now: for tests.
 export function analysisWhen(analysis, now = new Date()) {
-  const date = new Date(analysis?.updatedAt || analysis?.createdAt || NaN)
+  const date = new Date(analysisTime(analysis))
   if (Number.isNaN(date.getTime())) return ''
 
   const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())

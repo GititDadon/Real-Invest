@@ -1,9 +1,3 @@
-import {
-  ArrowDownUp,
-  Banknote,
-  CircleDollarSign,
-  Percent,
-} from 'lucide-react'
 import formatCurrency from '../../utils/formatCurrency'
 import HelpTooltip from './HelpTooltip'
 
@@ -12,41 +6,33 @@ export default function InvestmentMetrics({ metrics }) {
     {
       label: 'תשואה שנתית ברוטו',
       value: `${metrics.grossYield.toFixed(2)}%`,
-      icon: Percent,
-      featured: true,
       negative: metrics.grossYield < 0,
       tooltip: 'grossYield',
     },
     {
       label: 'תזרים חודשי',
       value: formatCurrency(metrics.monthlyCashFlow),
-      icon: CircleDollarSign,
       negative: metrics.monthlyCashFlow < 0,
       tooltip: true,
     },
     {
       label: 'מימון נדרש',
       value: formatCurrency(metrics.loanAmount),
-      icon: Banknote,
       negative: metrics.loanAmount < 0,
     },
     {
-      label: 'החזר חודשי משוער',
+      label: 'החזר משכנתה חודשי',
       value: formatCurrency(metrics.monthlyMortgagePayment),
-      icon: ArrowDownUp,
-      negative: metrics.monthlyMortgagePayment < 0,
+      // A payment that goes out every month is shown in red
+      negative: metrics.monthlyMortgagePayment > 0,
     },
   ]
 
   return (
     <section className="analysis-metrics" aria-label="מדדי השקעה">
-      {cards.map(({ label, value, icon: Icon, featured, negative, tooltip }) => (
-        <article
-          className={`analysis-metric${featured ? ' is-featured' : ''}`}
-          key={label}
-        >
+      {cards.map(({ label, value, negative, tooltip }) => (
+        <article className="analysis-metric" key={label}>
           <div className="analysis-metric-header">
-            <Icon size={24} aria-hidden="true" />
             <span>{label}</span>
             {tooltip === 'grossYield' && (
               <HelpTooltip label="איך מחושבת התשואה השנתית ברוטו">
@@ -55,7 +41,7 @@ export default function InvestmentMetrics({ metrics }) {
                     {' '}ממחיר הרכישה שלו, לפני הוצאות.
                   </strong>
                   <p className="analysis-metric-tooltip-formula" dir="ltr">
-                    שכירות חודשית × 12 ÷ מחיר הרכישה × 100
+                    שכירות חודשית × 12 ÷ מחיר רכישה × 100
                   </p>
               </HelpTooltip>
             )}

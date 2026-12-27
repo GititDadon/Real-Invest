@@ -7,8 +7,9 @@ import {
   useState,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCcw, Search, X } from 'lucide-react'
+import { ArrowLeft, RefreshCcw, Search } from 'lucide-react'
 import FilterSelect from '../components/common/FilterSelect'
+import Notice, { NoticeLine } from '../components/common/Notice'
 import PropertyCard from '../components/common/PropertyCard'
 import PropertyCardSkeleton from '../components/common/PropertyCardSkeleton'
 import useAuth from '../hooks/useAuth'
@@ -48,6 +49,7 @@ const LOADING_VIEW = {
   status: 'loading',
   failure: '',
   hasMore: false,
+  limited: false,
   loadingMore: false,
   emptyPlaces: [],
 }
@@ -83,9 +85,11 @@ const SORT_MENU = [
 // A kept list is shown again for this long; after it only the filters return
 const KEPT_LIST_MAX_AGE_MS = 30 * 60 * 1000
 
-const LIMIT_MESSAGE =
-  'הגענו למגבלת החיפושים להיום. אפשר להמשיך עם הנכסים שכבר נטענו, או לנסות שוב מחר.'
-const FAILED_MESSAGE = 'הבקשה נכשלה. נסו שוב.'
+// The messages follow docs/MESSAGES_DESIGN.md ("try again" is the refresh
+// icon, so no text says it)
+const FIRST_PAGE_LIMIT_MESSAGE = 'הגענו למגבלת החיפושים להיום. נסו שוב מחר.'
+const MORE_LIMIT_MESSAGE =
+  'הגענו למגבלת החיפושים להיום. הנכסים שכבר נטענו נשארים כאן. נסו שוב מחר.'
 
 /**
  * Why a request has nothing to show: 'unknownPlace' (Yad2 knows no such
@@ -98,16 +102,12 @@ function failureOf(error) {
   return 'failed'
 }
 
-function failureMessage(failure, place) {
-  if (failure === 'unknownPlace') {
-    return `״${place}״ לא מוכר לנו כמקום. נסו שם של עיר, שכונה או רחוב.`
-  }
-  if (failure === 'empty') {
-    return place
-      ? `לא נמצאו נכסים למכירה ב״${place}״.`
-      : 'לא נמצאו נכסים למכירה כרגע.'
-  }
-  return failure === 'limit' ? LIMIT_MESSAGE : FAILED_MESSAGE
+// A place Yad2 does not know: a typed search can be fixed; a city from the
+// menu can only be swapped for another
+function unknownPlaceMessage(search, city) {
+  return search
+    ? `״${search}״ לא מוכר לנו כמקום. נסו שם של עיר, שכונה או רחוב.`
+    : `אין ביד 2 נכסים בשם ״${city}״. בחרו יישוב אחר.`
 }
 
 const keptText = (value) => (typeof value === 'string' ? value : '')
@@ -158,7 +158,9 @@ function viewOf(feed, failure = '') {
     visible: feed.visible,
     status: 'ready',
     failure,
-    hasMore: hasMorePages(feed),
+    // After the day's searches ran out, no more pages are asked for
+    hasMore: hasMorePages(feed) && !feed.limited,
+    limited: Boolean(feed.limited),
     loadingMore: false,
     // Places with nothing to show (unknown to Yad2, or no properties)
     emptyPlaces: emptyPlaces(feed),
@@ -221,6 +223,8 @@ function usePropertyPages(sourcesKey, { keptFeed, meta, onFirstPageFailed }) {
       return
     }
 
+    // "Load more" would fail the same way until tomorrow
+    if (failure === 'limit') feed.limited = true
     feed.visible = Math.min(target, feed.items.length)
     if (feed.items.length) lastGoodRef.current = feed
     setView(viewOf(feed, failure))
@@ -301,14 +305,31 @@ export default function Properties() {
   const { user } = useAuth()
   // Every locality by district, for the city menu
   const cityRegions = useCityRegions()
-  const toastTimerRef = useRef(null)
   const {
+    status: savedStatus,
+    reload: reloadSaved,
     isSaved,
     isPending,
     toggleSaved,
     error: savedError,
     clearError: clearSavedError,
   } = useSavedProperties()
+  const savedLoadFailed = savedStatus === 'error'
+
+  // A saving error shows only when it happened on this page: one left from
+  // another page is cleared on entering. After a failed load the error is
+  // the load's, and its own notice shows it.
+  useEffect(() => {
+    if (!savedLoadFailed) clearSavedError()
+    // Once, on entering (clearSavedError is a new function every render)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // The saved list again, without reloading the page
+  const handleReloadSaved = () => {
+    clearSavedError()
+    reloadSaved()
+  }
 
   // The filters, list and place this tab kept when the page was last left
   const sessionKey = propertiesSessionKey(user)
@@ -326,25 +347,6 @@ export default function Properties() {
     kept?.emptyPreferred ?? '',
   )
   const [sortBy, setSortBy] = useState(kept?.sortBy ?? 'default')
-  const [toastMessage, setToastMessage] = useState('')
-
-  const showToast = (message) => {
-    setToastMessage(message)
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current)
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage('')
-    }, 5000)
-  }
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current)
-      }
-    }
-  }, [])
 
   const preferredCities = [
     ...new Set(
@@ -393,6 +395,7 @@ export default function Properties() {
     status,
     failure,
     hasMore,
+    limited,
     loadingMore,
     showMore,
     retry,
@@ -458,17 +461,19 @@ export default function Properties() {
   const shownPreferred = preferredCities.filter(
     (city) => !placesWithNothing.includes(city),
   )
+  // One sentence, with a period. Region 1 in place of the preferred cities
+  // is explained ('info', with its "i").
   const sourceLabel = submittedSearch
-    ? `תוצאות חיפוש עבור ״${submittedSearch}״`
+    ? `תוצאות חיפוש עבור ״${submittedSearch}״.`
     : selectedCity
-      ? `נכסים בעיר ${selectedCity}`
+      ? `נכסים בעיר ${selectedCity}.`
       : preferredEmpty
-        ? 'אין כרגע נכסים למכירה בערים המועדפות שלך · מוצגים נכסים באזור מרכז והשרון'
+        ? 'אין כרגע נכסים למכירה בערים המועדפות שלך, ולכן מוצגים נכסים באזור מרכז והשרון.'
         : preferredCities.length
           ? `נכסים בערים המועדפות שלך: ${
             (shownPreferred.length ? shownPreferred : preferredCities).join(', ')
-          }`
-          : 'נכסים באזור מרכז והשרון'
+          }.`
+          : 'נכסים באזור מרכז והשרון.'
 
   const hasActiveFilter =
     searchTerm.trim() !== '' ||
@@ -517,18 +522,12 @@ export default function Properties() {
     setSubmittedSearch('')
   }
 
-  const handleSortChange = (sort) => {
-    setSortBy(sort)
-    if (sort === 'price_asc') showToast('מוין לפי מחיר: מהנמוך לגבוה')
-    else if (sort === 'price_desc') showToast('מוין לפי מחיר: מהגבוה לנמוך')
-  }
-
+  // The menus show the choice, so no message repeats it
   const handleResetFilters = () => {
     setSearchTerm('')
     setSubmittedSearch('')
     setSelectedCity('')
     setSortBy('default')
-    showToast('כל הסינונים אופסו')
   }
 
   // Opens the analysis page on this property; the place here is kept first
@@ -539,23 +538,62 @@ export default function Properties() {
   }
 
   const nothingToShow = status === 'error' || (status === 'ready' && !items.length)
+  const shownFailure = nothingToShow ? failure || 'empty' : ''
+
+  // In place of the list when it has nothing: a failure is a red notice
+  // (with the refresh icon when trying again can help); no properties is
+  // the dashed box, as on the dashboard and Compare
+  const nothingNotice =
+    shownFailure === 'empty' ? (
+      <div className="properties-empty" role="status">
+        {searchedPlace ? (
+          <>
+            <p className="properties-empty-title">
+              לא נמצאו נכסים למכירה ב״{searchedPlace}״.
+            </p>
+            <p>אפשר לבחור עיר אחרת או לחפש שכונה.</p>
+          </>
+        ) : (
+          <p className="properties-empty-title">לא נמצאו נכסים למכירה כרגע.</p>
+        )}
+      </div>
+    ) : shownFailure === 'unknownPlace' ? (
+      <Notice tone="error" role="alert">
+        {unknownPlaceMessage(submittedSearch, selectedCity)}
+      </Notice>
+    ) : shownFailure === 'limit' ? (
+      <Notice tone="error" role="alert">{FIRST_PAGE_LIMIT_MESSAGE}</Notice>
+    ) : (
+      <Notice tone="error" role="alert" onRetry={retry}>
+        הנכסים לא נטענו.
+      </Notice>
+    )
+
+  // Under the grid, one thing at a time: a failed "load more" (with the
+  // refresh icon), the button, the day's limit, or the end of the list
+  const loadMoreArea =
+    failure && failure !== 'limit' ? (
+      <Notice tone="error" role="alert" onRetry={showMore}>
+        נכסים נוספים לא נטענו.
+      </Notice>
+    ) : canShowMore ? (
+      <button
+        type="button"
+        className="properties-more-btn"
+        onClick={showMore}
+        disabled={loadingMore}
+        aria-busy={loadingMore}
+      >
+        {loadingMore ? 'טוען…' : 'טען עוד נכסים'}
+      </button>
+    ) : limited ? (
+      <Notice tone="error" role="alert">{MORE_LIMIT_MESSAGE}</Notice>
+    ) : (
+      <NoticeLine>אין נכסים נוספים.</NoticeLine>
+    )
 
   return (
     <section className="properties-page" dir="rtl">
-      {toastMessage && (
-        <div className="properties-toast" role="status" aria-live="polite">
-          <span>{toastMessage}</span>
-          <button
-            type="button"
-            className="properties-toast-close"
-            onClick={() => setToastMessage('')}
-            aria-label="סגור הודעה"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       <header className="properties-header">
         <div>
           <h1>מאגר נכסים</h1>
@@ -617,7 +655,7 @@ export default function Properties() {
           label="מיון לפי מחיר"
           value={sortBy}
           items={SORT_MENU}
-          onChange={handleSortChange}
+          onChange={setSortBy}
         />
 
         {hasActiveFilter && (
@@ -633,21 +671,33 @@ export default function Properties() {
         )}
       </div>
 
-      <div className="properties-results-count">
-        <span role="status">{sourceLabel}</span>
-      </div>
+      <NoticeLine
+        tone={preferredEmpty && !searchedPlace ? 'info' : 'help'}
+        className="properties-results-count"
+        role="status"
+      >
+        {sourceLabel}
+      </NoticeLine>
 
-      {savedError && (
-        <p className="compare-saved-error" role="alert">
+      {savedLoadFailed ? (
+        <Notice
+          tone="error"
+          role="alert"
+          className="properties-notice"
+          title="הנכסים השמורים לא נטענו"
+          onRetry={handleReloadSaved}
+        >
+          לכן לא מוצג אילו נכסים כבר שמרתם.
+        </Notice>
+      ) : savedError && (
+        <Notice
+          tone="error"
+          role="alert"
+          className="properties-notice"
+          onClose={clearSavedError}
+        >
           {savedError}
-          <button
-            type="button"
-            aria-label="סגירת ההודעה"
-            onClick={clearSavedError}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </p>
+        </Notice>
       )}
 
       {status === 'loading' ? (
@@ -658,9 +708,7 @@ export default function Properties() {
           <div className="properties-grid">{skeletonCards(SHOW_STEP)}</div>
         </>
       ) : nothingToShow ? (
-        <div className="properties-empty properties-empty-error" role="alert">
-          <p>{failureMessage(failure || 'empty', searchedPlace)}</p>
-        </div>
+        nothingNotice
       ) : (
         <>
           <div className="properties-grid">
@@ -678,33 +726,19 @@ export default function Properties() {
                   className="property-analyze-btn"
                   onClick={() => handleAnalyze(property)}
                 >
-                  ניתוח השקעה
+                  <span>ניתוח השקעה</span>
+                  <ArrowLeft
+                    className="property-analyze-arrow"
+                    size={17}
+                    aria-hidden="true"
+                  />
                 </button>
               </PropertyCard>
             ))}
             {loadingMore && skeletonCards(SKELETONS_ON_MORE)}
           </div>
 
-          <div className="properties-load-more">
-            {failure && (
-              <p className="properties-load-error" role="alert">
-                {failure === 'limit' ? LIMIT_MESSAGE : FAILED_MESSAGE}
-              </p>
-            )}
-            {canShowMore ? (
-              <button
-                type="button"
-                className="properties-more-btn"
-                onClick={showMore}
-                disabled={loadingMore}
-                aria-busy={loadingMore}
-              >
-                {loadingMore ? 'טוען…' : 'טען עוד נכסים'}
-              </button>
-            ) : (
-              <p className="properties-end">אין נכסים נוספים</p>
-            )}
-          </div>
+          <div className="properties-load-more">{loadMoreArea}</div>
         </>
       )}
     </section>

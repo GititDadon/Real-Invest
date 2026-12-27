@@ -146,9 +146,11 @@ describe("SavedProperty", () => {
 });
 
 describe("Analysis", () => {
-  it("indexes the history by last update", () => {
+  it("indexes the history by last opened, then last update", () => {
     expect(Analysis.schema.indexes()).toEqual(
-      expect.arrayContaining([[{ userId: 1, updatedAt: -1 }, expect.anything()]])
+      expect.arrayContaining([
+        [{ userId: 1, lastOpenedAt: -1, updatedAt: -1 }, expect.anything()],
+      ])
     );
   });
 

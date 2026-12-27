@@ -53,7 +53,10 @@ fades out after 7 seconds.
 
 13px. `help`: grey (`--text-muted`), no icon. `info`: grey-green with "i"
 (an explanation that is not an error). `error`: red with "!".
-`success`: green with ✓. An action inside a line is an underlined button
+`success`: green with ✓. `warning`: orange (`--warning`), with no icon of
+its own, for something to wait for: the analysis page's autosave line
+("שומרים את הניתוח, אל תסגרו את הדף.") shows a spinner in it.
+An action inside a line is an underlined button
 (`notice-line-action`), e.g. "ביטול הבחירה" or "ניסיון נוסף".
 
 ## Text sizes
@@ -137,3 +140,27 @@ These are the page-specific choices made while reviewing it:
 - **AI wording:** no provider or key names. "חיפוש ה־AI לא זמין כרגע, ולכן
   החיפוש נעשה בלי AI." The switch says the text goes to an external AI service.
 - **No score ring** on dashboard cards.
+
+## Decisions on the property pool (מאגר נכסים)
+
+Approved on 2026-12-27, after a demo of 10 cases.
+
+- **A save failed (bookmark):** an `error` notice with X above the grid, as on
+  the dashboard. An error left from another page is cleared on entering.
+- **Saved list not loaded:** an `error` notice titled "הנכסים השמורים לא
+  נטענו", the text "לכן לא מוצג אילו נכסים כבר שמרתם.", and the refresh
+  icon, which reloads only the saved list.
+- **First page failed:** "הנכסים לא נטענו." with the refresh icon.
+- **A place Yad2 does not know:** an `error` notice, no action. A typed search
+  is told to try a city, neighbourhood or street; a city from the menu: "אין
+  ביד 2 נכסים בשם ״…״. בחרו יישוב אחר."
+- **No properties:** the dashed green box, centred, not red.
+- **The day's searches ran out:** an `error` notice, no refresh. After some
+  properties loaded it takes the place of "טען עוד" once the loaded ones are
+  shown, and says they stay.
+- **"Load more" failed:** "נכסים נוספים לא נטענו." with the refresh icon, in
+  place of the button.
+- **No messages on sort or reset:** the menus already show the choice.
+- **The line above the grid** is a `NoticeLine` (14px) with a period, `info`
+  when region 1 is shown in place of the preferred cities.
+- **End of the list:** "אין נכסים נוספים." as a help line.

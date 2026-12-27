@@ -167,7 +167,6 @@ function PropertyCard({
       <DashboardCardGallery
         images={item.images}
         title={item.title}
-        removed={item.removed}
       >
         {item.id !== 'manual' && (
           <button
@@ -190,7 +189,6 @@ function PropertyCard({
             {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
           </span>
         )}
-        {item.removed && <span className="rd-removed">הוסר מיד 2</span>}
       </DashboardCardGallery>
       <div className="rd-info">
         <div className="rd-row">
@@ -365,10 +363,8 @@ export default function Dashboard() {
   const sourceListings = useMemo(() => {
     if (!favoritesOnly) return items
     // The "marked" filter shows the saved snapshots, even when a property is
-    // not in the current search results or was removed from Yad2
-    const removedIds = new Set(
-      savedProperties.filter((p) => p.isRemoved).map((p) => p.id),
-    )
+    // not in the current search results (the server leaves out a listing
+    // removed from Yad2)
     // A saved property that is also in the search results gets the same rent
     // estimate (the one from similar rentals, when found there)
     return normalizeListings(savedProperties).map((item) => {
@@ -380,7 +376,6 @@ export default function Dashboard() {
           rentEstimate: live.rentEstimate,
           rentSource: live.rentSource,
         }),
-        removed: removedIds.has(item.id),
       }
     })
   }, [items, favoritesOnly, savedProperties])

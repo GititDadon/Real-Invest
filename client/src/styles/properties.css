@@ -175,28 +175,16 @@
   outline-offset: 2px;
 }
 
-/* What is shown: the search, the city or the preferred cities */
-.properties-results-count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 1rem;
+/* What is shown: the search, the city or the preferred cities. One line
+   (NoticeLine), 14px as the dashboard's line under its tabs */
+.properties-page .properties-results-count {
   margin: 0.5rem 0 1.25rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #374151;
+  font-size: 14px;
 }
 
-/* Nothing to show: only the message, in a red frame, in place of the list */
-.properties-empty.properties-empty-error {
-  border: 1px solid #fca5a5;
-  background: #fef2f2;
-}
-
-.properties-empty-error p {
-  margin: 0;
-  color: #b91c1c;
-  font-weight: 600;
+/* The saved list's messages (Notice), above the grid */
+.properties-page .properties-notice {
+  margin-bottom: 1.25rem;
 }
 
 /* "Load more" under the grid */
@@ -236,16 +224,9 @@
   opacity: 0.7;
 }
 
-.properties-load-error {
-  margin: 0;
-  color: #b91c1c;
-  font-size: 0.92rem;
-}
-
-.properties-end {
-  margin: 0;
-  color: #6b7280;
-  font-size: 0.92rem;
+/* A failed "load more" or the day's limit, in place of the button */
+.properties-load-more .notice {
+  width: min(100%, 560px);
 }
 
 .properties-grid {
@@ -268,60 +249,86 @@
   grid-template-rows: auto auto 1fr;
 }
 
-.properties-card .compare-property-price {
-  padding-bottom: 0;
-  border-bottom: 0;
+/* The card's frame (a thin line and a soft shadow) is the shared card's,
+   in compare.css */
+
+/* The analysis button: light green, and a light sweeps across it under
+   the pointer while the arrow moves a little forward */
+.property-analyze-btn {
+  position: relative;
+  isolation: isolate;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: none;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
-/* Each card (and loading card) in a frame: a soft white ring and shadow,
-   as around the add field on the Compare page */
-.properties-grid > .compare-property-card {
-  border-color: rgba(226, 229, 225, 0.9);
-  border-radius: 18px;
-  box-shadow:
-    0 0 0 6px rgba(255, 255, 255, 0.55),
-    0 8px 14px rgba(20, 37, 35, 0.06);
+.property-analyze-arrow {
+  flex: none;
+  transition: transform 200ms ease;
 }
 
-/* A little stronger under the pointer or the keyboard (hover only on
-   devices that actually hover, as on the Compare page) */
-.properties-grid > .compare-property-card:focus-within {
-  border-color: var(--border-hover);
-  box-shadow:
-    0 0 0 6px rgba(255, 255, 255, 0.7),
-    0 10px 16px rgba(20, 37, 35, 0.1);
+.property-analyze-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -60%;
+  bottom: 0;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.8),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
 }
 
-@media (hover: hover) {
-  .properties-grid > .properties-card:hover {
-    border-color: var(--border-hover);
-    box-shadow:
-      0 0 0 6px rgba(255, 255, 255, 0.7),
-      0 10px 16px rgba(20, 37, 35, 0.1);
+@keyframes propertyAnalyzeSheen {
+  to {
+    right: 130%;
   }
 }
 
-.property-analyze-btn {
-  align-self: end;
-  width: 100%;
-  padding: 0.65rem 1rem;
-  border: none;
-  border-radius: 10px;
-  background: #0f766e;
-  color: #ffffff;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s;
+.property-analyze-btn:hover {
+  background: #DBE8E2;
 }
 
-.property-analyze-btn:hover {
-  background: #115e59;
+.property-analyze-btn:hover .property-analyze-arrow {
+  transform: translateX(-4px);
+}
+
+.property-analyze-btn:hover::after {
+  animation: propertyAnalyzeSheen 850ms ease;
 }
 
 .property-analyze-btn:focus-visible {
   outline: 2px solid #648d80;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-analyze-btn:hover::after {
+    animation: none;
+  }
+
+  .property-analyze-arrow {
+    transition: none;
+  }
 }
 
 /* Read by screen readers only */
@@ -337,45 +344,29 @@
   border: 0;
 }
 
+/* No properties: the dashed green box the dashboard and Compare use when
+   there is nothing to show (not red: nothing failed) */
 .properties-empty {
-  text-align: center;
-  padding: 3rem 1.5rem;
-  background: #f9fafb;
-  border: 1px dashed #d1d5db;
-  border-radius: 14px;
+  display: grid;
+  gap: 4px;
   margin-top: 1rem;
+  padding: 2.5rem 1.5rem;
+  border: 1.5px dashed #b9cec5;
+  border-radius: 14px;
+  background: var(--primary-light);
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
 }
 
-.properties-toast {
-  position: fixed;
-  bottom: 1.5rem;
-  left: 1.5rem;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: #111827;
-  color: #ffffff;
-  padding: 0.8rem 1rem;
-  border-radius: 10px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-  font-size: 0.92rem;
+.properties-empty p {
+  margin: 0;
 }
 
-.properties-toast-close {
-  border: none;
-  background: transparent;
-  color: #d1d5db;
-  cursor: pointer;
-  font-size: 0.95rem;
-  padding: 0.15rem 0.35rem;
-  border-radius: 6px;
-  transition: color 0.15s, background-color 0.15s;
-}
-
-.properties-toast-close:hover {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.15);
+.properties-empty .properties-empty-title {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 @media (max-width: 640px) {
@@ -392,12 +383,5 @@
   .properties-select-wrap {
     flex: 1 1 0;
     min-width: 0;
-  }
-
-  .properties-toast {
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
-    justify-content: space-between;
   }
 }

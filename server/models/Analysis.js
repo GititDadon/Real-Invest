@@ -118,6 +118,9 @@ const analysisSchema = new mongoose.Schema(
     results: { type: resultsSchema, required: true },
     // Which version of the formulas produced the results
     calculationVersion: { type: String, required: true },
+    // When the user last opened or changed it: the history's order. Missing
+    // in analyses saved before it existed (they come after the others)
+    lastOpenedAt: { type: Date, default: Date.now },
   },
   {
     timestamps: true,
@@ -126,8 +129,8 @@ const analysisSchema = new mongoose.Schema(
   }
 );
 
-// The user's history: the analysis updated last comes first
-analysisSchema.index({ userId: 1, updatedAt: -1 });
+// The user's history: the analysis opened (or changed) last comes first
+analysisSchema.index({ userId: 1, lastOpenedAt: -1, updatedAt: -1 });
 // All analyses of one saved property
 analysisSchema.index({ userId: 1, propertyId: 1 });
 

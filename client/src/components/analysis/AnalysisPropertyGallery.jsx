@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Building2, ChevronLeft, ChevronRight, Loader2, Maximize2, X } from 'lucide-react'
 
 const SWIPE_THRESHOLD = 40
+// More photos than this: no dots (as on the property cards)
+const MAX_DOTS = 10
 
 export default function AnalysisPropertyGallery({
   property,
@@ -84,7 +86,7 @@ export default function AnalysisPropertyGallery({
               aria-label="התמונה הקודמת"
               onClick={() => go(-1)}
             >
-              <ChevronRight size={expanded ? 28 : 20} aria-hidden="true" />
+              <ChevronRight size={28} strokeWidth={expanded ? 2 : 2.25} aria-hidden="true" />
             </button>
             <button
               className="analysis-gallery-arrow is-next"
@@ -92,7 +94,7 @@ export default function AnalysisPropertyGallery({
               aria-label="התמונה הבאה"
               onClick={() => go(1)}
             >
-              <ChevronLeft size={expanded ? 28 : 20} aria-hidden="true" />
+              <ChevronLeft size={28} strokeWidth={expanded ? 2 : 2.25} aria-hidden="true" />
             </button>
             <span className="analysis-gallery-counter" aria-live="polite">
               {current + 1}/{count}
@@ -154,11 +156,21 @@ export default function AnalysisPropertyGallery({
             onClick={() => onToggleSaved(property._id)}
           >
             {isPending
-              ? <Loader2 className="animate-spin" size={19} aria-hidden="true" />
-              : <Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />}
+              ? <Loader2 className="animate-spin" size={23} aria-hidden="true" />
+              : <Bookmark size={23} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />}
           </button>
         )}
         {renderGalleryControls()}
+        {count > 1 && count <= MAX_DOTS && (
+          <div className="analysis-gallery-dots" aria-hidden="true">
+            {available.map((url, dotIndex) => (
+              <span
+                key={url}
+                className={dotIndex === current ? 'is-active' : ''}
+              />
+            ))}
+          </div>
+        )}
         {src && (
           <button
             ref={expandButtonRef}
@@ -167,7 +179,7 @@ export default function AnalysisPropertyGallery({
             aria-label="הגדלת תמונת הנכס"
             onClick={() => setIsExpanded(true)}
           >
-            <Maximize2 size={17} aria-hidden="true" />
+            <Maximize2 size={20} aria-hidden="true" />
           </button>
         )}
       </div>
