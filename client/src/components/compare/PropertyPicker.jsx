@@ -39,6 +39,8 @@ function shortLabel(property) {
  * with the arrow, or paste a Yad2 link. A single "הוספה" button handles all.
  * hasSaved / savedFailed: whether the user has saved properties, and
  * whether they failed to load; they explain a list with nothing to add.
+ * emptyNotice: a message for the line under the bar while it has no other
+ * message (e.g. no saved properties).
  */
 export default function PropertyPicker({
   properties,
@@ -46,6 +48,7 @@ export default function PropertyPicker({
   maxProperties = 3,
   hasSaved = false,
   savedFailed = false,
+  emptyNotice = null,
   onAdd,
   onReplace,
   onAddFromLink,
@@ -258,7 +261,7 @@ export default function PropertyPicker({
               role="combobox"
               autoComplete="off"
               spellCheck="false"
-              placeholder="חיפוש לפי עיר, שכונה או כתובת, או הדבקת קישור מיד 2"
+              placeholder="הוספת נכס: חיפוש לפי עיר, שכונה או כתובת, או קישור מיד 2"
               value={query}
               disabled={isLoading}
               dir={isLink ? 'ltr' : undefined}
@@ -374,6 +377,9 @@ export default function PropertyPicker({
         >
           {lineText}
         </NoticeLine>
+        {emptyNotice && !lineText && (
+          <NoticeLine tone="info">{emptyNotice}</NoticeLine>
+        )}
       </form>
 
       {activeLimit && (
@@ -394,8 +400,9 @@ export default function PropertyPicker({
 }
 
 /**
- * The add field while the page loads: its label as it is, and grey bars in
- * place of the field, the add button and the line under them.
+ * The add field while the page loads: the bar as it is, with grey bars in
+ * place of the field and the add button (the line under the bar is empty
+ * until a message comes).
  */
 export function PropertyPickerSkeleton() {
   return (
@@ -403,12 +410,9 @@ export function PropertyPickerSkeleton() {
       <div className="compare-picker-form">
         <label>הוספת נכס להשוואה</label>
         <div className="compare-picker-controls">
-          <Skeleton className="compare-picker-skeleton-field" height={46} radius={11} />
-          <Skeleton width={46} height={46} radius={11} />
+          <Skeleton className="compare-picker-skeleton-field" height={48} radius={12} />
+          <Skeleton width={48} height={48} radius={12} />
         </div>
-        <p className="compare-picker-skeleton-help">
-          <Skeleton width="62%" height={14} />
-        </p>
       </div>
     </div>
   )
