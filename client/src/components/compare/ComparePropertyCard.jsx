@@ -1,13 +1,7 @@
 import { Building2, X } from 'lucide-react'
 import PropertyCard from '../common/PropertyCard'
-import { InfoHint, RentHint } from '../common/RentHint'
+import { ExpensesHint, RentHint } from '../common/RentHint'
 import Skeleton from '../common/Skeleton'
-
-const EXPENSES_LINES = [
-  'עלויות שוטפות החלות על בעל הנכס בתקופת ההשכרה.',
-  'לדוגמה: ביטוח מבנה, תחזוקה ותיקונים, דמי ניהול, ועד בית וארנונה כשאינם על השוכר.',
-]
-
 
 export default function ComparePropertyCard({
   property,
@@ -98,13 +92,7 @@ export default function ComparePropertyCard({
             <label htmlFor={`expenses-${property.id}`}>
               הוצאות חודשיות
             </label>
-            <InfoHint
-              label="מה הן הוצאות חודשיות?"
-              title="הוצאות חודשיות"
-              lines={EXPENSES_LINES}
-              note="אינן כוללות החזרי משכנתה ומסים."
-              align="label"
-            />
+            <ExpensesHint />
           </div>
           <input
             id={`expenses-${property.id}`}

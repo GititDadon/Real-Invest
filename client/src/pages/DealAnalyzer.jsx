@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Download, Loader2, X } from 'lucide-react'
 import Notice, { NoticeLine } from '../components/common/Notice'
+import { DEFAULT_MONTHLY_EXPENSES } from '../components/common/RentHint'
 import PropertySelector from '../components/analysis/PropertySelector'
 import InvestmentForm from '../components/analysis/InvestmentForm'
 import InvestmentMetrics from '../components/analysis/InvestmentMetrics'
@@ -105,7 +106,7 @@ function buildInitialInputs(property, profileEquity) {
     rentSource: 'estimate',
     monthlyExpenses: property?.monthlyOperatingExpenses
       ?? property?.monthlyExpenses
-      ?? 450,
+      ?? DEFAULT_MONTHLY_EXPENSES,
     interestRate: 4.5,
     mortgageYears: 25,
   }
