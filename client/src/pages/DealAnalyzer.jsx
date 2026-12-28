@@ -856,16 +856,14 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       </span>
     </NoticeLine>
   ) : savedProperties.length ? (
-    <NoticeLine tone="info">
-      <span>בחרו נכס מהרשימה, או הדביקו קישור מיד 2 לניתוח בלי לשמור.</span>
-    </NoticeLine>
+    <Notice tone="warning">
+      בחרו נכס מהרשימה, או הדביקו קישור מיד 2 לניתוח.
+    </Notice>
   ) : (
-    <NoticeLine tone="info">
-      <span>
-        עוד לא שמרתם נכסים. סמנו נכסים <Link to="/dashboard">בדשבורד</Link> כדי שיופיעו כאן,
-        או הדביקו קישור מיד 2 לניתוח בלי לשמור.
-      </span>
-    </NoticeLine>
+    <Notice tone="warning">
+      עוד לא שמרתם נכסים. סמנו נכסים <Link to="/dashboard">בדשבורד</Link> כדי שיופיעו כאן,
+      או הדביקו קישור מיד 2 לניתוח.
+    </Notice>
   )
 
   const exportNotice = exportError && (

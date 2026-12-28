@@ -59,7 +59,7 @@
   border-radius: 16px;
 }
 
-/* The glass itself, behind the parts (see variables.css) */
+/* The glass itself, behind the parts (see tailwind.config.js) */
 .properties-controls::before {
   content: '';
   position: absolute;
@@ -259,7 +259,7 @@
   margin: 2rem 0 0.5rem;
 }
 
-/* "Load more": the filter bar's glass (variables.css), with the corners of
+/* "Load more": the filter bar's glass (tailwind.config.js), with the corners of
    the other buttons */
 .properties-more-btn {
   position: relative;

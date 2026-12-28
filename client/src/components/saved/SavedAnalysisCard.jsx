@@ -44,9 +44,9 @@ function lineY(x) {
 }
 
 /**
- * The line with a dot at the analysis's score; "ציון X" shows only while
- * pointing at the dot (or on keyboard focus). Near an edge the bubble
- * opens inward, so the card does not cut it.
+ * The line with a dot at the analysis's score; "ציון X" shows above the dot
+ * while pointing anywhere on the chart (or on keyboard focus on the dot).
+ * Near an edge the bubble opens inward, so the card does not cut it.
  */
 function ScoreChart({ score }) {
   const hasScore = typeof score === 'number' && !Number.isNaN(score)

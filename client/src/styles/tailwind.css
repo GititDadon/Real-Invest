@@ -1,0 +1,5 @@
+/* Tailwind: the design tokens as CSS variables (tailwind.config.js),
+   then any utility the code uses. No global reset: global.css is the base. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
