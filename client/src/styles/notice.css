@@ -82,6 +82,13 @@
   color: var(--notice-tone);
 }
 
+/* A link in the text: underlined, in the text's colour */
+.notice .notice-text a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 /* Content under the text, such as choices */
 .notice-extra {
   display: grid;

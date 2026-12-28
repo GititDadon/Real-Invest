@@ -42,7 +42,7 @@ which the component imports. They do not depend on any page's CSS.
 | Kind | When | Colour | Background | Border | Icon |
 |---|---|---|---|---|---|
 | `info` | What is missing and what to do next | `--primary` | `--primary-light` | `#c9dbd3` | "i" |
-| `warning` | A decision is needed before going on (e.g. the comparison is full) | `--warning` | `--warning-bg` | `#e6cba2` | "i" |
+| `warning` | A decision is needed before going on (e.g. the comparison is full, or no property is selected yet) | `--warning` | `--warning-bg` | `#e6cba2` | "i" |
 | `error` | Something failed | `--danger` | `--danger-bg` | `#edc3c3` | "!" |
 | `success` | Something worked | `--success` | `--success-bg` | `#bfdccd` | ✓ |
 
@@ -109,15 +109,29 @@ These are the page-specific choices made while reviewing it:
   loads: lighter, with a slower, softer light, not clickable, hidden from
   screen readers. The Deal Analyzer with no property does the same: all but
   the picker (label, field, + and the line under it) as while it loads.
-- **Saved properties, none selected:** the same, with the line "בחרו נכס
-  מהרשימה, או הדביקו קישור מיד 2 להשוואה בלי לשמור." (as on the Deal
-  Analyzer). Compare has no dashed box for an empty comparison any more.
+- **Saved properties, none selected:** the same, but in place of the line a
+  `warning` notice with no title: "בחרו נכס מהרשימה, או הדביקו קישור מיד 2
+  להשוואה." (as on the Deal Analyzer; approved on 2026-12-28). Compare has no
+  dashed box for an empty comparison any more.
 - **A plot has no rent:** the table and the chart both show "לא רלוונטי למגרש",
   with a "?" that explains why. The chart is always shown, with no message in
   its place.
 - **Nothing to add from the list:** the list opens and says why.
 - **Success messages:** "הנכס ב… נוסף להשוואה." and
   "הנכס ב… נוסף במקום הנכס ב…".
+
+## Decisions on the Deal Analyzer (ניתוח השקעה)
+
+Approved on 2026-12-28.
+
+- **No property selected:** a `warning` notice with no title under the picker,
+  in place of a line, and below it the page as it looks while it loads (as on
+  Compare). With saved properties: "בחרו נכס מהרשימה, או הדביקו קישור מיד 2
+  לניתוח." With none: "עוד לא שמרתם נכסים. סמנו נכסים בדשבורד כדי שיופיעו
+  כאן, או הדביקו קישור מיד 2 לניתוח.", with a link to the dashboard,
+  underlined in the notice's colour.
+- **Saved properties failed to load:** a red line with "ניסיון נוסף" (no
+  change).
 
 ## Decisions on the dashboard
 

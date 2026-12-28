@@ -39,8 +39,8 @@ function shortLabel(property) {
  * with the arrow, or paste a Yad2 link. A single "הוספה" button handles all.
  * hasSaved / savedFailed: whether the user has saved properties, and
  * whether they failed to load; they explain a list with nothing to add.
- * emptyNotice: a message for the line under the bar while it has no other
- * message (e.g. no saved properties).
+ * emptyNotice: a message (a Notice or a NoticeLine) under the bar while the
+ * line has no other message (e.g. no saved properties).
  */
 export default function PropertyPicker({
   properties,
@@ -377,9 +377,7 @@ export default function PropertyPicker({
         >
           {lineText}
         </NoticeLine>
-        {emptyNotice && !lineText && (
-          <NoticeLine tone="info">{emptyNotice}</NoticeLine>
-        )}
+        {!lineText && emptyNotice}
       </form>
 
       {activeLimit && (

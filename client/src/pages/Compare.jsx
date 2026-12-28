@@ -15,7 +15,7 @@ import ComparePropertyCard, {
 import PropertyPicker, {
   PropertyPickerSkeleton,
 } from '../components/compare/PropertyPicker'
-import Notice from '../components/common/Notice'
+import Notice, { NoticeLine } from '../components/common/Notice'
 import Skeleton, { SkeletonStatus } from '../components/common/Skeleton'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
@@ -339,12 +339,16 @@ function CompareContent({ savedProperties, loadFailed }) {
         hasSaved={savedProperties.length > 0}
         savedFailed={loadFailed}
         emptyNotice={!loadFailed && !properties.length && (savedProperties.length ? (
-          <span>בחרו נכס מהרשימה, או הדביקו קישור מיד 2 להשוואה בלי לשמור.</span>
+          <Notice tone="warning">
+            בחרו נכס מהרשימה, או הדביקו קישור מיד 2 להשוואה.
+          </Notice>
         ) : (
-          <span>
-            עוד אין נכסים להשוואה. שמרו נכסים <Link to="/dashboard">מהדשבורד</Link> או{' '}
-            <Link to="/properties">ממאגר הנכסים</Link>, או הדביקו קישור מיד 2.
-          </span>
+          <NoticeLine tone="info">
+            <span>
+              עוד אין נכסים להשוואה. שמרו נכסים <Link to="/dashboard">מהדשבורד</Link> או{' '}
+              <Link to="/properties">ממאגר הנכסים</Link>, או הדביקו קישור מיד 2.
+            </span>
+          </NoticeLine>
         ))}
         onAdd={addProperty}
         onReplace={replaceProperty}
