@@ -52,7 +52,7 @@ const chartMetrics = [
 // loaded, showing itself with grey bars in place of the data meanwhile.
 // It always opens at the top, also when it comes back as it was left.
 // When they load after a failure (the refresh icon), the page starts again
-// (key), from the kept page or the property saved last.
+// (key), from the kept page or empty.
 export default function Compare() {
   const { savedProperties, status } = useSavedProperties()
 
@@ -83,7 +83,7 @@ function CompareContent({ savedProperties, loadFailed }) {
     reload: reloadSaved,
   } = useSavedProperties()
   // The page as the user left it in this tab, if they changed anything
-  // (see compareSession.js); otherwise only the property saved last
+  // (see compareSession.js); otherwise no property
   const [sessionKeys] = useState(() => compareSessionKeys(user))
   const [kept] = useState(() => readCompareState(sessionKeys.state, {
     maxProperties: MAX_PROPERTIES,
@@ -92,7 +92,7 @@ function CompareContent({ savedProperties, loadFailed }) {
   const [rentCache] = useState(() => createRentEstimateCache(sessionKeys.rent))
   const [selectedIds, setSelectedIds] = useState(() => kept
     ? restoreSelection(kept, savedProperties)
-    : defaultSelection(savedProperties))
+    : defaultSelection())
   const [monthlyInputs, setMonthlyInputs] = useState(() => kept?.monthlyInputs ?? {})
   const [chartMetric, setChartMetric] = useState(() => kept?.chartMetric ?? chartMetrics[0].key)
   const [activeId, setActiveId] = useState(null)

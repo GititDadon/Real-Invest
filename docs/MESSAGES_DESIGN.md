@@ -113,6 +113,10 @@ These are the page-specific choices made while reviewing it:
   `warning` notice with no title: "בחרו נכס מהרשימה, או הדביקו קישור מיד 2
   להשוואה." (as on the Deal Analyzer; approved on 2026-12-28). Compare has no
   dashed box for an empty comparison any more.
+- **On entering:** no property is selected (not the one saved last), so the
+  page opens with this notice. From the first change it is kept in the tab
+  as it was left, with properties or without, also between pages; closing
+  the tab or logging out empties it again (approved on 2026-12-28).
 - **A plot has no rent:** the table and the chart both show "לא רלוונטי למגרש",
   with a "?" that explains why. The chart is always shown, with no message in
   its place.

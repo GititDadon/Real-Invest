@@ -1,7 +1,7 @@
 // The Compare page as the user left it, kept in this tab only
 // (sessionStorage), so a return to the page shows the same comparison.
 // It is kept only from the user's first change on the page; until then the
-// page starts from its default. Closing the tab forgets it, and logging
+// page starts from its default, with no property. Closing the tab forgets it, and logging
 // out (or a session that ended) clears it. The Yad2 rent estimates are
 // kept beside it, so a return does not look them up again.
 // Storage can throw (private mode, storage disabled or full), so every
@@ -91,9 +91,12 @@ export function writeCompareState(key, state) {
   })
 }
 
-/** Without a kept page: only the property saved last (the list is newest first). */
-export function defaultSelection(savedProperties) {
-  return savedProperties.slice(0, 1).map(property => property.id)
+/**
+ * Without a kept page: no property. The page shows the message under the
+ * picker until the user adds one.
+ */
+export function defaultSelection() {
+  return []
 }
 
 /**
