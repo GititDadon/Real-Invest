@@ -42,9 +42,19 @@
   max-width: var(--content-max-width);
   margin: 0 auto;
   padding: 0 18px;
-  display: flex;
+  /* Three columns: the logo, the pages in the exact middle, the account */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 36px;
+  column-gap: 16px;
+}
+
+.tn-inner > .tn-brand {
+  justify-self: start;
+}
+
+.tn-inner > .tn-user {
+  justify-self: end;
 }
 
 /* ---------- Logo: the towers and the name in one line ---------- */
@@ -259,7 +269,9 @@
     margin-inline: 10px;
   }
 
+  /* No pages in the bar: back to one row (menu, logo, account at the end) */
   .tn-inner {
+    display: flex;
     padding: 0 8px;
     gap: 10px;
   }
