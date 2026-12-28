@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MortgageCalculator from './MortgageCalculator'
-import { RentHint, RentSuggestion } from '../common/RentHint'
+import { ExpensesHint, RentHint, RentSuggestion } from '../common/RentHint'
 import { NoticeLine } from '../common/Notice'
 
 const fields = [
@@ -96,6 +96,13 @@ export default function InvestmentForm({
                   searching={rent.searching}
                   land={rent.land}
                 />
+              </div>
+            ) : key === 'monthlyExpenses' ? (
+              <div className="rent-label">
+                <label className="analysis-field-label" htmlFor={`analysis-${key}`}>
+                  {label}
+                </label>
+                <ExpensesHint amount={values.monthlyExpenses} showDefault />
               </div>
             ) : (
               <label className="analysis-field-label" htmlFor={`analysis-${key}`}>

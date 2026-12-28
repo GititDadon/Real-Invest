@@ -198,6 +198,38 @@ export function InfoHint({
   )
 }
 
+// The monthly expenses a new analysis starts with (an average amount)
+export const DEFAULT_MONTHLY_EXPENSES = 450
+
+const EXPENSES_LINES = [
+  'עלויות שוטפות החלות על בעל הנכס בתקופת ההשכרה.',
+  'לדוגמה: ביטוח מבנה, תחזוקה ותיקונים, דמי ניהול, ועד בית וארנונה כשאינם על השוכר.',
+]
+
+/**
+ * The question mark next to "monthly expenses": what they are. With
+ * showDefault (the analysis page), a line about the default amount is added,
+ * only while the field holds that amount.
+ */
+export function ExpensesHint({ amount, showDefault = false }) {
+  const isDefault = showDefault && Number(amount) === DEFAULT_MONTHLY_EXPENSES
+  const lines = isDefault
+    ? [
+        ...EXPENSES_LINES,
+        `ברירת המחדל היא ${DEFAULT_MONTHLY_EXPENSES} ₪ לחודש, לפי חישוב ממוצע. אפשר לשנות את הסכום בשדה.`,
+      ]
+    : EXPENSES_LINES
+  return (
+    <InfoHint
+      label="מה הן הוצאות חודשיות?"
+      title="הוצאות חודשיות"
+      lines={lines}
+      note="אינן כוללות החזרי משכנתה ומסים."
+      align="label"
+    />
+  )
+}
+
 /**
  * The question mark next to "monthly rent": explains where the amount comes
  * from. source: 'estimate' | 'user' | 'saved'; amount: the rent shown ('' if empty).
