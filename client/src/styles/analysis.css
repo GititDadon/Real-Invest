@@ -845,7 +845,7 @@
 
 /* A saved property's mark is filled gold */
 .analysis-gallery-save[aria-pressed='true'] {
-  color: #E2BA76;
+  color: var(--bookmark);
 }
 
 .analysis-gallery-save:disabled {

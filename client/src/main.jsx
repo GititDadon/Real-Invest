@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import '@fontsource-variable/heebo'
 import '@fontsource-variable/inter'
 
+import './styles/tailwind.css'
 import './styles/global.css'
 import './styles/components.css'
 import './styles/animations.css'

@@ -53,7 +53,7 @@
   transform: rotate(180deg);
 }
 
-/* The open list: frosted glass (variables.css), opening with a short fade */
+/* The open list: frosted glass (tailwind.config.js), opening with a short fade */
 .filter-select-list {
   position: absolute;
   inset-inline: 0;

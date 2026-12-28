@@ -297,7 +297,7 @@
 }
 
 .compare-save-button.is-saved {
-  color: #E2BA76;
+  color: var(--bookmark);
 }
 
 .compare-save-button:disabled {
@@ -2401,7 +2401,7 @@ body:has(.compare-viewer[open]) {
 
 /* ------------------------------------------------------------------
    The add field in glass, as the filter bars of the property pool and
-   the history (the glass on ::before, see variables.css): the field is a
+   the history (the glass on ::before, see tailwind.config.js): the field is a
    part of the glass with no box of its own, the + button sits inside it,
    and the open list is frosted glass.
    ------------------------------------------------------------------ */

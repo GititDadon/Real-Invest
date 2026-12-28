@@ -6,7 +6,7 @@
 .notice {
   --notice-tone: var(--primary);
   --notice-bg: var(--primary-light);
-  --notice-line: #c9dbd3;
+  --notice-line: var(--info-border);
 
   display: flex;
   align-items: flex-start;
@@ -21,19 +21,19 @@
 .notice.is-warning {
   --notice-tone: var(--warning);
   --notice-bg: var(--warning-bg);
-  --notice-line: #e6cba2;
+  --notice-line: var(--warning-border);
 }
 
 .notice.is-error {
   --notice-tone: var(--danger);
   --notice-bg: var(--danger-bg);
-  --notice-line: #edc3c3;
+  --notice-line: var(--danger-border);
 }
 
 .notice.is-success {
   --notice-tone: var(--success);
   --notice-bg: var(--success-bg);
-  --notice-line: #bfdccd;
+  --notice-line: var(--success-border);
 }
 
 .notice-icon {

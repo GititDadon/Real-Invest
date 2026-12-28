@@ -44,7 +44,7 @@
 }
 
 /* Filter bar, as on the property pool: one panel of glass over the whole
-   width of the cards (the glass on ::before, see variables.css), its parts
+   width of the cards (the glass on ::before, see tailwind.config.js), its parts
    with no boxes of their own and a fine line between them. Right to left:
    the city menu, the sort buttons as a soft switch in the glass and, while
    anything differs from the default, the reset icon. */
