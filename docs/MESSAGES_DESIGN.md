@@ -7,6 +7,8 @@ styles until they move to it.
 
 The approved mockup, case by case (today vs. proposed), is in
 [design/compare-messages-mockup.html](design/compare-messages-mockup.html).
+The colours, sizes and other shared values are in
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (source: `client/tailwind.config.js`).
 
 ## Components
 
@@ -41,10 +43,10 @@ which the component imports. They do not depend on any page's CSS.
 
 | Kind | When | Colour | Background | Border | Icon |
 |---|---|---|---|---|---|
-| `info` | What is missing and what to do next | `--primary` | `--primary-light` | `#c9dbd3` | "i" |
-| `warning` | A decision is needed before going on (e.g. the comparison is full, or no property is selected yet) | `--warning` | `--warning-bg` | `#e6cba2` | "i" |
-| `error` | Something failed | `--danger` | `--danger-bg` | `#edc3c3` | "!" |
-| `success` | Something worked | `--success` | `--success-bg` | `#bfdccd` | ✓ |
+| `info` | What is missing and what to do next | `--primary` | `--primary-light` | `--info-border` | "i" |
+| `warning` | A decision is needed before going on (e.g. the comparison is full, or no property is selected yet) | `--warning` | `--warning-bg` | `--warning-border` | "i" |
+| `error` | Something failed | `--danger` | `--danger-bg` | `--danger-border` | "!" |
+| `success` | Something worked | `--success` | `--success-bg` | `--success-border` | ✓ |
 
 A success is shown only as a `NoticeLine` under the field it belongs to. It
 fades out after 7 seconds.
