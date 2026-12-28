@@ -392,6 +392,12 @@
   border-radius: 50%;
 }
 
+/* Pointing anywhere on the chart is like pointing at the dot */
+.saved-score-chart:has(.saved-score-dot) {
+  cursor: pointer;
+}
+
+.saved-score-chart:hover .saved-score-dot,
 .saved-score-dot:hover,
 .saved-score-dot:focus-visible {
   transform: scale(1.2);
@@ -435,6 +441,7 @@
   font-weight: 700;
 }
 
+.saved-score-chart:hover .saved-tip,
 .saved-score-dot:hover .saved-tip,
 .saved-score-dot:focus-visible .saved-tip,
 .saved-cashflow:hover .saved-tip,
@@ -464,6 +471,7 @@
   right: 8px;
 }
 
+.saved-score-chart:hover .saved-score-dot:is(.is-start, .is-end) .saved-tip,
 .saved-score-dot.is-start:is(:hover, :focus-visible) .saved-tip,
 .saved-score-dot.is-end:is(:hover, :focus-visible) .saved-tip {
   transform: translate(0, 0);
