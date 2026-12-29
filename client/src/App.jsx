@@ -5,7 +5,6 @@ import {
 } from 'react-router-dom'
 
 // Layouts
-import DashboardLayout from './components/layout/DashboardLayout'
 import PublicLayout from './components/layout/PublicLayout'
 import TopNavLayout from './components/layout/TopNavLayout'
 
@@ -40,23 +39,19 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
 
-        <Route element={<DashboardLayout />}>
+        {/* Every page has the navigation on top. The sidebar layout
+            (DashboardLayout) is no longer used. */}
+
+        <Route element={<TopNavLayout />}>
 
           <Route
             index
             element={<Navigate to="/dashboard" replace />}
           />
 
-          <Route path="/profile" element={<InvestorProfile />} />
-
-        </Route>
-
-        {/* Pages with the navigation on top (instead of the sidebar). To
-            move a page, move its route here. */}
-
-        <Route element={<TopNavLayout />}>
-
           <Route path="/dashboard" element={<Dashboard />} />
+
+          <Route path="/profile" element={<InvestorProfile />} />
 
           <Route path="/properties" element={<Properties />} />
 

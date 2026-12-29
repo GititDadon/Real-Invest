@@ -301,3 +301,15 @@
     animation: none;
   }
 }
+
+/* Pages locked until the required profile fields are saved (TopNav) */
+.tn-link.is-locked,
+.tn-menu-link.is-locked,
+.tn-brand.is-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tn-link.is-locked:hover {
+  color: inherit;
+}

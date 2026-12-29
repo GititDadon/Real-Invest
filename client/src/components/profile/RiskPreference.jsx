@@ -1,10 +1,12 @@
 import {
+  Shield,
   ShieldCheck,
   Scale,
   TrendingUp,
-  CheckCircle2,
+  Check,
   CalendarClock,
 } from 'lucide-react'
+import RequiredMark from './RequiredMark'
 
 const riskOptions = [
   {
@@ -12,7 +14,7 @@ const riskOptions = [
     title: 'סולידי',
     label: 'נמוכה',
     description: 'דגש על יציבות ושמירה על ההון',
-    icon: ShieldCheck,
+    icon: Shield,
   },
   {
     id: 'medium',
@@ -31,6 +33,12 @@ const riskOptions = [
 ]
 
 const yearOptions = [1, 5, 10, 15, 20, 30]
+
+// The numbers under the years line (1 to 50)
+const scaleMarks = [1, 10, 20, 30, 40, 50]
+
+// The risk meter: 50 fine ticks, rising a little from סולידי to דינמי
+const TICKS = Array.from({ length: 50 }, (_, i) => 8 + i * 0.28)
 
 export default function RiskPreference({
   risk,
@@ -57,176 +65,169 @@ export default function RiskPreference({
 
   const sliderProgress = (((years ?? 1) - 1) / 49) * 100
 
+  // The number under the line closest to the chosen years (within 2)
+  const closest = years === null ? null : scaleMarks.reduce((a, b) =>
+    Math.abs(b - years) < Math.abs(a - years) ? b : a
+  )
+  const nearMark = closest !== null && Math.abs(closest - years) <= 2 ? closest : null
+
   return (
-    <article className="profile-card risk-card">
+    <>
+      <section className="pf-section">
 
-      <div className="profile-card-heading">
-
-        <div className="profile-card-icon">
-          <ShieldCheck size={22} />
+        <div className="pf-section-head">
+          <div className="pf-section-icon">
+            <ShieldCheck size={18} />
+          </div>
+          <div>
+            <h2>פרופיל הסיכון שלי<RequiredMark /></h2>
+            <p>התאימו את אסטרטגיית ההשקעה להעדפות שלכם</p>
+          </div>
         </div>
 
-        <div>
-          <h2>פרופיל הסיכון שלי</h2>
-          <p>
-            התאימו את אסטרטגיית ההשקעה
-            להעדפות שלכם
-          </p>
-        </div>
+        {/* Risk options */}
 
-      </div>
+        <div
+          className="pf-tiles"
+          role="group"
+          aria-label="רמת סיכון"
+        >
 
-      {/* Risk options */}
+          {riskOptions.map(item => {
+            const Icon = item.icon
+            const isSelected = risk === item.id
 
-      <div
-        className="risk-options"
-        role="group"
-        aria-label="רמת סיכון"
-      >
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="pf-tile"
+                aria-pressed={isSelected}
+                onClick={() => onChange('riskTolerance', item.id)}
+              >
+                <span className="pf-tile-check" aria-hidden="true">
+                  <Check size={12} strokeWidth={3} />
+                </span>
 
-        {riskOptions.map(item => {
-          const Icon = item.icon
-          const isSelected = risk === item.id
+                <span className="pf-tile-icon" aria-hidden="true">
+                  <Icon size={18} />
+                </span>
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`risk-option ${
-                isSelected ? 'risk-selected' : ''
-              }`}
-              aria-pressed={isSelected}
-              onClick={() => onChange('riskTolerance', item.id)}
-            >
+                <strong>{item.title}</strong>
 
-              <div className="risk-check">
-                {isSelected && (
-                  <CheckCircle2 size={18} />
-                )}
-              </div>
-
-              <div className="risk-option-icon">
-                <Icon size={24} />
-              </div>
-
-              <h3>{item.title}</h3>
-
-              <p>{item.description}</p>
-
-            </button>
-          )
-        })}
-
-      </div>
-
-      {/* Dynamic risk meter */}
-
-      <div className="risk-meter">
-
-        <div className="risk-meter-heading">
-          <span>רמת סיכון מועדפת</span>
-
-          <strong className={`risk-label risk-${risk}`}>
-            {selectedRisk?.label || 'טרם נבחרה'}
-          </strong>
-        </div>
-
-        <div className="risk-meter-bars">
-
-          {[1, 2, 3, 4, 5].map(level => (
-            <span
-              key={level}
-              className={`risk-bar risk-bar-${level} ${
-                level <= riskLevel ? 'risk-active' : ''
-              }`}
-            />
-          ))}
+                <small>{item.description}</small>
+              </button>
+            )
+          })}
 
         </div>
 
-        <div className="risk-meter-labels">
-          <span>סולידי</span>
-          <span>דינמי</span>
-        </div>
+        {/* Risk meter */}
 
-      </div>
+        <div className="pf-meter">
 
-      {/* Investment period */}
+          <div className="pf-meter-head">
+            <span>רמת סיכון מועדפת</span>
+            <strong className={selectedRisk ? '' : 'is-empty'}>
+              {selectedRisk?.label || 'טרם נבחרה'}
+            </strong>
+          </div>
 
-      <div className="investment-period">
+          <div className="pf-ticks" aria-hidden="true">
+            {TICKS.map((height, i) => (
+              <i
+                key={i}
+                style={{ height }}
+                className={i < riskLevel * 10 ? 'is-on' : undefined}
+              />
+            ))}
+          </div>
 
-        <div className="investment-period-heading">
-          <CalendarClock size={22} />
-          <h3>טווח ההשקעה שלי</h3>
-        </div>
-
-        <div className="years-display">
-
-          <span>תקופת השקעה מתוכננת</span>
-
-          <strong>{years ?? '—'}</strong>
-
-          <span>שנים</span>
-
-          <small>{investmentPeriod}</small>
-
-        </div>
-
-        <div className="investment-slider-wrapper">
-
-          <input
-            type="range"
-            className="investment-slider"
-            min="1"
-            max="50"
-            step="1"
-            value={years ?? 1}
-            aria-valuetext={years == null ? 'טרם נבחר טווח' : years + ' שנים'}
-            aria-label="טווח השקעה בשנים"
-            style={{
-              '--slider-progress': `${sliderProgress}%`,
-            }}
-            onChange={(event) =>
-              onChange(
-                'investmentYears',
-                Number(event.target.value)
-              )
-            }
-          />
-
-          <div className="slider-labels">
-            <span>שנה אחת</span>
-            <span>10</span>
-            <span>20</span>
-            <span>50 שנים</span>
+          <div className="pf-scale">
+            <span>סולידי</span>
+            <span>דינמי</span>
           </div>
 
         </div>
 
+      </section>
+
+      {/* Investment period */}
+
+      <section className="pf-section">
+
+        <div className="pf-section-head">
+          <div className="pf-section-icon">
+            <CalendarClock size={18} />
+          </div>
+          <div>
+            <h2>טווח ההשקעה שלי<RequiredMark /></h2>
+            <p>תקופת השקעה מתוכננת</p>
+          </div>
+        </div>
+
+        <div className="pf-years">
+          <strong>{years ?? '—'}</strong>
+          <span>{years === 1 ? 'שנה' : 'שנים'}</span>
+          <small className={years === null ? 'is-empty' : ''}>
+            {investmentPeriod}
+          </small>
+        </div>
+
+        <input
+          type="range"
+          className={`pf-slider ${years === null ? 'is-unset' : ''}`}
+          min="1"
+          max="50"
+          step="1"
+          value={years ?? 1}
+          aria-valuetext={years == null ? 'טרם נבחר טווח' : years === 1 ? 'שנה אחת' : years + ' שנים'}
+          aria-label="טווח השקעה בשנים"
+          style={{
+            '--slider-progress': `${years === null ? 0 : sliderProgress}%`,
+          }}
+          onChange={(event) =>
+            onChange(
+              'investmentYears',
+              Number(event.target.value)
+            )
+          }
+        />
+
+        {/* Each number stands under its own place on the line */}
+        <div className="pf-year-scale" aria-hidden="true">
+          {scaleMarks.map(mark => (
+            <span
+              key={mark}
+              className={mark === nearMark ? 'is-near' : undefined}
+              style={{ '--at': (mark - 1) / 49 }}
+            >
+              {mark === 1 ? 'שנה אחת' : mark === 50 ? '50 שנים' : mark}
+            </span>
+          ))}
+        </div>
+
         {/* Quick selection */}
 
-        <div className="year-options">
+        <div className="pf-chips">
 
           {yearOptions.map(year => (
             <button
               key={year}
               type="button"
-              className={`year-option ${
-                years === year ? 'year-selected' : ''
-              }`}
+              className="pf-chip"
               aria-pressed={years === year}
               onClick={() =>
                 onChange('investmentYears', year)
               }
             >
-              {year} שנים
+              {year === 1 ? 'שנה אחת' : `${year} שנים`}
             </button>
           ))}
 
         </div>
 
-      </div>
-
-    </article>
+      </section>
+    </>
   )
 }

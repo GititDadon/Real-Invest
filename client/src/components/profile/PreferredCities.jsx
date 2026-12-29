@@ -124,14 +124,14 @@ export default function PreferredCities({
   }
 
   return (
-    <article className="profile-card cities-card">
+    <section className="pf-section pf-cities">
 
       {/* Card heading */}
 
-      <div className="profile-card-heading">
+      <div className="pf-section-head">
 
-        <div className="profile-card-icon">
-          <MapPin size={22} />
+        <div className="pf-section-icon">
+          <MapPin size={18} />
         </div>
 
         <div>
@@ -402,6 +402,6 @@ export default function PreferredCities({
 
       </div>
 
-    </article>
+    </section>
   )
 }

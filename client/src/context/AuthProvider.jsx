@@ -83,9 +83,26 @@ export default function AuthProvider({ children }) {
     return newUser
   }
 
+  // Pages with unsaved changes (the investor profile) save them before logout
+  const beforeLogout = useRef(new Set())
+  const onBeforeLogout = useCallback((save) => {
+    beforeLogout.current.add(save)
+    return () => beforeLogout.current.delete(save)
+  }, [])
+
   // The properties page's kept filters, the kept comparison and the kept
-  // analysis go too: after a new login they start from their defaults
-  const logout = () => {
+  // analysis go too: after a new login they start from their defaults.
+  // Waits up to 5 seconds for pending saves, while the token is still valid.
+  const logout = async () => {
+    const saves = [...beforeLogout.current].map((save) =>
+      Promise.resolve().then(save).catch(() => {})
+    )
+    if (saves.length) {
+      await Promise.race([
+        Promise.all(saves),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ])
+    }
     setNotice('')
     accountToken.current = null
     authApi.logout()
@@ -103,6 +120,16 @@ export default function AuthProvider({ children }) {
     return updatedUser
   }
 
+  // The stored account, e.g. after another tab changed the profile
+  const reloadUser = async () => {
+    const session = accountToken.current
+    if (!session || session !== getToken()) throw new Error('Session changed')
+    const currentUser = await userApi.getMe()
+    if (session !== getToken()) throw new Error('Session changed')
+    setUser(currentUser)
+    return currentUser
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -114,7 +141,9 @@ export default function AuthProvider({ children }) {
         login,
         register,
         logout,
+        onBeforeLogout,
         updateInvestorProfile,
+        reloadUser,
       }}
     >
       {children}

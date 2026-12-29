@@ -57,6 +57,25 @@ export function completion(p) {
   return Math.round((100 * complete.filter(Boolean).length) / fields.length)
 }
 
+// Needed by the fit score and the analysis, with no default behind the scenes:
+// the other pages wait until these are saved. Zero equity counts as filled in.
+const REQUIRED = [
+  ['equity', 'הון עצמי', amountProvided],
+  ['investmentGoal', 'מטרת השקעה', (value) => goals.includes(value)],
+  ['riskTolerance', 'רמת סיכון', (value) => risks.includes(value)],
+  ['investmentYears', 'טווח השקעה', validYears],
+]
+
+/** The labels of the required fields that are missing, in page order. */
+export function missingRequired(profile) {
+  return REQUIRED.filter(([key, , valid]) => !valid(profile?.[key])).map(
+    ([, label]) => label,
+  )
+}
+
+// Fired when a link is pressed while the profile is incomplete
+export const PROFILE_REQUIRED_EVENT = 'realvest:profile-required'
+
 export function financialSummary(p) {
   const pair =
     amountProvided(p.budget) && amountProvided(p.equity) && p.equity <= p.budget
@@ -82,9 +101,35 @@ function diff(base, next) {
   )
 }
 
+// Fields that cannot be sent as they are. Budget and equity are held together,
+// because the server checks one against the other.
+function heldFields(p) {
+  const held = new Set(
+    amounts.filter((key) => p[key] != null && !amountProvided(p[key])),
+  )
+  if (
+    held.has('budget') ||
+    held.has('equity') ||
+    (p.equity != null && p.budget != null && p.equity > p.budget)
+  ) {
+    held.add('budget')
+    held.add('equity')
+  }
+  if (p.investmentYears != null && !validYears(p.investmentYears))
+    held.add('investmentYears')
+  if (p.investmentGoal && !goals.includes(p.investmentGoal))
+    held.add('investmentGoal')
+  if (p.riskTolerance && !risks.includes(p.riskTolerance))
+    held.add('riskTolerance')
+  if (!citiesValid(p.preferredCities)) held.add('preferredCities')
+  return held
+}
+
 // One pending snapshot at a time. Edits made during a request are rebased
 // on the actual server response, including a change back to the original value.
-export function createDraft(initial, save, message, recovery = {}) {
+// Invalid fields stay on screen and wait; the valid ones are saved meanwhile.
+// `reload` (optional) returns the stored profile, used after a 409 conflict.
+export function createDraft(initial, save, message, recovery = {}, reload) {
   let base = { preferredCities: [], ...initial }
   const restored = { ...base, ...recovery }
   let state = Object.keys(diff(base, restored)).length
@@ -98,9 +143,16 @@ export function createDraft(initial, save, message, recovery = {}) {
   let timer,
     saving = false,
     queued = false
+  const waiters = []
   function publish(profile, status, error = '') {
     state = { profile, status, error }
     listeners.forEach((fn) => fn())
+  }
+  function publishRebased(profile, error = '') {
+    if (!Object.keys(diff(base, profile)).length)
+      return publish(profile, 'saved')
+    const invalid = error || validationError(profile)
+    publish(profile, invalid ? 'error' : 'dirty', invalid)
   }
   function edit(key, value) {
     clearTimeout(timer)
@@ -118,22 +170,43 @@ export function createDraft(initial, save, message, recovery = {}) {
       return
     }
     const snapshot = state.profile
-    const patch = diff(base, snapshot)
-    if (!Object.keys(patch).length) return
+    const changes = diff(base, snapshot)
+    if (!Object.keys(changes).length) return
+    const held = heldFields(snapshot)
+    const patch = Object.fromEntries(
+      Object.entries(changes).filter(([key]) => !held.has(key)),
+    )
     const error = validationError(snapshot)
-    if (error) return publish(snapshot, 'error', error)
+    if (!Object.keys(patch).length) return publish(snapshot, 'error', error)
+    // Held fields keep their values on screen after the save
+    const kept = Object.fromEntries(
+      Object.keys(changes)
+        .filter((key) => held.has(key))
+        .map((key) => [key, snapshot[key]]),
+    )
     saving = true
-    publish(snapshot, 'saving')
+    publish(snapshot, 'saving', error)
     try {
       const user = await save(patch)
       const later = diff(snapshot, state.profile)
       base = { ...base, ...patch, ...user.investorProfile }
-      const profile = { ...base, ...later }
-      publish(
-        profile,
-        Object.keys(diff(base, profile)).length ? 'dirty' : 'saved',
-      )
+      publishRebased({ ...base, ...kept, ...later })
     } catch (err) {
+      if (err?.response?.status === 409 && reload) {
+        // Someone else changed the stored profile: show it, with this tab's changes on top
+        try {
+          const before = state.profile
+          const local = diff(base, before)
+          base = { ...base, ...(await reload()) }
+          queued = false
+          return publishRebased(
+            { ...base, ...local, ...diff(before, state.profile) },
+            message(err),
+          )
+        } catch {
+          /* fall back to keeping the local picture */
+        }
+      }
       if (!Object.keys(diff(base, state.profile)).length) {
         publish(state.profile, 'idle')
       } else if (snapshot === state.profile) {
@@ -146,6 +219,7 @@ export function createDraft(initial, save, message, recovery = {}) {
         queued = false
         await flush()
       }
+      if (!saving) waiters.splice(0).forEach((resolve) => resolve())
     }
   }
   return {
@@ -158,6 +232,11 @@ export function createDraft(initial, save, message, recovery = {}) {
     pending: () => saving || Object.keys(diff(base, state.profile)).length > 0,
     edit,
     flush,
+    // Saves now and resolves once nothing is in flight (before logout)
+    async settle() {
+      await flush()
+      if (saving) await new Promise((resolve) => waiters.push(resolve))
+    },
     warn: (error) => publish(state.profile, state.status, error),
   }
 }

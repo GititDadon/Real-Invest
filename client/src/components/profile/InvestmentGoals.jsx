@@ -3,8 +3,9 @@ import {
   Coins,
   TrendingUp,
   ChartPie,
-  CheckCircle2,
+  Check,
 } from 'lucide-react'
+import RequiredMark from './RequiredMark'
 
 const goals = [
   {
@@ -32,23 +33,20 @@ export default function InvestmentGoals({
   onChange,
 }) {
   return (
-    <article className="profile-card investment-goals">
+    <section className="pf-section">
 
-      <div className="profile-card-heading">
-
-        <div className="profile-card-icon">
-          <Target size={22} />
+      <div className="pf-section-head">
+        <div className="pf-section-icon">
+          <Target size={18} />
         </div>
-
         <div>
-          <h2>מטרות ההשקעה שלי</h2>
+          <h2>מטרות ההשקעה שלי<RequiredMark /></h2>
           <p>מה תרצו להשיג באמצעות ההשקעה שלכם?</p>
         </div>
-
       </div>
 
       <div
-        className="goals-grid"
+        className="pf-tiles"
         role="group"
         aria-label="מטרת השקעה"
       >
@@ -61,44 +59,27 @@ export default function InvestmentGoals({
             <button
               key={item.id}
               type="button"
-              className={`goal-option ${
-                isSelected ? 'goal-selected' : ''
-              }`}
+              className="pf-tile"
               aria-pressed={isSelected}
               onClick={() => onChange('investmentGoal', item.id)}
             >
+              <span className="pf-tile-check" aria-hidden="true">
+                <Check size={12} strokeWidth={3} />
+              </span>
 
-              <div className="goal-check">
-                {isSelected && (
-                  <CheckCircle2 size={20} />
-                )}
-              </div>
+              <span className="pf-tile-icon" aria-hidden="true">
+                <Icon size={18} />
+              </span>
 
-              <div className="goal-icon">
-                <Icon size={26} />
-              </div>
+              <strong>{item.title}</strong>
 
-              <h3>{item.title}</h3>
-
-              <p>{item.description}</p>
-
+              <small>{item.description}</small>
             </button>
           )
         })}
 
       </div>
 
-      {goal && (
-        <div className="goal-selection-message">
-          <CheckCircle2 size={18} />
-
-          <span>
-            מטרת ההשקעה שנבחרה:{' '}
-            {goals.find(item => item.id === goal)?.title}
-          </span>
-        </div>
-      )}
-
-    </article>
+    </section>
   )
 }
