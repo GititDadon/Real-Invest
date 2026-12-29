@@ -1,166 +1,214 @@
-.verdict,
-.plan,
-.fit {
+/* The advisor's overview parts, in the site's style (see
+   InvestmentAdvisor.css for the panel). Rules start with
+   :global(dialog.rv-advisor): the dashboard's general rules for headings,
+   paragraphs and buttons are not to reach the advisor. */
+
+/* ---------- The verdict: a card with the headline and the ring ---------- */
+:global(dialog.rv-advisor) .verdict {
   display: grid;
-  gap: 10px;
-  border-radius: 18px;
+  gap: 12px;
   padding: 18px;
-  font-size: 15px;
-  line-height: 1.5;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(20, 37, 35, 0.04),
+    0 10px 24px -14px rgba(20, 37, 35, 0.18);
 }
-.verdict {
-  background: var(--paper, #fff);
-  border: 1px solid var(--line, #e2e6e3);
-  color: var(--ink, #182625);
-  gap: 14px;
-  padding: 20px;
-}
-.verdict.verdict small {
-  color: #616966;
-  font-size: 13px;
-  line-height: 1.45;
-}
-.insights {
-  margin: 0;
-  padding-inline-start: 1.2em;
-  line-height: 1.55;
-}
-.insights li + li {
-  margin-block-start: 4px;
-}
-.confidence summary {
-  width: fit-content;
-  color: #616966;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.verdict.verdict h3 {
-  color: inherit;
-  margin-block-start: 4px;
-  line-height: 1.25;
-}
-.summary,
-.plan label {
-  display: flex;
-  justify-content: space-between;
+:global(dialog.rv-advisor) .summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
-.score {
+:global(dialog.rv-advisor) .summary small { color: var(--text-muted); font-size: 12.5px; }
+:global(dialog.rv-advisor) .summary small + small { color: var(--primary); font-weight: 600; }
+:global(dialog.rv-advisor) .summary h3 {
+  margin-top: 4px;
+  color: var(--primary-dark);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* The analysis page's ring, without the border the dashboard card gives it */
+:global(dialog.rv-advisor) .summary :global(.rd-fit-ring) {
+  padding: 0;
+  border: 0;
+}
+:global(dialog.rv-advisor) .summary :global(.rd-fit-ring-dial) { width: 84px; height: 84px; }
+:global(dialog.rv-advisor) .summary :global(.rd-fit-ring b) { font-size: 24px; }
+
+:global(dialog.rv-advisor) .insights {
   display: grid;
-  place-content: center;
-  flex: 0 0 74px;
-  height: 74px;
-  border: 2px solid var(--pine);
-  color: var(--pine);
-  border-radius: 50%;
-  text-align: center;
-  line-height: 1.1;
-}
-.score b {
-  font-size: 27px;
-  font-variant-numeric: tabular-nums;
-}
-.score span {
-  font-size: 12px;
-  color: #616966;
-}
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-block: 13px;
-  border-block: 1px solid var(--line);
-  gap: 6px;
-}
-.metrics > div {
-  display: grid;
-  align-content: start;
-}
-.metrics b {
-  color: var(--pine);
-  font-size: clamp(15px, 4.4vw, 19px);
-  font-variant-numeric: tabular-nums;
-}
-.plan {
-  border: 1px solid var(--line);
-  gap: 5px;
-}
-.plan label {
-  margin-bottom: 5px;
-  font-weight: 600;
-}
-.plan select {
-  font: inherit;
-  background: var(--wash);
-  color: var(--pine);
-  border: 1px solid var(--line);
-  padding: 6px 9px;
-  border-radius: 10px;
-}
-.plan strong {
-  font-size: 26px;
-  line-height: 1.2;
-  color: var(--pine);
-}
-.plan summary {
-  color: var(--pine);
-  padding-block: 6px;
-  font-weight: 650;
-}
-.plan details p {
-  padding-bottom: 6px;
-}
-.fit {
-  background: var(--wash);
-  gap: 6px;
-}
-@media (max-width: 360px) {
-  .verdict,
-  .plan,
-  .fit {
-    padding: 12px;
-  }
-  .metrics.metrics small {
-    font-size: 12px;
-  }
-  .score {
-    flex-basis: 60px;
-    height: 60px;
-  }
-}
-.explain,
-.profile {
-  display: grid;
-  gap: 8px;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.55;
 }
-.explain summary,
-.profile a {
-  color: var(--pine);
-  font-weight: 650;
-  padding-block: 8px;
+:global(dialog.rv-advisor) .insights li { display: flex; gap: 9px; }
+:global(dialog.rv-advisor) .insights li::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  opacity: 0.55;
 }
-.profile a {
-  text-decoration: underline;
+
+/* The numbers: lines only, as on the dashboard cards */
+:global(dialog.rv-advisor) .metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 11px 0;
+  border-block: 1px solid #eeebe4;
+  text-align: center;
 }
-.response {
-  scroll-margin-block-start: 12px;
-}
-.response p:first-child {
-  font-size: 17px;
+:global(dialog.rv-advisor) .metrics > div { display: grid; align-content: start; gap: 3px; padding-inline: 4px; }
+:global(dialog.rv-advisor) .metrics > div + div { border-inline-start: 1px solid var(--border); }
+:global(dialog.rv-advisor) .metrics small { color: var(--text-secondary); font-size: 12px; }
+:global(dialog.rv-advisor) .metrics b {
+  color: var(--text-primary);
+  font-family: var(--font-numbers), var(--font-primary);
+  font-size: 16px;
   font-weight: 700;
-}
-.response p b {
-  color: var(--pine);
   font-variant-numeric: tabular-nums;
 }
-.footer.footer {
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+
+/* The rent's confidence: a small text link with a chevron */
+:global(dialog.rv-advisor) .confidence > summary {
+  justify-content: flex-start;
+  width: fit-content;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
-.footer button,
-.profile a,
-.response button {
+:global(dialog.rv-advisor) .confidence[open] { padding-bottom: 0; }
+
+/* "Enter a rent" and the like: a light stone button */
+:global(dialog.rv-advisor) .verdict > button {
   min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(22, 34, 29, 0.06);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: 600;
 }
+:global(dialog.rv-advisor) .verdict > button:hover:not(:disabled) { background: #e4e2dd; }
+
+/* ---------- The explanations: quiet rows with hairlines between them ---------- */
+:global(dialog.rv-advisor) .explain {
+  display: grid;
+  padding-inline: 18px;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+}
+:global(dialog.rv-advisor) .explain:empty { display: none; }
+:global(dialog.rv-advisor) .explain > details + details { border-top: 1px solid #eeebe4; }
+:global(dialog.rv-advisor) .explain small { display: block; }
+
+/* ---------- The simulations: a title, a choice, one big number ---------- */
+:global(dialog.rv-advisor) .plan {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(20, 37, 35, 0.04),
+    0 10px 24px -14px rgba(20, 37, 35, 0.18);
+}
+:global(dialog.rv-advisor) .plan h3 {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
+:global(dialog.rv-advisor) .plan label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+/* The choice: the mint chip of the dashboard's filters */
+:global(dialog.rv-advisor) .plan select {
+  flex: none;
+  min-height: 34px;
+  padding: 4px 12px;
+  /* Room for the chevron, which sits at the left end */
+  padding-inline-end: 30px;
+  border: 1px solid var(--info-border);
+  border-radius: 999px;
+  background: var(--primary-light)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23244B43' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat left 10px center;
+  color: var(--primary);
+  font: 600 13.5px var(--font-primary);
+  appearance: none;
+  cursor: pointer;
+}
+:global(dialog.rv-advisor) .plan > small { color: var(--text-muted); font-size: 12.5px; }
+:global(dialog.rv-advisor) .plan > strong {
+  display: block;
+  color: var(--primary-dark);
+  font-family: var(--font-numbers), var(--font-primary);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+:global(dialog.rv-advisor) .plan > strong:global(.rv-negative) { color: var(--danger); }
+:global(dialog.rv-advisor) .plan > p { color: var(--text-secondary); font-size: 13.5px; line-height: 1.55; }
+:global(dialog.rv-advisor) .plan details > summary {
+  justify-content: flex-start;
+  width: fit-content;
+  padding-block: 6px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* ---------- Fit to the profile: the soft mint of the info notes ---------- */
+:global(dialog.rv-advisor) .fit {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid rgba(36, 75, 67, 0.08);
+  border-radius: 14px;
+  background: rgba(232, 240, 237, 0.7);
+  font-size: 14px;
+  line-height: 1.55;
+}
+:global(dialog.rv-advisor) .fit h3 {
+  color: var(--primary);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+:global(dialog.rv-advisor) .fit p { color: var(--text-primary); }
+:global(dialog.rv-advisor) .profile { display: grid; gap: 4px; }
+:global(dialog.rv-advisor) .profile a {
+  justify-self: start;
+  color: var(--primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Chat ---------- */
+:global(dialog.rv-advisor) .response {
+  scroll-margin-block-start: 90px;
+  color: var(--text-secondary);
+}
+
+:global(dialog.rv-advisor) .footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }

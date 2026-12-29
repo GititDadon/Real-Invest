@@ -194,6 +194,35 @@
   margin-top: 4px;
 }
 
+/* Lines with a small picture before each (InfoHint items), light on the
+   dark panel */
+.rent-hint-list {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rent-hint-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rent-hint-key {
+  flex: none;
+  margin-top: 2px;
+}
+.rent-hint-key svg {
+  display: block;
+  width: 30px;
+  height: 18px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .rent-hint-note,
 .rent-hint-searching {
   font-size: var(--font-xs);

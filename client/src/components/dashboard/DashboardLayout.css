@@ -1,53 +1,107 @@
-/* Only the dashboard surface. The advisor dialog keeps its own styles. */
-.dashboard-layout:has(.rd.rd-final) .dashboard-main {
-  background: #f8f6f2;
-}
+/* Only the dashboard surface. The advisor dialog keeps its own styles.
+   Colours, headings and sizes follow docs/DESIGN_SYSTEM.md; the page's
+   background is set in dashboard-premium.css. */
 
 .rd.rd-final {
-  --edge: #dfdcd5;
-  --surface: #fff;
-  --forest: #124b39;
-  --loss: #a62420;
+  --edge: var(--border);
+  --forest: var(--primary);
+  --loss: var(--danger);
   container: dashboard / inline-size;
 
-
+  /* ---------- Page header: centred, as on the other pages ---------- */
   & .rd-hero {
     max-width: none;
-    text-align: start;
+    text-align: center;
     padding: 0;
   }
   & .rd-hero h1 {
-    margin: 0;
-    font-size: clamp(27px, 3vw, 38px);
-    line-height: 1.15;
-    letter-spacing: -.6px;
+    /* The search follows the heading directly (the grey line under it went) */
+    margin: 0 0 22px;
+    color: var(--text-primary);
+    font-size: clamp(28px, 3.3vw, 38px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
-  & .rd-hero p { margin: 4px 0 14px; font-size: 18px; }
-  & .rd-hero form {
-    max-width: none;
-    background: white;
-    border: 1px solid var(--edge);
-    border-radius: 13px;
-    padding: 8px 16px 8px 9px;
-    gap: 12px;
-    box-shadow: 0 2px 5px #30280d06;
+  /* Two lines: a small greeting in the primary colour, and under it the
+     question as the heading */
+  & .rd-hero .rd-hello,
+  & .rd-hero .rd-ask { display: block; }
+  & .rd-hero .rd-hello {
+    margin-bottom: 4px;
+    color: var(--primary);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0;
   }
-  & .rd-hero input[type=search] { font-size: 17px; min-height: 40px; }
-  & .rd-hero .rd-primary { background: var(--forest); border-radius: 8px; width: 15%; min-width: 100px; padding: 10px; }
+
+  /* ---------- The search: a glass bar, as Compare's add field and the
+     pool's filter bar. The glass is on ::before (DESIGN_SYSTEM.md, Glass);
+     the field has no box of its own, the search button is a magnifier. */
+  & .rd-hero form {
+    position: relative;
+    z-index: 0;
+    width: min(100%, 720px);
+    max-width: none;
+    min-height: 56px;
+    margin-inline: auto;
+    gap: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    text-align: start;
+  }
+  & .rd-hero form::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border: 1px solid var(--glass-panel-border);
+    border-radius: inherit;
+    background: var(--glass-panel-bg);
+    -webkit-backdrop-filter: var(--glass-panel-blur);
+    backdrop-filter: var(--glass-panel-blur);
+    box-shadow: var(--glass-panel-shadow);
+    pointer-events: none;
+    transition:
+      background var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+  /* In use: a lighter glass and a green line along its foot */
+  & .rd-hero form:focus-within::before {
+    background: var(--glass-active);
+    box-shadow: var(--glass-panel-shadow), inset 0 -2px 0 var(--primary);
+  }
+  & .rd-hero input[type=search] {
+    align-self: stretch;
+    min-height: 54px;
+    padding: 0 20px;
+    color: var(--text-primary);
+    font-size: 16px;
+  }
+  & .rd-hero input[type=search]::placeholder { color: var(--text-muted); }
+  & .rd-hero .rd-clear { color: var(--text-muted); padding: 8px; }
+  & .rd-hero .rd-clear:hover { background: var(--glass-hover); color: var(--text-primary); }
+
+  /* The AI switch, between two fine glass lines */
   & .rd-switch {
     display: inline-flex;
     gap: 7px;
     align-items: center;
+    align-self: center;
     cursor: pointer;
-    min-height: 40px;
-    padding-inline-end: 16px;
-    border-inline-end: 1px solid var(--edge);
-    color: var(--ink);
-    font-size: 15px;
+    min-height: 30px;
+    padding-inline: 14px;
+    border-inline: 1px solid var(--glass-line);
+    color: var(--text-secondary);
+    font-size: 14px;
     white-space: nowrap;
   }
-  & .rd-switch svg { color: #957135; }
+  & .rd-switch svg { color: var(--warning); }
   & .rd-switch input {
     appearance: none;
     flex: none;
@@ -55,7 +109,7 @@
     width: 39px;
     height: 23px;
     border-radius: 20px;
-    background: #77847f;
+    background: var(--text-muted);
     cursor: pointer;
     padding: 3px;
   }
@@ -68,34 +122,90 @@
     background: white;
     transform: translateX(-16px);
   }
-  & .rd-switch input:checked { background: var(--forest); }
+  & .rd-switch input:checked { background: var(--primary); }
   & .rd-switch input:checked::after { transform: none; }
+
+  /* The search button: a magnifier in place of the word, as Compare's + */
+  & .rd-hero .rd-search-btn {
+    flex: 0 0 42px;
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    margin-inline: 7px;
+    padding: 0;
+    border-radius: 11px;
+    background: var(--primary);
+    color: var(--text-inverse);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 6px 14px -6px rgba(36, 75, 67, 0.6);
+    filter: none;
+    transition:
+      background-color var(--transition-fast),
+      transform var(--transition-fast);
+  }
+  & .rd-hero .rd-search-btn:hover { background: var(--primary-hover); filter: none; }
+  & .rd-hero .rd-search-btn:active:not(:disabled) { transform: scale(0.95); }
+  & .rd-hero .rd-search-btn:disabled { cursor: progress; }
+  /* While searching: a small turning ring */
+  & .rd-search-spin {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: rdSearchSpin 0.8s linear infinite;
+  }
   & .rd-switch input:focus-visible,
   & .rd-hero button:focus-visible,
-  & .rd-card-actions button:focus-visible { outline: 3px solid #996f28; outline-offset: 2px; }
+  & .rd-card-actions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   & #rd-ai-notice:not([hidden]) { display: block; margin-top: 6px; }
+
+  /* ---------- The filter chips, the sort before the saved button ---------- */
+  /* The tabs on the right, the fit sort at the far left end; as wide as
+     the map and the cards under it */
   & .rd-filters {
-    margin: 10px 0 18px;
+    width: min(100%, 880px);
+    justify-content: flex-start;
+    align-items: center;
+    margin: 12px auto 20px;
     gap: 9px;
     background: none;
     padding: 1px;
     flex-wrap: wrap;
     overflow: visible;
   }
+  & .rd-filters .rd-sort-toggle { margin-inline-start: auto; }
   & .rd-filters button {
-    background: white;
-    border: 1px solid var(--edge);
-    border-radius: 22px;
-    padding: 6px 17px;
     min-height: 36px;
+    padding: 6px 17px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
     box-shadow: none;
   }
-  & .rd-filters button:is(:hover,[aria-pressed=true]) {
-    background: #e5eee6;
-    border-color: #a7bdae;
-    color: var(--forest);
+  & .rd-filters button:hover {
+    background: var(--surface);
+    border-color: var(--border-hover);
+    color: var(--text-primary);
   }
+  & .rd-filters button[aria-pressed=true] {
+    background: var(--primary-light);
+    border-color: var(--info-border);
+    color: var(--primary);
+    font-weight: 600;
+    box-shadow: none;
+  }
+  & .rd-filters .rd-filter-icon { padding-inline: 12px; }
 
+  /* The fit-score sort (.rd-sort-toggle) is a chip like the filters,
+     marked green while on */
+
+  /* ---------- The map: only the map, centred, not the whole width ---------- */
   & .om-frame, & .om-in {
     background: transparent;
     box-shadow: none;
@@ -103,134 +213,401 @@
     border-radius: 0;
     overflow: visible;
   }
-  & .om-frame { margin-bottom: 18px; --brass: #b18a49; }
-  & .om-in { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); gap: 18px; }
-  & .om-chart { order: -1; }
-  & .om-chart, & .om-side, & .rd-card {
-    border: 1px solid var(--edge);
-    border-radius: 14px;
+  & .om-frame {
+    width: min(100%, 880px);
+    margin: 0 auto 22px;
+    --brass: #b18a49;
+  }
+  & .om-in { grid-template-columns: minmax(0, 1fr); }
+  & .om-chart, & .rd-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 2px 5px #332c1b05;
+    box-shadow: var(--shadow-sm);
     min-width: 0;
   }
-  & .om-chart, & .om-side { padding: 15px 18px; }
-  & .om-side { gap: 10px; overflow-wrap: anywhere; }
-  & .om-kicker { font-size: 20px; font-weight: 700; color: var(--ink); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-  & .om-name { font-size: 17px; line-height: 1.35; }
-  & .om-summary img { float: left; width: 33%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; margin: 3px 12px 5px 0; }
-  & .om-side dl div { padding: 7px 0; gap: 6px; flex-wrap: wrap; font-size: 15px; }
-  & .om-side dd { font-weight: 700; }
-  & .om-side .om-open { margin-top: auto; color: var(--forest); height: 36px; border-color: var(--edge); }
-  & .om-plot { height: clamp(164px, 15cqw, 204px); margin: 16px 12px 25px 44px; }
+  & .om-chart { padding: 15px 18px; }
+  & .om-plot { height: 260px; margin: 16px 12px 25px 44px; }
   & .om-plot line[stroke-opacity] { stroke-opacity: .22; }
   & .om-budget { background: #ecf2e884; }
   & .om-head { gap: 8px; }
   & .om-meta { gap: 6px; }
   & .om-note { margin-top: 6px; }
+
+  /* Section headings: 20px, 800 */
+  & :is(.om-head h2, .rd-heading h2, .rd-recommendations h2) {
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
   & .rd-heading { margin-bottom: 10px; }
   & .rd-status { margin: 0 0 12px; }
-  & .rd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  & .rd-card { display: flex; flex-direction: column; padding: 7px; }
-  & .rd-card.rd-picked { border-color: var(--forest); box-shadow: 0 0 0 2px var(--forest); }
-  & .rd-card .rd-photo { height: auto; min-height: 0; aspect-ratio: 3.05; border-radius: 9px; }
-  & .rd-gallery > .rd-gallery-expand { opacity: .94; width: 34px; height: 34px; bottom: 10px; right: 12px; }
-  & .rd-gallery-slide .rd-gallery-image { object-fit: cover; }
-  & .rd-photo .rd-mark { left: 12px; right: auto; top: 12px; border-radius: 9px; }
-  & .rd-gallery .rd-gallery-count { top: auto; bottom: 12px; left: 12px; }
-  & .rd-photo :is(.rd-budget,.rd-removed) {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    left: auto;
-    z-index: 2;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 4px 11px;
-    border-radius: 18px;
-    pointer-events: none;
+
+  /* ---------- The property cards: wide, one in a row, centred like the
+     map. The details on the right, the photo on the left; the pool's frame,
+     which rises a little under the pointer while the photo zooms in ---------- */
+  & .rd-results, & .rd-grid, & > .rd-notice, & .rd-empty {
+    width: min(100%, 880px);
+    margin-inline: auto;
   }
-  & .rd-photo.has-removed .rd-budget { top: auto; bottom: 12px; right: 54px; }
-  & .rd-budget { background: #fffaeb; color: var(--forest); }
-  & .rd-card .rd-info { flex: 1; padding: 6px 8px 8px; gap: 6px; justify-content: start; }
-  & .rd-info h3 { display: inline; font-size: 20px; line-height: 1.25; }
-  & .rd-row small { font-size: 16px; margin-inline-start: 7px; }
-  & .rd-facts { gap: 5px 10px; font-size: 13px; }
+  & .rd-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  & .rd-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34%;
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid rgba(226, 229, 225, 0.95);
+    border-radius: 18px;
+    box-shadow:
+      0 1px 2px rgba(20, 37, 35, 0.04),
+      0 10px 24px -14px rgba(20, 37, 35, 0.18);
+    transition:
+      transform var(--transition-normal),
+      box-shadow var(--transition-normal),
+      border-color var(--transition-normal);
+  }
+  @media (hover: hover) {
+    & .rd-card:not(.rd-skeleton):hover {
+      transform: translateY(-2px);
+      border-color: var(--border-hover);
+      box-shadow:
+        0 1px 2px rgba(20, 37, 35, 0.05),
+        0 18px 36px -16px rgba(20, 37, 35, 0.26);
+    }
+    & .rd-card:hover .compare-property-art img { transform: scale(1.03); }
+  }
+  & .rd-card.rd-picked { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+
+  /* The photos: the gallery of Compare and the pool (compare.css), the
+     whole height of the card */
+  & .rd-card .compare-property-media { order: 2; min-height: 224px; }
+  & .rd-card .compare-property-art { position: absolute; inset: 0; aspect-ratio: auto; }
+  & .rd-card .compare-save-button { color: white; }
+  & .rd-card .compare-save-button.is-saved { color: var(--bookmark); }
+  /* The loading card's picture, in the same place */
+  & .rd-card .rd-photo { order: 2; height: auto; min-height: 224px; aspect-ratio: auto; border-radius: 0; }
+
+  & .rd-card .rd-info { display: flex; flex-direction: column; padding: 18px 22px; gap: 10px; justify-content: start; }
+  & .rd-card-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+  }
+  & .rd-card-main { display: grid; gap: 7px; min-width: 0; }
+  & .rd-info h3 {
+    display: inline;
+    color: var(--primary-dark);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  & .rd-row small { color: var(--text-secondary); font-size: 13px; margin-inline-start: 7px; }
+  & .rd-facts { gap: 5px 12px; color: var(--text-secondary); font-size: 13px; }
   & .rd-facts span { padding: 0; border: 0; }
-  & .rd-info .rd-price { color: var(--ink); font-size: 27px; margin: 0; line-height: 1.2; }
+
+  /* The price, and beside it in soft words whether it is within the budget */
+  & .rd-price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  & .rd-info .rd-price {
+    margin: 0;
+    color: var(--text-primary);
+    font-family: var(--font-numbers), var(--font-primary);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  & .rd-budget-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--success);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  & .rd-budget-note::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.8;
+  }
+  & .rd-budget-note.is-over { color: var(--warning); }
+
+  /* The personal fit: the analysis page's ring of fine ticks, in its own
+     column behind a hairline */
+  & .rd-fit-ring {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding-inline-start: 18px;
+    border-inline-start: 1px solid #EEEBE4;
+  }
+  & .rd-fit-ring-dial { position: relative; display: block; width: 74px; height: 74px; }
+  & .rd-fit-ring svg { display: block; width: 100%; height: 100%; }
+  & .rd-fit-ring line { stroke: #DCE0DC; stroke-width: 3.5; stroke-linecap: round; }
+  & .rd-fit-ring line.is-on { stroke: var(--primary); }
+  & .rd-fit-ring b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--primary-dark);
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  & .rd-fit-ring small { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; }
+  /* "/100" under the number (the advisor) */
+  & .rd-fit-ring b { align-content: center; line-height: 1; }
+  & .rd-fit-ring b small { display: block; margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: 0; }
+
+  /* The numbers: lines only, a hairline above and below */
   & .rd-info .rd-values {
     display: grid;
-    grid-template-columns: 1.18fr 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
     gap: 0;
+    margin: 0;
+    padding: 10px 0;
+    border-block: 1px solid #EEEBE4;
     text-align: center;
-    margin: 6px 0 8px;
-    font-size: 14px;
+    color: var(--text-secondary);
+    font-size: 12px;
   }
   & .rd-values > div { display: flex; flex-direction: column; justify-content: space-between; }
-  & .rd-values > div + div { border-inline-start: 1px solid var(--edge); }
-  & .rd-values b { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; }
+  & .rd-values > div + div { border-inline-start: 1px solid var(--border); }
+  & .rd-values b {
+    margin-top: 3px;
+    color: var(--text-primary);
+    font-family: var(--font-numbers), var(--font-primary);
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
   & .rd-values .rent-label { display: flex; justify-content: center; align-items: center; gap: 1px; flex-wrap: wrap; }
   & .rd-values > div:nth-child(n+2) { padding-top: 2px; }
-  & :is(.rd-values b,.om-side dd).rd-loss { color: var(--loss); }
-  & .rd-info .rd-card-actions { margin-top: auto; flex-wrap: nowrap; gap: 10px; }
-  & .rd-card-actions button { flex: 1; font-size: 16px; padding: 8px 4px; min-height: 44px; border: 1px solid var(--forest); border-radius: 8px; }
-  & .rd-card-actions .rd-advisor-open { flex: 1.15; background: var(--forest); align-self: stretch; }
-  & .rd-analyze { color: var(--forest); }
-  & .rd-analyze:hover { background: var(--wash); }
+  & .rd-values b.rd-loss { color: var(--danger); }
+
+  /* Buttons, both light: the advisor light green, the analysis light
+     stone. Under the pointer each one deepens a little, still light,
+     rises a little and a light sweeps across it */
+  & .rd-info .rd-card-actions { margin-top: auto; flex-wrap: nowrap; gap: 8px; }
+  & .rd-card-actions button {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    filter: none;
+    transition:
+      background-color 200ms ease,
+      box-shadow 200ms ease,
+      transform 150ms ease;
+  }
+  & .rd-card-actions button svg { flex: none; }
+  & .rd-card-actions button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px rgba(20, 37, 35, 0.45);
+    filter: none;
+  }
+  & .rd-card-actions button:active { transform: scale(0.98); }
+  & .rd-card-actions button::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -60%;
+    bottom: 0;
+    z-index: -1;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+    transform: skewX(-20deg);
+    pointer-events: none;
+  }
+  & .rd-card-actions button:hover::after { animation: rdAnalyzeSheen 850ms ease; }
+  & .rd-card-actions .rd-advisor-open {
+    flex: 1.35;
+    background: var(--primary-light);
+    border-color: rgba(36, 75, 67, 0.08);
+    color: var(--primary);
+  }
+  & .rd-card-actions .rd-advisor-open:hover { background: #D6E7DF; }
+  & .rd-card-actions .rd-advisor-open svg { color: var(--warning); }
+  & .rd-card-actions .rd-analyze {
+    background: var(--surface-muted);
+    border-color: rgba(22, 34, 29, 0.06);
+    color: var(--primary-dark);
+  }
+  & .rd-card-actions .rd-analyze:hover { background: #E4E2DD; }
+  & .rd-analyze-arrow { transition: transform 200ms ease; }
+  & .rd-analyze:hover .rd-analyze-arrow { transform: translateX(-4px); }
+
+  /* "Load more" under the cards: the property pool's glass button
+     (properties.css), the same words */
+  & .rd-more {
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    width: auto;
+    min-width: 200px;
+    margin: 2rem auto 0.5rem;
+    padding: 0.75rem 1.6rem;
+    border: 1px solid var(--glass-panel-border);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.44));
+    -webkit-backdrop-filter: var(--glass-panel-blur);
+    backdrop-filter: var(--glass-panel-blur);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 0 0 1px rgba(23, 34, 31, 0.06),
+      0 14px 30px -18px rgba(20, 37, 35, 0.35);
+    color: var(--primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.15s;
+  }
+  & .rd-more:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.62));
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 0 0 1px rgba(23, 34, 31, 0.07),
+      0 18px 34px -18px rgba(20, 37, 35, 0.4);
+    transform: translateY(-1px);
+  }
+  & .rd-more:active { transform: scale(0.98); }
+  & .rd-more:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 }
 
-@container dashboard (max-width: 800px) {
-  .rd.rd-final .om-in, .rd.rd-final .rd-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .rd.rd-final .rd-card .rd-photo { aspect-ratio: 2.2; }
-  .rd.rd-final .om-summary img { width: min(30%, 126px); }
+@keyframes rdSearchSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes rdAnalyzeSheen {
+  to { right: 130%; }
+}
+
+/* ---------- The map's axes: over an axis's numbers, one short label says
+   what the axis is. The vertical one left of its numbers, the horizontal
+   one under its numbers, both at the middle of the map. ---------- */
+.rd.rd-final .om-axis {
+  position: absolute;
+  z-index: 2;
+  border-radius: 6px;
+  cursor: help;
+  outline: none;
+}
+.rd.rd-final .om-axis:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+.rd.rd-final .om-axis-y { left: -44px; width: 40px; top: -12px; bottom: 0; }
+.rd.rd-final .om-axis-x { left: 0; right: 0; bottom: -30px; height: 28px; }
+.rd.rd-final .om-axis-tip {
+  position: absolute;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  font: 500 13px/1.3 var(--font-primary);
+  white-space: nowrap;
+  box-shadow: 0 10px 22px -10px rgba(22, 34, 29, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
+}
+.rd.rd-final .om-axis-y .om-axis-tip {
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translate(4px, -50%);
+}
+.rd.rd-final .om-axis-x .om-axis-tip {
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+}
+.rd.rd-final .om-axis:is(:hover, :focus-visible) .om-axis-tip { opacity: 1; }
+.rd.rd-final .om-axis-y:is(:hover, :focus-visible) .om-axis-tip { transform: translate(0, -50%); }
+.rd.rd-final .om-axis-x:is(:hover, :focus-visible) .om-axis-tip { transform: translate(-50%, 0); }
+/* The axis's numbers turn green while its label shows */
+.rd.rd-final .om-plot:has(.om-axis-y:is(:hover, :focus-visible)) .om-grid span,
+.rd.rd-final .om-plot:has(.om-axis-x:is(:hover, :focus-visible)) .om-x {
+  color: var(--primary);
+  font-weight: 600;
+}
+/* No room left of the map (it is as wide as the page): the vertical
+   axis's label shows right of its numbers, over the map */
+@container dashboard (max-width: 1180px) {
+  .rd.rd-final .om-axis-y .om-axis-tip {
+    right: auto;
+    left: calc(100% + 8px);
+    transform: translate(-4px, -50%);
+  }
+}
+
+/* A narrow page: the photo goes back on top of the card, the ring stays
+   beside the details */
+@container dashboard (max-width: 640px) {
+  .rd.rd-final {
+    & .rd-grid { gap: 12px; }
+    & .rd-card { grid-template-columns: minmax(0, 1fr); }
+    & .rd-card .compare-property-media,
+    & .rd-card .rd-photo { order: 0; min-height: 0; aspect-ratio: 2; }
+    & .rd-card .rd-info { padding: 14px 16px 16px; }
+  }
 }
 @container dashboard (max-width: 580px) {
   .rd.rd-final {
-    & .rd-hero form { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 8px; }
-    & .rd-hero form > svg { width: 18px; }
-    & .rd-hero input[type=search] { font-size: 16px; grid-column: 2; }
-    & .rd-hero .rd-switch { grid-row: 2; grid-column: 1 / 3; border: none; padding: 0; }
-    & .rd-hero .rd-primary { grid-row: 2; grid-column: 3; min-width: 80px; width: 100%; }
-    & .rd-hero .rd-clear { grid-column: 3; grid-row: 1; justify-self: end; }
-    & .rd-hero input[type=search]:not(:has(+ .rd-clear)) { grid-column: 2 / -1; }
-    & .rd-filters { gap: 5px; margin-bottom: 12px; }
-    & .rd-filters button { font-size: 13px; padding: 6px 9px; }
-    & .om-chart, & .om-side { padding: 12px; }
+    /* The search in two rows: the text, then the AI switch and the magnifier */
+    & .rd-hero form { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    & .rd-hero input[type=search] { grid-column: 1 / -1; padding-inline: 16px; }
+    & .rd-hero input[type=search]:has(+ .rd-clear) { grid-column: 1; }
+    & .rd-hero .rd-clear { grid-column: 2; grid-row: 1; margin-inline-end: 6px; }
+    & .rd-hero .rd-switch { grid-row: 2; grid-column: 1; justify-self: start; border: 0; padding-inline: 16px; }
+    & .rd-hero .rd-search-btn { grid-row: 2; grid-column: 2; margin: 0 7px 7px; }
+    & .rd-filters { gap: 6px; margin-bottom: 14px; }
+    & .rd-filters button { font-size: 13px; padding: 6px 11px; }
+    & .om-chart { padding: 12px; }
     & .om-plot { height: 205px; }
-    & .rd-card .rd-info { padding: 6px 2px 3px; }
-    & .rd-info .rd-values { font-size: 12px; }
-    & .rd-values b { font-size: 16px; }
-    & .rd-card-actions button { font-size: 14px; gap: 4px; }
+    & .rd-card .rd-info { padding: 12px 12px 14px; }
+    & .rd-card-top { gap: 12px; }
+    & .rd-fit-ring { padding-inline-start: 12px; }
+    & .rd-fit-ring-dial { width: 58px; height: 58px; }
+    & .rd-fit-ring b { font-size: 17px; }
+    & .rd-info .rd-price { font-size: 21px; }
+    & .rd-card-actions button { font-size: 13.5px; gap: 4px; }
     & .rd-card-actions svg { display: none; }
-    & .rd-gallery > .rd-gallery-arrow { opacity: .92; width: 32px; height: 32px; }
-    & .rd-gallery > .rd-gallery-count { opacity: 1; }
-    & .rd-card .rd-photo { min-height: 158px; }
-    & .rd-hero p { font-size: 16px; }
   }
 }
 
-.rd.rd-final .rd-order,
-.rd.rd-final .rd-fit {
-  display: flex;
-  align-items: center;
-  gap: 5px 10px;
-  font-size: 14px;
-  color: var(--muted);
-  max-width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .rd.rd-final .rd-card-actions button:hover::after { animation: none; }
+  .rd.rd-final .rd-card,
+  .rd.rd-final .rd-card .compare-property-art img,
+  .rd.rd-final .rd-card-actions button,
+  .rd.rd-final .rd-more,
+  .rd.rd-final .rd-analyze-arrow,
+  .rd.rd-final .om-axis-tip { transition: none; }
+  .rd.rd-final .rd-search-spin { animation-duration: 2s; }
 }
-.rd.rd-final .rd-order select {
-  min-width: 0;
-  background: white;
-  color: var(--forest);
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  padding: 7px 10px;
-  font: inherit;
-  cursor: pointer;
-}
-.rd.rd-final .rd-fit {
-  flex-wrap: wrap;
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-.rd.rd-final .rd-fit b { color: var(--forest); }

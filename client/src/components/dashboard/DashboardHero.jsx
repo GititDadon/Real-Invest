@@ -12,10 +12,21 @@ export default function DashboardHero({
   onClear,
   children,
 }) {
+  // An English name written in small letters starts with a capital
+  const shownName = name && /^[a-z]/.test(name)
+    ? name[0].toUpperCase() + name.slice(1)
+    : name
   return (
     <section className="rd-hero">
-      <h1>שלום{name ? ', ' + name : ''}</h1>
-      <p>כאן מתחיל החיפוש אחר ההשקעה שמתאימה לך</p>
+      {/* A small greeting ("שלום רעות,") over the heading, the question.
+          Without a name there is no greeting. The name keeps its own
+          direction (bdi), so an English name never moves the comma */}
+      <h1>
+        {shownName && (
+          <><span className="rd-hello">שלום <bdi>{shownName}</bdi>,</span>{' '}</>
+        )}
+        <span className="rd-ask">מה נבדוק עבורך היום?</span>
+      </h1>
       <form
         role="search"
         onSubmit={(e) => {
@@ -23,7 +34,6 @@ export default function DashboardHero({
           onSearch(e.currentTarget.elements.query.value.trim())
         }}
       >
-        <Search size={22} aria-hidden="true" />
         <input
           ref={inputRef}
           value={draft}
@@ -49,10 +59,22 @@ export default function DashboardHero({
         <label className="rd-switch">
           <input type="checkbox" role="switch" checked={enabled} onChange={onToggle}
             aria-label="חיפוש AI" aria-describedby="rd-ai-notice" />
-          חיפוש AI <Sparkles size={16} aria-hidden="true" />
+          <Sparkles size={16} aria-hidden="true" /> חיפוש AI
         </label>
-        <button disabled={busy} className="rd-primary">
-          {busy ? 'מחפש…' : 'חיפוש'}
+        {/* A magnifier in place of the word; while searching, a small
+            turning ring */}
+        <button
+          disabled={busy}
+          className="rd-primary rd-search-btn"
+          aria-busy={busy || undefined}
+          aria-label={busy ? 'מחפש…' : 'חיפוש'}
+          title={busy ? 'מחפש…' : 'חיפוש'}
+        >
+          {busy ? (
+            <span className="rd-search-spin" aria-hidden="true" />
+          ) : (
+            <Search size={20} strokeWidth={2.25} aria-hidden="true" />
+          )}
         </button>
       </form>
       <small id="rd-ai-notice" hidden={!enabled}>

@@ -47,8 +47,6 @@ export default function App() {
             element={<Navigate to="/dashboard" replace />}
           />
 
-          <Route path="/dashboard" element={<Dashboard />} />
-
           <Route path="/profile" element={<InvestorProfile />} />
 
         </Route>
@@ -57,6 +55,8 @@ export default function App() {
             move a page, move its route here. */}
 
         <Route element={<TopNavLayout />}>
+
+          <Route path="/dashboard" element={<Dashboard />} />
 
           <Route path="/properties" element={<Properties />} />
 

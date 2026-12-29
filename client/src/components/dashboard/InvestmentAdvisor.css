@@ -1,0 +1,524 @@
+/* The smart investment advisor: a light panel from the left, in the site's
+   style (docs/DESIGN_SYSTEM.md). Cards with the property pool's frame, the
+   analysis page's ring for the score, numbers between hairlines as on the
+   dashboard cards, light buttons only (mint and stone).
+   Every rule starts with dialog.rv-advisor: the dialog sits inside the
+   dashboard (.rd), whose general rules for buttons, headings and strong
+   text must not reach it. */
+
+html:has(dialog.rv-advisor[open]),
+body:has(dialog.rv-advisor[open]) {
+  overflow: hidden;
+}
+
+/* ---------- The panel: the dialog is the one scroll area; the header stays
+   on top and the footer at the bottom ---------- */
+dialog.rv-advisor {
+  position: fixed;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  width: min(480px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 22px 22px 0;
+  background: linear-gradient(180deg, #fbfaf8, #f6f5f2);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 1px rgba(226, 229, 225, 0.9),
+    24px 0 60px -24px rgba(20, 37, 35, 0.45);
+  font-family: var(--font-primary);
+  overflow-wrap: anywhere;
+}
+dialog.rv-advisor[open] {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d3ce transparent;
+  scroll-padding-block: 90px 100px;
+  animation: rv-advisor-in 0.22s ease-out;
+}
+dialog.rv-advisor::backdrop {
+  background: rgba(20, 37, 35, 0.28);
+  backdrop-filter: blur(2px);
+}
+@keyframes rv-advisor-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+dialog.rv-advisor :is(h2, h3, p) { margin: 0; }
+dialog.rv-advisor small { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+dialog.rv-advisor strong { display: inline; margin: 0; color: inherit; font-size: inherit; }
+dialog.rv-advisor button {
+  font-family: var(--font-primary);
+  cursor: pointer;
+}
+dialog.rv-advisor button:disabled { opacity: 0.5; cursor: not-allowed; }
+dialog.rv-advisor :is(button, input, select, summary, a):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+dialog.rv-advisor .rv-negative { color: var(--danger); }
+dialog.rv-advisor .financial-number,
+dialog.rv-advisor :is(.rv-advisor-property h3, .rv-plan-value, .rv-rent-estimate > strong) {
+  font-family: var(--font-numbers), var(--font-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Header ---------- */
+dialog.rv-advisor > header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) 22px 10px;
+  background: rgba(251, 250, 248, 0.92);
+  backdrop-filter: blur(8px);
+}
+dialog.rv-advisor > header h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 800;
+}
+dialog.rv-advisor > header h2 svg { color: var(--warning); }
+dialog.rv-advisor .rv-advisor-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+}
+dialog.rv-advisor .rv-advisor-close:hover {
+  background: rgba(23, 34, 31, 0.06);
+  color: var(--text-primary);
+}
+
+/* ---------- The property: a small white card ---------- */
+dialog.rv-advisor .rv-advisor-property {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 22px 0;
+  padding: 10px;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 14px;
+  background: var(--surface);
+}
+dialog.rv-advisor .rv-advisor-property img {
+  flex: none;
+  width: 68px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+dialog.rv-advisor .rv-advisor-property > div { min-width: 0; }
+dialog.rv-advisor .rv-advisor-property strong {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+dialog.rv-advisor .rv-advisor-property h3 {
+  margin-top: 2px;
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* ---------- Tabs: the top nav's underline ---------- */
+dialog.rv-advisor > nav {
+  display: flex;
+  flex: none;
+  gap: 22px;
+  margin: 10px 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+dialog.rv-advisor > nav button {
+  position: relative;
+  min-height: 44px;
+  padding: 10px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+dialog.rv-advisor > nav button:hover { background: none; color: var(--text-primary); }
+dialog.rv-advisor > nav button[aria-pressed='true'] {
+  background: none;
+  color: var(--primary);
+  font-weight: 700;
+}
+dialog.rv-advisor > nav button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+/* ---------- The content ---------- */
+dialog.rv-advisor .rv-advisor-content {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  padding: 16px 22px 18px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+dialog.rv-advisor .rv-advisor-content > p { color: var(--text-secondary); }
+
+/* A card: the property pool's frame */
+dialog.rv-advisor .rv-card,
+dialog.rv-advisor .rv-rent-estimate {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(20, 37, 35, 0.04),
+    0 10px 24px -14px rgba(20, 37, 35, 0.18);
+}
+dialog.rv-advisor .rv-rent-estimate > strong {
+  display: block;
+  color: var(--primary-dark);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+dialog.rv-advisor .rv-rent-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+/* A quiet text button: underlined, in the primary colour */
+dialog.rv-advisor .rv-rent-heading button,
+dialog.rv-advisor .rv-rent-estimate > button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+dialog.rv-advisor .rv-rent-heading button:hover,
+dialog.rv-advisor .rv-rent-estimate > button:hover { background: none; color: var(--primary-dark); }
+
+/* The purchase cost total, inside its open part */
+dialog.rv-advisor details > strong {
+  display: block;
+  color: var(--primary-dark);
+  font-family: var(--font-numbers), var(--font-primary);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* A row of a label and its value, on a hairline */
+dialog.rv-advisor .rv-decision-part {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 9px 0;
+  border-top: 1px solid #eeebe4;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+dialog.rv-advisor .rv-decision-part b {
+  color: var(--text-primary);
+  font-family: var(--font-numbers), var(--font-primary);
+  font-weight: 600;
+}
+
+/* Fields */
+dialog.rv-advisor .rv-advisor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+dialog.rv-advisor .rv-advisor-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+dialog.rv-advisor .rv-advisor-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 16px var(--font-primary);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+dialog.rv-advisor .rv-advisor-field :is(input, select):focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(36, 75, 67, 0.1);
+  outline: none;
+}
+
+/* Open-and-close parts: a quiet row with a chevron, the text under it */
+dialog.rv-advisor details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+dialog.rv-advisor details > summary::-webkit-details-marker { display: none; }
+dialog.rv-advisor details > summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px;
+  border-right: 1.6px solid var(--text-muted);
+  border-bottom: 1.6px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+dialog.rv-advisor details[open] > summary::after { margin-bottom: -2px; transform: rotate(-135deg); }
+dialog.rv-advisor details > summary:hover { color: var(--primary); }
+dialog.rv-advisor details[open] { display: grid; gap: 8px; padding-bottom: 12px; }
+dialog.rv-advisor details p { color: var(--text-secondary); font-size: 14px; }
+/* The financing details stand alone in the content: a card of rows */
+dialog.rv-advisor .rv-advisor-content > details {
+  padding-inline: 18px;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+}
+/* In the cost card the summary is the card's own heading */
+dialog.rv-advisor .rv-rent-estimate > details > summary { padding-block: 0; }
+dialog.rv-advisor .rv-rent-estimate > details[open] { padding-bottom: 0; }
+
+/* ---------- Chat ---------- */
+dialog.rv-advisor .rv-advisor-content > p:first-child {
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 700;
+}
+dialog.rv-advisor .rv-advisor-topics { display: flex; flex-wrap: wrap; gap: 8px; }
+dialog.rv-advisor .rv-advisor-topics button {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+dialog.rv-advisor .rv-advisor-topics button:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+dialog.rv-advisor .rv-advisor-scenario {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid rgba(226, 229, 225, 0.95);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px -14px rgba(20, 37, 35, 0.18);
+}
+dialog.rv-advisor .rv-advisor-scenario > strong {
+  display: block;
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+dialog.rv-advisor .rv-answer-body { display: grid; gap: 10px; }
+dialog.rv-advisor .rv-answer-body p {
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+dialog.rv-advisor .rv-answer-body p b {
+  color: var(--text-primary);
+  font-family: var(--font-numbers), var(--font-primary);
+}
+/* "The next step": a stone strip */
+dialog.rv-advisor .rv-advisor-scenario > p {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f5f2;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+dialog.rv-advisor .rv-advisor-scenario > p > b:first-child { color: var(--primary); }
+
+/* The free question: a glass bar with a round send button, as the
+   dashboard's search */
+/* The dashboard's search form rules (.rd form) are not for this form */
+dialog.rv-advisor form.rv-advisor-ask {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+dialog.rv-advisor form.rv-advisor-ask:focus-within { outline: none; }
+dialog.rv-advisor .rv-advisor-askbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 1px rgba(23, 34, 31, 0.07),
+    0 14px 30px -18px rgba(20, 37, 35, 0.35);
+}
+dialog.rv-advisor .rv-advisor-askbar:focus-within { box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--primary), 0 14px 30px -18px rgba(20, 37, 35, 0.35); }
+dialog.rv-advisor .rv-advisor-askbar input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: 16px var(--font-primary);
+  outline: none;
+}
+dialog.rv-advisor .rv-advisor-askbar button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+dialog.rv-advisor .rv-advisor-askbar button:hover:not(:disabled) { background: #d6e7df; }
+/* The paper plane points forward, to the left */
+dialog.rv-advisor .rv-advisor-askbar button svg { transform: scaleX(-1); }
+dialog.rv-advisor .rv-advisor-ask > small { padding-inline: 8px; }
+
+/* ---------- Footer: one light button and the disclaimer ---------- */
+dialog.rv-advisor > footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 22px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: rgba(251, 250, 248, 0.94);
+  backdrop-filter: blur(8px);
+}
+dialog.rv-advisor > footer small { text-align: center; }
+dialog.rv-advisor .rv-advisor-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid rgba(36, 75, 67, 0.08);
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 15.5px;
+  font-weight: 700;
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+dialog.rv-advisor .rv-advisor-cta:hover:not(:disabled) {
+  background: #d6e7df;
+  box-shadow: 0 8px 18px -12px rgba(20, 37, 35, 0.45);
+  transform: translateY(-1px);
+}
+dialog.rv-advisor .rv-advisor-cta:active:not(:disabled) { transform: scale(0.98); }
+dialog.rv-advisor .rv-advisor-cta svg { transition: transform 0.2s ease; }
+dialog.rv-advisor .rv-advisor-cta:hover:not(:disabled) svg { transform: translateX(-4px); }
+dialog.rv-advisor .rv-advisor-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -60%;
+  bottom: 0;
+  z-index: -1;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+dialog.rv-advisor .rv-advisor-cta:hover:not(:disabled)::after { animation: rv-advisor-sheen 850ms ease; }
+@keyframes rv-advisor-sheen {
+  to { right: 130%; }
+}
+
+@media (max-width: 520px) {
+  dialog.rv-advisor { border-radius: 0; }
+  dialog.rv-advisor > header,
+  dialog.rv-advisor .rv-advisor-content,
+  dialog.rv-advisor > footer { padding-inline: 16px; }
+  dialog.rv-advisor .rv-advisor-property,
+  dialog.rv-advisor > nav { margin-inline: 16px; }
+}
+@media (max-height: 540px) {
+  dialog.rv-advisor > header { padding-block: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.rv-advisor[open] { animation: none; }
+  dialog.rv-advisor .rv-advisor-cta,
+  dialog.rv-advisor .rv-advisor-cta svg { transition: none; }
+  dialog.rv-advisor .rv-advisor-cta:hover::after { animation: none; }
+}

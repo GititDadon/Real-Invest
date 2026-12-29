@@ -145,13 +145,14 @@ from the list's blur.
 | Variable | Value | Use |
 |---|---|---|
 | `--content-max-width` | 1600px | The top nav's width on a very wide screen (`tw-max-w-content`) |
-| `--sidebar-width` | 260px | The sidebar layout (dashboard, profile) |
+| `--sidebar-width` | 260px | The sidebar layout (profile) |
 | `--navbar-height` | 72px | The sidebar layout's bar |
 
-The four pages use the top nav (`TopNavLayout`, `client/src/styles/topnav.css`):
-a floating bar of clear glass, 48px high, 10px from the top and 16px from the
-sides, with an underline under the active page. The dashboard and the profile
-keep the sidebar.
+The four pages and the dashboard use the top nav (`TopNavLayout`,
+`client/src/styles/topnav.css`): a floating bar of clear glass, 48px high,
+10px from the top and 16px from the sides, with an underline under the active
+page. The dashboard has the same page background as the four pages. Only the
+profile keeps the sidebar.
 
 ### Narrow screens
 

@@ -3,9 +3,11 @@ import { calculateMortgagePayment } from '../../utils/investmentCalculations.js'
 import { equityQuestion, personalInputs } from '../../utils/personalFinance.js'
 import { costFields, acquisitionCosts } from '../../utils/acquisitionCosts'
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, X, Send } from 'lucide-react'
+import { ArrowLeft, Sparkles, X, Send } from 'lucide-react'
 import { advisorDecision, personalFit, projection, goals, householdSurplus } from '../../utils/advisorFit'
+import FitRing from './FitRing'
 import styles from './InvestmentAdvisor.module.css'
+import './InvestmentAdvisor.css'
 import {
   advisorAnswer,
   advisorInputs,
@@ -379,13 +381,10 @@ export default function InvestmentAdvisor({
       }}
     >
       <header>
-        <div>
-          <small>REALVEST INTELLIGENCE</small>
-          <h2 id="rv-advisor-title">
-            <Sparkles size={20} /> יועץ השקעות חכם
-          </h2>
-        </div>
-        <button aria-label="סגירת היועץ" onClick={close}>
+        <h2 id="rv-advisor-title">
+          <Sparkles size={20} aria-hidden="true" /> יועץ השקעות חכם
+        </h2>
+        <button type="button" className="rv-advisor-close" aria-label="סגירת היועץ" onClick={close}>
           <X size={20} />
         </button>
       </header>
@@ -430,18 +429,8 @@ export default function InvestmentAdvisor({
                 {fit && <small> · {goals[profile.investmentGoal]}{showScore && fit.coverage < 100 ? ' · חלקי' : ''}</small>}
                 <h3>{brief?.headline ?? 'נדרשת שכירות להערכת העסקה'}</h3>
               </div>
-              <div
-                className={styles.score}
-                role="img"
-                aria-label={
-                  showScore
-                    ? 'ציון התאמה אישי להשקעה ' + fit.score + ' מתוך 100'
-                    : 'אין מספיק נתונים לציון'
-                }
-              >
-                <b>{showScore ? fit.score : '—'}</b>
-                {showScore && <span>מתוך 100</span>}
-              </div>
+              {/* The analysis page's ring of fine ticks */}
+              <FitRing fit={showScore ? fit : null} plot={plot} caption={false} total />
             </div>
             {brief && (
               <ul className={styles.insights}>
@@ -877,36 +866,49 @@ export default function InvestmentAdvisor({
           </>
         )}
         {tab === 'chat' && (
-          <form onSubmit={ask}>
-            <label className="rv-advisor-field">
-              שאלה חופשית (אם אין מענה מקומי, השאלה ומדדי העסקה יישלחו לשירות AI
-              חיצוני. אין להזין פרטים מזהים)
+          // The free question: a glass bar with a round send button, the
+          // note on the AI service under it
+          <form className="rv-advisor-ask" onSubmit={ask}>
+            <div className="rv-advisor-askbar">
               <input
                 maxLength={350}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="מה תרצו לדעת?"
+                aria-label="שאלה חופשית"
+                aria-describedby="rv-advisor-ask-note"
               />
-            </label>
-            <button type="submit" disabled={busy || question.trim().length < 2}>
-              <Send size={16} /> שליחה
-            </button>
+              <button
+                type="submit"
+                aria-label="שליחה"
+                title="שליחה"
+                disabled={busy || question.trim().length < 2}
+              >
+                <Send size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <small id="rv-advisor-ask-note">
+              אם אין מענה מקומי, השאלה ומדדי העסקה יישלחו לשירות AI חיצוני. אין
+              להזין פרטים מזהים.
+            </small>
           </form>
         )}
       </div>
       <footer className={styles.footer}>
-        <small>
-          נכללות רק עלויות שהוזנו. אין מדובר בייעוץ אישי.
-        </small>
         <button
-          className="rd-primary"
+          type="button"
+          className="rv-advisor-cta"
           onClick={() =>
             onAnalyze({ ...calculation, rentEdited: edited, rentNote }, subject)
           }
           disabled={busy || +rent < 0 || !funding}
         >
           {metrics?.full ? 'לניתוח העסקה המלא' : 'להמשך בדיקת המימון'}
+          <ArrowLeft size={18} aria-hidden="true" />
         </button>
+        <small>
+          נכללות רק עלויות שהוזנו. אין מדובר בייעוץ אישי.
+        </small>
       </footer>
     </dialog>
   )

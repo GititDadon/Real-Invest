@@ -22,6 +22,8 @@ const CLOSE_DELAY_MS = 150
  * side menu (see utils/popupRoom).
  *
  * label: the button's name for screen readers; title, lines, note: the text;
+ * items: lines with a small picture before each ({ icon, text }), as the
+ * opportunity map's explanation;
  * searchingText: a line shown while data is looked up; icon: CircleHelp
  * unless given; className: added to the button; align: 'center' (the panel
  * centered under the button) or 'label' (narrow and taller, right under the
@@ -31,6 +33,7 @@ export function InfoHint({
   label,
   title,
   lines = [],
+  items = [],
   note = null,
   searchingText = null,
   icon: Icon = CircleHelp,
@@ -44,7 +47,7 @@ export function InfoHint({
   const closeTimer = useRef(null)
   const panelId = useId()
   // The panel is placed again when its text changes (its height may change)
-  const contentKey = [title, ...lines, note, searchingText].join('|')
+  const contentKey = [title, ...lines, ...items.map(item => item.text), note, searchingText].join('|')
 
   function cancelClose() {
     clearTimeout(closeTimer.current)
@@ -189,6 +192,16 @@ export function InfoHint({
           {lines.map(line => (
             <p key={line}>{line}</p>
           ))}
+          {items.length > 0 && (
+            <ul className="rent-hint-list">
+              {items.map(item => (
+                <li key={item.text}>
+                  <span className="rent-hint-key" aria-hidden="true">{item.icon}</span>
+                  {item.text}
+                </li>
+              ))}
+            </ul>
+          )}
           {searchingText && <p className="rent-hint-searching">{searchingText}</p>}
           {note && <p className="rent-hint-note">{note}</p>}
         </div>,
