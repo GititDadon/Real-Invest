@@ -1110,6 +1110,32 @@
   flex-shrink: 0;
 }
 
+/* ---------- Loading (ProfileSkeleton) ---------- */
+
+.investor-profile.is-loading .pf-who-id,
+.investor-profile .pf-skeleton-lines {
+  display: grid;
+  gap: 8px;
+}
+
+.investor-profile .pf-skeleton-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.investor-profile .pf-skeleton-box {
+  margin-top: 22px;
+}
+
+.investor-profile .pf-skeleton-tile {
+  height: 112px;
+}
+
+.investor-profile .pf-skeleton-line {
+  margin: 24px 0 10px;
+}
+
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 760px) {
@@ -1162,6 +1188,10 @@
   .investor-profile .pf-tiles {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+
+  .investor-profile .pf-skeleton-tile {
+    height: 62px;
   }
 
   .investor-profile .pf-tile {

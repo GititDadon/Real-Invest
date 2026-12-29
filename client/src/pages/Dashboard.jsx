@@ -274,7 +274,7 @@ function PropertyCard({
           {/* Light stone, an arrow and a light sweeping across under the
               pointer; the advisor beside it is light green */}
           <button className="rd-analyze" onClick={onOpen}>
-            <span>לניתוח העסקה</span>
+            <span>לניתוח ההשקעה</span>
             <ArrowLeft className="rd-analyze-arrow" size={17} aria-hidden="true" />
           </button>
         </div>

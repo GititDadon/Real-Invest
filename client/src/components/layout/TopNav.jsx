@@ -43,7 +43,8 @@ export default function TopNav() {
 
   // Until the required profile fields are saved, the other pages are locked:
   // a press stays on the profile and points at what is missing
-  const locked = missingRequired(user?.investorProfile).length > 0
+  // (nothing is locked while the account is still loading)
+  const locked = Boolean(user) && missingRequired(user.investorProfile).length > 0
   const lockProps = (path) =>
     locked && path !== '/profile'
       ? {

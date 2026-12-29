@@ -911,7 +911,7 @@ export default function InvestmentAdvisor({
           }
           disabled={busy || +rent < 0 || !funding}
         >
-          {metrics?.full ? 'לניתוח העסקה המלא' : 'להמשך בדיקת המימון'}
+          {metrics?.full ? 'לניתוח ההשקעה המלא' : 'להמשך בדיקת המימון'}
           <ArrowLeft size={18} aria-hidden="true" />
         </button>
         <small>
