@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router-dom'
 import { getToken } from '../services/tokenStorage'
 import {
   createDraft,
@@ -72,6 +73,15 @@ export default function InvestorProfile() {
   }
   const missing = missingRequired(user.investorProfile)
   const requiredRef = useRef(null)
+
+  // The profile always opens at the top of the page: from the top nav or the
+  // account menu, after a redirect, on the way back from another page, and
+  // on a click on its own link (a new location key), as the dashboard does
+  const { key: locationKey } = useLocation()
+  useLayoutEffect(() => {
+    // instant: the site scrolls smoothly (global.css), which would show the jump
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [locationKey])
   const [flash, setFlash] = useState(0)
 
   useEffect(() => {
