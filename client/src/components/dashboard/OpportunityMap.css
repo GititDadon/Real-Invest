@@ -120,6 +120,10 @@
   border-radius: 50%;
   background: var(--brass);
 }
+/* The same green as an apartment's dot on the map */
+.om-frame .om-pill i.is-flat {
+  background: #86b9a2;
+}
 .om-frame .om-plot {
   position: relative;
   height: 350px;

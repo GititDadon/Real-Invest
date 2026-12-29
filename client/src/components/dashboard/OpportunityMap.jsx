@@ -373,6 +373,12 @@ export default function OpportunityMap({
               />
             </div>
             <div className="om-meta">
+              {/* The map's legend: every dot is an apartment, a brass one is
+                  within the budget (only when the profile has a budget) */}
+              <span className="om-pill">
+                <i className="is-flat" aria-hidden="true" />
+                דירה
+              </span>
               {budget != null && (
                 <span className="om-pill">
                   <i aria-hidden="true" />
