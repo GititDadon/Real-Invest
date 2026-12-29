@@ -493,6 +493,26 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
 }
 
+/* Amount fields: the number at the right, ₪ at the left (as in the profile) */
+.analysis-amount-field {
+  position: relative;
+}
+
+.analysis-amount-field .analysis-input {
+  padding-left: 36px;
+  text-align: right;
+}
+
+.analysis-currency {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 15px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
 .analysis-input:hover {
   border-color: var(--border-hover);
 }

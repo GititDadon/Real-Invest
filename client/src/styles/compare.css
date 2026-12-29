@@ -382,6 +382,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Amount fields: the number at the right, ₪ at the left (as in the profile) */
+.compare-amount-field {
+  position: relative;
+}
+
+.compare-amount-field input {
+  padding-left: 30px;
+}
+
+.compare-currency {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
 .compare-picker select:focus-visible,
 .compare-picker input:focus-visible {
   outline: 2px solid #648d80;

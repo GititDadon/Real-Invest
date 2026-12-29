@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import MortgageCalculator from './MortgageCalculator'
 import { ExpensesHint, RentHint, RentSuggestion } from '../common/RentHint'
 import { NoticeLine } from '../common/Notice'
+import AmountInput from '../common/AmountInput'
+import { amountValue } from '../common/amountText'
 
 const fields = [
   { key: 'purchasePrice', label: 'מחיר רכישה', min: 1 },
@@ -109,74 +111,54 @@ export default function InvestmentForm({
                 {label}
               </label>
             )}
-            <input
-              id={`analysis-${key}`}
-              className={`analysis-input${equityLocked && key === 'equity' ? ' is-readonly' : ''}${error ? ' is-invalid' : ''}`}
-              type="text"
-              inputMode="decimal"
-              value={values[key]}
-              readOnly={equityLocked && key === 'equity'}
-              aria-readonly={equityLocked && key === 'equity'}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `analysis-${key}-error` : undefined}
-              onKeyDown={event => {
-                if (['-', '+', 'e', 'E'].includes(event.key)) {
-                  event.preventDefault()
-                  setFieldError(key, 'יש להזין מספר בלבד, ללא סימני + או -.')
-                }
-              }}
-              onPaste={event => {
-                if (!/^\d*\.?\d*$/.test(event.clipboardData.getData('text'))) {
-                  event.preventDefault()
-                  setFieldError(key, 'יש להזין מספר בלבד, ללא סימני + או -.')
-                }
-              }}
-              onChange={event => {
-                const value = event.target.value
-                if (value === '') {
-                  if (allowsZero) {
-                    clearFieldError(key)
-                    onChange(key, 0)
-                  } else {
+            {/* Thousands separators while typing, ₪ at the side (as in the profile) */}
+            <div className="analysis-amount-field">
+              <AmountInput
+                id={`analysis-${key}`}
+                className={`analysis-input${equityLocked && key === 'equity' ? ' is-readonly' : ''}${error ? ' is-invalid' : ''}`}
+                dir="ltr"
+                value={amountValue(values[key])}
+                readOnly={equityLocked && key === 'equity'}
+                aria-readonly={equityLocked && key === 'equity'}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `analysis-${key}-error` : undefined}
+                onReject={() => setFieldError(key, 'יש להזין מספר בלבד, ללא סימני + או -.')}
+                onChange={value => {
+                  if (value === null) {
+                    if (allowsZero) {
+                      clearFieldError(key)
+                      onChange(key, 0)
+                    } else {
+                      setFieldError(
+                        key,
+                        'השדה לא יכול להיות ריק, ולכן הערך הקודם נשמר.',
+                        key === 'purchasePrice' ? 1500 : undefined,
+                      )
+                    }
+                    return
+                  }
+                  if (value === 0 && !allowsZero) {
                     setFieldError(
                       key,
-                      'השדה לא יכול להיות ריק, ולכן הערך הקודם נשמר.',
-                      key === 'purchasePrice' ? 1500 : undefined,
+                      key === 'purchasePrice'
+                        ? 'מחיר רכישה חייב להיות גדול מ־0.'
+                        : 'הערך חייב להיות גדול מ-0.',
                     )
+                    return
                   }
-                  return
-                }
-                const normalizedValue = allowsZero && /^\d+$/.test(value)
-                  ? value.replace(/^0+(?=\d)/, '')
-                  : value
-                if (!/^\d*\.?\d*$/.test(normalizedValue) || !Number.isFinite(Number(normalizedValue))) {
-                  setFieldError(key, 'יש להזין מספר בלבד.')
-                  return
-                }
-                if (Number(normalizedValue) === 0 && !(normalizedValue === '0' && allowsZero)) {
-                  setFieldError(
-                    key,
-                    key === 'purchasePrice'
-                      ? 'מחיר רכישה חייב להיות גדול מ־0.'
-                      : 'הערך חייב להיות גדול מ-0.',
-                  )
-                  return
-                }
-                if (normalizedValue.startsWith('0') && !(normalizedValue === '0' && allowsZero)) {
-                  setFieldError(key, 'אין להתחיל מספר באפס. 0 מותר רק בשכירות ובהוצאות.')
-                  return
-                }
-                if (Number(normalizedValue) < min) {
-                  setFieldError(
-                    key,
-                    min > 0 ? `${label} חייב להיות גדול מ-0.` : 'הערך לא יכול להיות שלילי.',
-                  )
-                  return
-                }
-                clearFieldError(key)
-                onChange(key, Number(normalizedValue))
-              }}
-            />
+                  if (value < min) {
+                    setFieldError(
+                      key,
+                      min > 0 ? `${label} חייב להיות גדול מ-0.` : 'הערך לא יכול להיות שלילי.',
+                    )
+                    return
+                  }
+                  clearFieldError(key)
+                  onChange(key, value)
+                }}
+              />
+              <span className="analysis-currency" aria-hidden="true">₪</span>
+            </div>
             {/* A field error has the place of the save line */}
             {error ? (
               <NoticeLine tone="error" id={`analysis-${key}-error`} role="alert">
