@@ -69,9 +69,9 @@ export default function InvestmentForm({
     <section className="analysis-card analysis-deal-card">
       <div className="analysis-card-heading">
         <div>
-          <h2>נתוני העסקה</h2>
+          <h2>נתוני ההשקעה</h2>
           <p>
-            אפשר לערוך את נתוני העסקה כאן, מלבד ההון העצמי שמתעדכן בפרופיל. הניתוח נשמר
+            אפשר לערוך את נתוני ההשקעה כאן, מלבד ההון העצמי שמתעדכן בפרופיל. הניתוח נשמר
             אוטומטית וכל שינוי נשמר לבד, ואפשר לצפות בו ב<Link to="/saved">היסטוריית ניתוחים</Link>.
           </p>
         </div>

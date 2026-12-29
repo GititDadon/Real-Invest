@@ -75,7 +75,7 @@ function toMapProperty(item) {
 // in the deal check
 const PLOT_HINT = {
   ...PLOT_RENT_HINT,
-  note: 'אם ידועה שכירות, אפשר להזין אותה בבדיקת העסקה, והתשואה תחושב לפיה.',
+  note: 'אם ידועה שכירות, אפשר להזין אותה בניתוח ההשקעה, והתשואה תחושב לפיה.',
 }
 
 /**
@@ -260,7 +260,7 @@ function PropertyCard({
             </div>
             {!result && <small>
               {+inputs.equity > +inputs.purchasePrice
-                ? 'יש לעדכן את סכום ההון העצמי לעסקה'
+                ? 'יש לעדכן את סכום ההון העצמי להשקעה'
                 : hasRent ? 'חסר הון עצמי לחישוב התזרים' : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
             </small>}
           </>

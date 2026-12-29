@@ -57,12 +57,12 @@ function financingSummary(draft) {
 }
 
 const topics = [
-  ['overview', 'האם העסקה משתלמת?'],
+  ['overview', 'האם ההשקעה משתלמת?'],
   ['yield', 'איך מחושבת התשואה?'],
   ['equity', 'כמה הון עצמי נדרש?'],
-  ['fit', 'האם העסקה מתאימה לפרופיל שלי?'],
+  ['fit', 'האם ההשקעה מתאימה לפרופיל שלי?'],
   ['risk', 'מהם הסיכונים?'],
-  ['improve', 'איך לשפר את העסקה?'],
+  ['improve', 'איך לשפר את ההשקעה?'],
 ]
 const fields = [
   ['equity', 'הון עצמי (₪)'],
@@ -138,7 +138,7 @@ export default function InvestmentAdvisor({
     : inputs.rentSource === 'estimate'
       ? describeRentEstimate(estimate)?.source
       : stored
-        ? 'שכירות מנתוני העסקה'
+        ? 'שכירות מנתוני ההשקעה'
         : ''
   const answerRef = useRef(null)
   useEffect(() => {
@@ -428,7 +428,7 @@ export default function InvestmentAdvisor({
               <div>
                 <small>ציון התאמה אישי להשקעה</small>
                 {fit && <small> · {goals[profile.investmentGoal]}{showScore && fit.coverage < 100 ? ' · חלקי' : ''}</small>}
-                <h3>{brief?.headline ?? 'נדרשת שכירות להערכת העסקה'}</h3>
+                <h3>{brief?.headline ?? 'נדרשת שכירות להערכת ההשקעה'}</h3>
               </div>
               {/* The analysis page's ring of fine ticks */}
               <FitRing fit={showScore ? fit : null} plot={plot} caption={false} total />
@@ -896,7 +896,7 @@ export default function InvestmentAdvisor({
               </button>
             </div>
             <small id="rv-advisor-ask-note">
-              אם אין מענה מקומי, השאלה ומדדי העסקה יישלחו לשירות AI חיצוני. אין
+              אם אין מענה מקומי, השאלה ומדדי ההשקעה יישלחו לשירות AI חיצוני. אין
               להזין פרטים מזהים.
             </small>
           </form>

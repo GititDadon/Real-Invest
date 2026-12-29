@@ -782,7 +782,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       const title = selectedProperty?.title
         || selectedProperty?.address
         || selectedProperty?.city
-        || 'ניתוח-עסקה'
+        || 'ניתוח-השקעה'
       const filename = `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').slice(0, 80)}-ניתוח.pdf`
       await exportElementToPdf(previewRef.current, filename)
       setPreviewOpen(false)
@@ -977,7 +977,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               </section>
 
               <section className="analysis-pdf-section">
-                <h3>נתוני העסקה והחישוב</h3>
+                <h3>נתוני ההשקעה והחישוב</h3>
                 <div className="analysis-pdf-grid">
                   {[
                     ['מחיר רכישה', formatCurrency(metrics.purchasePrice)],
@@ -1238,7 +1238,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               <Notice tone="info" role="status" className="analysis-inline-notice">
                 {!purchasePriceValid
                   ? 'הזינו מחיר רכישה תקין כדי להציג את החישובים והניתוחים.'
-                  : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
+                  : 'בדקו את נתוני ההשקעה. ההון העצמי להשקעה לא יכול לעלות על מחיר הרכישה.'}
               </Notice>
             )}
 

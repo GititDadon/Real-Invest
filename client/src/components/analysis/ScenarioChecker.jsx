@@ -249,7 +249,7 @@ export default function ScenarioChecker({
     <section className="analysis-card analysis-scenario">
       <div className="analysis-section-heading">
         <h2>בדיקת תרחיש</h2>
-        <p>בדקו את השפעת הריבית, ההון העצמי וחודשים ללא שוכר על העסקה</p>
+        <p>בדקו את השפעת הריבית, ההון העצמי וחודשים ללא שוכר על ההשקעה</p>
       </div>
 
       <div className="analysis-knobs">
@@ -311,7 +311,7 @@ export default function ScenarioChecker({
 
       {disabled ? (
         <p className="analysis-scenario-empty">
-          השלימו נתוני עסקה תקינים כדי לחשב את התרחיש.
+          השלימו נתוני השקעה תקינים כדי לחשב את התרחיש.
         </p>
       ) : (
         <div className="analysis-scenario-results" role="status" aria-live="polite">
