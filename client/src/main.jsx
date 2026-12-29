@@ -14,9 +14,12 @@ import './styles/layout.css'
 import AuthProvider from './context/AuthProvider'
 import SavedPropertiesProvider from './context/SavedPropertiesProvider'
 import App from './App.jsx'
+import SiteBackground from './components/layout/SiteBackground'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    {/* The moving background, behind every page */}
+    <SiteBackground />
     <BrowserRouter>
       <AuthProvider>
         <SavedPropertiesProvider>

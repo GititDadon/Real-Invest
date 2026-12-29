@@ -1,0 +1,63 @@
+/* The equity field outside the profile (LockedEquityInput): read only,
+   muted, a small lock on the right beside the amount (the input itself is
+   LTR, so physical sides), the "profile only" line under it */
+.locked-field {
+  position: relative;
+}
+
+.locked-field input.locked-field-input {
+  padding-right: 38px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  text-align: right;
+  cursor: default;
+}
+
+.locked-field input.locked-field-input::placeholder {
+  color: var(--text-muted);
+}
+
+.locked-field-icon {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* Orange: it pops up, stays 7 seconds and fades away (the component
+   removes it at 7s) */
+.locked-field-note {
+  margin-top: 6px;
+  animation: lockedNoteLifetime 7000ms ease both;
+}
+
+@keyframes lockedNoteLifetime {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  4%,
+  95% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locked-field-note {
+    animation: none;
+  }
+}
+
+.locked-field-note a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}

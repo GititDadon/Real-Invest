@@ -2,6 +2,8 @@ import { Building2, X } from 'lucide-react'
 import PropertyCard from '../common/PropertyCard'
 import { ExpensesHint, RentHint } from '../common/RentHint'
 import Skeleton from '../common/Skeleton'
+import AmountInput from '../common/AmountInput'
+import { amountValue } from '../common/amountText'
 
 export default function ComparePropertyCard({
   property,
@@ -67,24 +69,24 @@ export default function ComparePropertyCard({
               label="מחפשים דירות דומות ביד 2…"
             />
           ) : (
-            <input
-              id={`rent-${property.id}`}
-              type="number"
-              min="0"
-              step="100"
-              inputMode="decimal"
-              placeholder="להזנה"
-              value={property.monthlyRentInput}
-              onChange={event => onMonthlyInputChange(
-                property.id,
-                'monthlyRent',
-                event.target.value
-              )}
-              // Leaving the field empty: the estimate goes back into it
-              onBlur={event => {
-                if (event.target.value === '') onUseRentEstimate?.(property.id)
-              }}
-            />
+            <div className="compare-amount-field">
+              <AmountInput
+                id={`rent-${property.id}`}
+                dir="ltr"
+                placeholder="להזנה"
+                value={amountValue(property.monthlyRentInput)}
+                onChange={value => onMonthlyInputChange(
+                  property.id,
+                  'monthlyRent',
+                  value === null ? '' : String(value)
+                )}
+                // Leaving the field empty: the estimate goes back into it
+                onBlur={event => {
+                  if (event.target.value === '') onUseRentEstimate?.(property.id)
+                }}
+              />
+              <span className="compare-currency" aria-hidden="true">₪</span>
+            </div>
           )}
         </div>
         <div>
@@ -94,25 +96,25 @@ export default function ComparePropertyCard({
             </label>
             <ExpensesHint />
           </div>
-          <input
-            id={`expenses-${property.id}`}
-            type="number"
-            min="0"
-            step="100"
-            inputMode="decimal"
-            value={property.monthlyExpensesInput}
-            onChange={event => onMonthlyInputChange(
-              property.id,
-              'monthlyExpenses',
-              event.target.value
-            )}
-            // Leaving the field empty: back to 0
-            onBlur={event => {
-              if (event.target.value === '') {
-                onMonthlyInputChange(property.id, 'monthlyExpenses', undefined)
-              }
-            }}
-          />
+          <div className="compare-amount-field">
+            <AmountInput
+              id={`expenses-${property.id}`}
+              dir="ltr"
+              value={amountValue(property.monthlyExpensesInput)}
+              onChange={value => onMonthlyInputChange(
+                property.id,
+                'monthlyExpenses',
+                value === null ? '' : String(value)
+              )}
+              // Leaving the field empty: back to 0
+              onBlur={event => {
+                if (event.target.value === '') {
+                  onMonthlyInputChange(property.id, 'monthlyExpenses', undefined)
+                }
+              }}
+            />
+            <span className="compare-currency" aria-hidden="true">₪</span>
+          </div>
         </div>
       </div>
       {property.rentLoading ? (

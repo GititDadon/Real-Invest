@@ -1,9 +1,6 @@
-import { metric } from './listings.js'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import { listAnalyses } from '../../services/analysisApi'
+import { useLayoutEffect, useRef } from 'react'
 import '../../styles/property-skeleton.css'
+import { InfoHint } from '../common/RentHint'
 import './OpportunityMap.css'
 
 // Apartment sizes the thin diagonal lines mark, in m²
@@ -69,92 +66,24 @@ function mix(t) {
   return `rgb(${r},${g},${b})`
 }
 
-function LastAnalysis({ analysis, onRetry }) {
-  const navigate = useNavigate()
-  if (analysis === undefined)
-    return (
-      <aside className="om-side" aria-busy="true">
-        <span className="property-skeleton-bar property-skeleton-shimmer om-bar-title" />
-        <span className="property-skeleton-bar property-skeleton-shimmer" />
-        <span className="property-skeleton-bar property-skeleton-shimmer" />
-        <span className="property-skeleton-bar property-skeleton-shimmer" />
-      </aside>
-    )
-  // false: the request failed, which is not "no analyses yet"
-  if (analysis === false)
-    return (
-      <aside className="om-side">
-        <div>
-          <div className="om-kicker">הניתוח האחרון</div>
-          <div className="om-name">לא נטען כרגע</div>
-        </div>
-        <button type="button" className="om-open om-retry" onClick={onRetry}>
-          <RefreshCw size={16} aria-hidden="true" />
-          ניסיון נוסף
-        </button>
-      </aside>
-    )
-  if (!analysis)
-    return (
-      <aside className="om-side">
-        <div>
-          <div className="om-kicker">הניתוח האחרון</div>
-          <div className="om-name">עדיין אין ניתוחים</div>
-        </div>
-        <button
-          type="button"
-          className="om-open"
-          onClick={() => navigate('/analysis')}
-        >
-          לניתוח ראשון
-        </button>
-      </aside>
-    )
-  const inputs = analysis.inputs ?? {}
-  const results = analysis.results ?? {}
-  const flow = metric(results.monthlyCashFlow)
-  const gross = metric(results.grossYield)
-  const amount = value => metric(value) === null ? '—' : nis(Number(value))
-  return (
-    <aside className="om-side">
-      <h2 className="om-kicker">הניתוח האחרון</h2>
-      <div className="om-summary">
-        {(analysis.propertySnapshot?.imageUrl || analysis.propertySnapshot?.images?.[0]) && (
-          <img alt="" src={analysis.propertySnapshot.imageUrl || analysis.propertySnapshot.images[0]}
-            onError={event => { event.currentTarget.hidden = true }} />
-        )}
-        <div className="om-name">{analysis.propertySnapshot?.title || 'ניתוח ידני'}</div>
-        <dl>
-          <div><dt>מחיר נכס</dt><dd>{amount(inputs.purchasePrice)}</dd></div>
-          <div><dt>תשואה ברוטו</dt><dd>{gross === null ? '—' : gross.toFixed(2) + '%'}</dd></div>
-          <div><dt>תזרים חודשי</dt><dd dir="ltr" className={flow < 0 ? 'rd-loss' : undefined}>{amount(flow)}</dd></div>
-        </dl>
-      </div>
-      <button
-        type="button"
-        className="om-open"
-        onClick={() =>
-          navigate('/analysis?analysisId=' + encodeURIComponent(analysis._id))
-        }
-      >
-        המשך לניתוח ←
-      </button>
-    </aside>
-  )
-}
+// The map's colours, written out: the panel is drawn in document.body,
+// outside the map and its colour variables
+const HELP_GREEN = '#86b9a2'
+const HELP_BRASS = '#d6a24a'
 
 /**
- * "How to read the map", opened by the question mark next to the title. Each
- * line has a small sample of what it explains. The budget line and the hollow
- * ring are explained only when the map shows them.
+ * "How to read the map": the question mark next to the title opens the
+ * app's question-mark panel (InfoHint), each line with a small sample of what
+ * it explains. The budget line and the hollow ring are explained only when
+ * the map shows them.
  */
-function MapHelp({ id, budget, outside, onClose }) {
-  const rows = [
+function helpItems(budget, outside) {
+  return [
     {
-      key: (
+      icon: (
         <svg viewBox="0 0 30 18">
-          <circle cx={budget ? 9 : 15} cy="9" r="4.5" fill="#86b9a2" />
-          {budget && <circle cx="21" cy="9" r="4.5" fill="var(--brass)" />}
+          <circle cx={budget ? 9 : 15} cy="9" r="4.5" fill={HELP_GREEN} stroke="none" />
+          {budget && <circle cx="21" cy="9" r="4.5" fill={HELP_BRASS} stroke="none" />}
         </svg>
       ),
       text: budget
@@ -162,7 +91,7 @@ function MapHelp({ id, budget, outside, onClose }) {
         : 'כל נקודה היא דירה.',
     },
     {
-      key: (
+      icon: (
         <svg viewBox="0 0 30 18">
           <path d="M3 9h22m-4-4 4 4-4 4" />
         </svg>
@@ -170,7 +99,7 @@ function MapHelp({ id, budget, outside, onClose }) {
       text: 'ציר אופקי: מחיר הדירה. ימינה יקר יותר.',
     },
     {
-      key: (
+      icon: (
         <svg viewBox="0 0 30 18">
           <path d="M15 16V2m-4 4 4-4 4 4" />
         </svg>
@@ -178,66 +107,45 @@ function MapHelp({ id, budget, outside, onClose }) {
       text: 'ציר אנכי: מחיר למ״ר. נקודה נמוכה יותר זולה יותר ביחס לגודל שלה.',
     },
     {
-      key: (
+      icon: (
         <svg viewBox="0 0 30 18">
           <path d="M3 13 21 3" strokeOpacity=".5" />
-          <path d="M9 16 27 6" stroke="var(--p)" strokeWidth="3" />
+          <path d="M9 16 27 6" stroke={HELP_GREEN} strokeWidth="3" />
         </svg>
       ),
       text: 'כל קו אלכסוני הוא גודל דירה: דירות באותו גודל יושבות על אותו קו. הקו הירוק הוא הגודל של הדירה שבחרתם.',
     },
     budget && {
-      key: (
+      icon: (
         <svg viewBox="0 0 30 18">
-          <rect x="3" y="1" width="16" height="16" fill="rgba(214,162,74,.18)" stroke="none" />
-          <path d="M19 1v16" stroke="#cf9a3e" />
+          <rect x="3" y="1" width="16" height="16" fill="rgba(214,162,74,.3)" stroke="none" />
+          <path d="M19 1v16" stroke={HELP_BRASS} />
         </svg>
       ),
       text: 'הקו בצבע פליז הוא התקציב שלכם. הדירות משמאלו בתקציב.',
     },
     outside && {
-      key: (
+      icon: (
         <svg viewBox="0 0 30 18">
-          <circle cx="15" cy="9" r="4.5" fill="#fff" stroke="#86b9a2" strokeWidth="2.5" />
+          <circle cx="15" cy="9" r="4.5" fill="none" stroke={HELP_GREEN} strokeWidth="2.5" />
         </svg>
       ),
       text: 'עיגול ריק בקצה הימני: דירה יקרה מחוץ לטווח המפה.',
     },
   ].filter(Boolean)
-
-  return (
-    <div className="om-help" id={id} role="region" aria-label="איך קוראים את המפה">
-      <div className="om-help-head">
-        <b>איך קוראים את המפה</b>
-        <button type="button" className="om-help-close" aria-label="סגירת ההסבר" onClick={onClose}>
-          ×
-        </button>
-      </div>
-      <ul>
-        {rows.map((row) => (
-          <li key={row.text}>
-            <span className="om-help-key" aria-hidden="true">
-              {row.key}
-            </span>
-            {row.text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 /**
  * "Opportunity map": every point is an apartment, by its price (x) and its
  * price per m² (y). Thin diagonal lines mark apartment sizes and the shaded
- * area is the user's budget. Next to it, the user's last analysis.
- * Built from positioned divs and one SVG, without a chart library.
+ * area is the user's budget. Over an axis's numbers, a short label says what
+ * the axis is. Built from positioned divs and one SVG, without a chart
+ * library.
  */
 export default function OpportunityMap({
   properties,
   budget,
   loading,
-  sourceLabel,
   plotsHidden = 0,
   selectedId,
   onSelect,
@@ -246,52 +154,6 @@ export default function OpportunityMap({
 }) {
   // The drawing area, for distances in pixels as they are seen
   const plotRef = useRef(null)
-  // The explanation under the question mark
-  const [helpOpen, setHelpOpen] = useState(false)
-  const helpRef = useRef(null)
-  const helpButton = useRef(null)
-  useEffect(() => {
-    if (!helpOpen) return
-    // Closed by Escape (back to the question mark) or by a click outside it
-    function onKey(event) {
-      if (event.key !== 'Escape') return
-      setHelpOpen(false)
-      helpButton.current?.focus()
-    }
-    function onDown(event) {
-      if (
-        !helpRef.current?.contains(event.target) &&
-        !helpButton.current?.contains(event.target)
-      )
-        setHelpOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onDown)
-    }
-  }, [helpOpen])
-  // The profile already supplies the budget. Only the latest analysis needs
-  // loading: undefined while it loads, null when there is none, false when
-  // the request failed
-  const [analysis, setAnalysis] = useState(undefined)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    Promise.resolve().then(() => active ? listAnalyses(1) : [])
-      .then(([latest]) => {
-        if (active) setAnalysis(latest ?? null)
-      })
-      .catch(() => {
-        if (active) setAnalysis(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [attempt])
-
   // The tooltip, moved inwards when it would cross the side of the map or
   // of the screen (set on the element: no render of its own)
   const tipRef = useRef(null)
@@ -478,6 +340,19 @@ export default function OpportunityMap({
             {short(v, 'M', 1e6)}
           </span>
         ))}
+        {/* Over an axis's numbers (or a tap, or Tab): what the axis is. The
+            vertical one shows left of its numbers, the horizontal one under
+            its numbers, both at the middle of the map */}
+        {[
+          ['om-axis-y', 'ציר אנכי: המחיר למ״ר'],
+          ['om-axis-x', 'ציר אופקי: מחיר הנכס'],
+        ].map(([axis, text]) => (
+          <div key={axis} className={'om-axis ' + axis} tabIndex={0} aria-label={text}>
+            <span className="om-axis-tip" dir="rtl" aria-hidden="true">
+              {text}
+            </span>
+          </div>
+        ))}
       </div>
     )
   }
@@ -485,47 +360,25 @@ export default function OpportunityMap({
   return (
     <section className="om-frame" aria-label="מפת ההזדמנויות">
       <div className="om-in">
-        <LastAnalysis
-          analysis={analysis}
-          onRetry={() => {
-            setAnalysis(undefined)
-            setAttempt(attempt + 1)
-          }}
-        />
         <div className="om-chart">
           <div className="om-head">
             {/* The explanation is under the question mark, not under the
                 title */}
             <div className="om-title">
               <h2>מפת ההזדמנויות</h2>
-              <button
-                type="button"
-                ref={helpButton}
-                className="om-help-btn"
-                aria-label="איך קוראים את המפה"
-                aria-expanded={helpOpen}
-                aria-controls="om-help"
-                onClick={() => setHelpOpen(!helpOpen)}
-              >
-                ?
-              </button>
-              {helpOpen && (
-                <div ref={helpRef}>
-                  <MapHelp
-                    id="om-help"
-                    budget={budget != null}
-                    outside={!waiting && outside}
-                    onClose={() => {
-                      setHelpOpen(false)
-                      helpButton.current?.focus()
-                    }}
-                  />
-                </div>
-              )}
+              <InfoHint
+                label="איך קוראים את המפה"
+                title="איך קוראים את המפה"
+                items={helpItems(budget != null, !waiting && outside)}
+              />
             </div>
             <div className="om-meta">
-              {/* What the map shows: the same as the search or the tab */}
-              <span className="om-source">מחיר נכס מול מחיר למ״ר{sourceLabel && ' · ' + sourceLabel}</span>
+              {/* The map's legend: every dot is an apartment, a brass one is
+                  within the budget (only when the profile has a budget) */}
+              <span className="om-pill">
+                <i className="is-flat" aria-hidden="true" />
+                דירה
+              </span>
               {budget != null && (
                 <span className="om-pill">
                   <i aria-hidden="true" />

@@ -23,6 +23,8 @@ export default function PreferredCities({
   selectedCities = [],
   onToggle,
   onClear,
+  // The save line or error, when the cities were changed last
+  message = null,
 }) {
   // Every locality by district (from data.gov.il, as on the properties page)
   const [isOpen, setIsOpen] = useState(false)
@@ -124,14 +126,14 @@ export default function PreferredCities({
   }
 
   return (
-    <article className="profile-card cities-card">
+    <section className="pf-section pf-cities">
 
       {/* Card heading */}
 
-      <div className="profile-card-heading">
+      <div className="pf-section-head">
 
-        <div className="profile-card-icon">
-          <MapPin size={22} />
+        <div className="pf-section-icon">
+          <MapPin size={18} />
         </div>
 
         <div>
@@ -193,6 +195,8 @@ export default function PreferredCities({
         )}
 
       </div>
+
+      {message}
 
       {/* Dropdown wrapper */}
 
@@ -402,6 +406,6 @@ export default function PreferredCities({
 
       </div>
 
-    </article>
+    </section>
   )
 }

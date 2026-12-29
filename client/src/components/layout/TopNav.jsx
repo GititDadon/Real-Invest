@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import Logo from '../common/Logo'
 import UserMenu from './UserMenu'
+import useAuth from '../../hooks/useAuth'
+import { missingRequired, PROFILE_REQUIRED_EVENT } from '../profile/profileDraft'
 
 // The pages in the bar (the profile is in the account menu)
 const LINKS = [
@@ -37,6 +39,25 @@ export default function TopNav() {
   const [line, setLine] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
+  const { user } = useAuth()
+
+  // Until the required profile fields are saved, the other pages are locked:
+  // a press stays on the profile and points at what is missing
+  // (nothing is locked while the account is still loading)
+  const locked = Boolean(user) && missingRequired(user.investorProfile).length > 0
+  const lockProps = (path) =>
+    locked && path !== '/profile'
+      ? {
+          'aria-disabled': true,
+          title: 'יש להשלים את שדות החובה בפרופיל',
+          onClick: (event) => {
+            event.preventDefault()
+            setMenuOpen(false)
+            window.dispatchEvent(new Event(PROFILE_REQUIRED_EVENT))
+          },
+        }
+      : {}
+  const lockedClass = (path) => (locked && path !== '/profile' ? ' is-locked' : '')
 
   // The line under the current page: it slides from page to page, and
   // appears in place on the first render (no slide from nowhere)
@@ -102,8 +123,9 @@ export default function TopNav() {
                 <NavLink
                   key={path}
                   to={path}
-                  className={({ isActive }) => `tn-menu-link ${isActive ? 'active' : ''}`}
+                  className={({ isActive }) => `tn-menu-link ${isActive ? 'active' : ''}${lockedClass(path)}`}
                   onClick={() => setMenuOpen(false)}
+                  {...lockProps(path)}
                 >
                   <Icon size={19} aria-hidden="true" />
                   {label}
@@ -113,7 +135,12 @@ export default function TopNav() {
           )}
         </div>
 
-        <Link to="/dashboard" className="tn-brand" aria-label="RealVest, לדשבורד">
+        <Link
+          to="/dashboard"
+          className={`tn-brand${lockedClass('/dashboard')}`}
+          aria-label="RealVest, לדשבורד"
+          {...lockProps('/dashboard')}
+        >
           <Logo variant="light" />
         </Link>
 
@@ -122,7 +149,8 @@ export default function TopNav() {
             <NavLink
               key={path}
               to={path}
-              className={({ isActive }) => `tn-link ${isActive ? 'active' : ''}`}
+              className={({ isActive }) => `tn-link ${isActive ? 'active' : ''}${lockedClass(path)}`}
+              {...lockProps(path)}
             >
               {label}
             </NavLink>

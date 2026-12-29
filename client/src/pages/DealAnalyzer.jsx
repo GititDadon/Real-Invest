@@ -365,7 +365,15 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       if (kept && (savedNow || !kept.wasSaved || loadFailed)) {
         return {
           property: savedNow || kept.property,
-          inputs: kept.inputs,
+          // The rest as it was left; the equity always from the profile
+          // (it is locked here and changes in the profile only)
+          inputs: {
+            ...kept.inputs,
+            equity: equityFromProfile(
+              profile.equity,
+              (savedNow || kept.property).price || kept.inputs.purchasePrice,
+            ),
+          },
           kept,
           byProperty,
           explicit: false,
@@ -431,6 +439,17 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
   const [save, setSave] = useState({ status: 'idle' })
   // The field or slider the user changed last: its save line is shown under it
   const [lastChange, setLastChange] = useState(null)
+  // The equity is locked here and follows the profile, also one changed in
+  // another tab while this page is open; its save line shows under it
+  const [profileEquity, setProfileEquity] = useState(profile.equity)
+  if (profileEquity !== profile.equity) {
+    setProfileEquity(profile.equity)
+    const equity = equityFromProfile(profile.equity, inputs.purchasePrice)
+    if (equity !== inputs.equity) {
+      setInputs({ ...inputs, equity })
+      setLastChange('equity')
+    }
+  }
   // Values waiting for the save delay
   const pendingRef = useRef(null)
 
@@ -774,7 +793,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       const title = selectedProperty?.title
         || selectedProperty?.address
         || selectedProperty?.city
-        || 'ניתוח-עסקה'
+        || 'ניתוח-השקעה'
       const filename = `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').slice(0, 80)}-ניתוח.pdf`
       await exportElementToPdf(previewRef.current, filename)
       setPreviewOpen(false)
@@ -969,7 +988,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               </section>
 
               <section className="analysis-pdf-section">
-                <h3>נתוני העסקה והחישוב</h3>
+                <h3>נתוני ההשקעה והחישוב</h3>
                 <div className="analysis-pdf-grid">
                   {[
                     ['מחיר רכישה', formatCurrency(metrics.purchasePrice)],
@@ -1230,7 +1249,7 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
               <Notice tone="info" role="status" className="analysis-inline-notice">
                 {!purchasePriceValid
                   ? 'הזינו מחיר רכישה תקין כדי להציג את החישובים והניתוחים.'
-                  : 'בדקו את נתוני העסקה. ההון העצמי לעסקה לא יכול לעלות על מחיר הרכישה.'}
+                  : 'בדקו את נתוני ההשקעה. ההון העצמי להשקעה לא יכול לעלות על מחיר הרכישה.'}
               </Notice>
             )}
 

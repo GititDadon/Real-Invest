@@ -597,7 +597,7 @@ export default function Properties() {
       <header className="properties-header">
         <div>
           <h1>מאגר נכסים</h1>
-          <p className="properties-subtitle">דירות ונכסים למכירה לניתוח השקעה</p>
+          <p className="properties-subtitle">ההשקעה הבאה שלכם מתחילה כאן.</p>
         </div>
       </header>
 

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 
 import useAuth from '../../hooks/useAuth'
+import ProfileAvatar from '../common/ProfileAvatar'
 
 export default function Navbar({
   collapsed,
@@ -25,14 +26,6 @@ export default function Navbar({
 
   const fullName = user?.fullName || 'משתמש אורח'
   const email = user?.email || 'לא מחובר'
-
-  const initials = fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(word => word.charAt(0))
-    .join('')
-    .toUpperCase()
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -82,9 +75,9 @@ export default function Navbar({
     navigate('/profile')
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsOpen(false)
-    logout()
+    await logout()
     navigate('/login', { replace: true })
   }
 
@@ -139,7 +132,7 @@ export default function Navbar({
           >
 
             <div className="user-avatar">
-              {user ? initials : <UserRound size={20} />}
+              <ProfileAvatar />
             </div>
 
             <div className="user-details">
@@ -163,10 +156,7 @@ export default function Navbar({
               <div className="dropdown-header">
 
                 <div className="dropdown-avatar">
-                  {user
-                    ? initials
-                    : <UserRound size={22} />
-                  }
+                  <ProfileAvatar />
                 </div>
 
                 <div className="dropdown-user-info">

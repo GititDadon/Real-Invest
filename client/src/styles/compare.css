@@ -7,16 +7,6 @@
   text-align: start;
 }
 
-/* Soft color behind the top of the page: a white glow over the title,
-   green on the left and peach on the right, by the cards */
-.dashboard-main:has(.compare-page) {
-  background:
-    radial-gradient(900px 260px at 50% 0, rgba(255, 255, 255, 0.9), transparent 75%),
-    radial-gradient(520px 380px at 0 440px, rgba(160, 196, 176, 0.4), transparent 70%),
-    radial-gradient(480px 360px at 100% 340px, rgba(242, 206, 168, 0.45), transparent 70%),
-    var(--background);
-}
-
 .compare-section-heading,
 .compare-property-title-row {
   display: flex;
@@ -380,6 +370,25 @@
   font-family: var(--font-numbers);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Amount fields: the number at the right, ₪ at the left (as in the profile) */
+.compare-amount-field {
+  position: relative;
+}
+
+.compare-amount-field input {
+  padding-left: 30px;
+}
+
+.compare-currency {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .compare-picker select:focus-visible,
@@ -1721,6 +1730,11 @@ body:has(.compare-viewer[open]) {
 
 /* A warning Notice (notice.css) that slides in */
 .compare-limit-notice {
+  /* Wider than the add bar (720px), centred under it, so each property's
+     price shows in full beside its swap button */
+  --compare-limit-width: min(980px, 100vw - 32px);
+  width: var(--compare-limit-width);
+  margin-inline: calc((100% - var(--compare-limit-width)) / 2);
   animation: compareNoticeIn 220ms ease both;
 }
 
@@ -1796,8 +1810,11 @@ body:has(.compare-viewer[open]) {
 }
 
 .compare-limit-option-text small {
+  overflow: hidden;
   color: var(--text-secondary);
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .compare-limit-option-action {
@@ -1838,7 +1855,15 @@ body:has(.compare-viewer[open]) {
   }
 }
 
-@media (max-width: 760px) {
+/* Three in a row need about 960px for the full prices; narrower, two,
+   and on a phone one under the other */
+@media (max-width: 960px) {
+  .compare-limit-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
   .compare-limit-options {
     grid-template-columns: 1fr;
   }

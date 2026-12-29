@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Sparkles, Bookmark } from 'lucide-react'
-import { Link, useNavigate, useNavigationType } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Bookmark, Sparkles } from 'lucide-react'
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 import useSavedProperties from '../hooks/useSavedProperties'
 import { marketPlaces, parseLocalQuery, validLocation } from '../components/dashboard/localQuery'
@@ -19,7 +19,8 @@ import { rentConfidence } from '../utils/advisor'
 import { listingFit, listingInputs, orderByFit, withAdvisorRent } from '../components/dashboard/fitOrder'
 import DashboardHero from '../components/dashboard/DashboardHero'
 import DashboardCardSkeleton from '../components/dashboard/DashboardCardSkeleton'
-import DashboardCardGallery from '../components/dashboard/DashboardCardGallery'
+import FitRing from '../components/dashboard/FitRing'
+import PropertyImageGallery from '../components/compare/PropertyImageGallery'
 import OpportunityMap from '../components/dashboard/OpportunityMap'
 import {
   areaWordOf,
@@ -29,6 +30,7 @@ import {
   normalizeListings,
   searchListings,
 } from '../components/dashboard/listings'
+import '../styles/compare.css'
 import '../styles/dashboard-premium.css'
 import '../components/dashboard/DashboardLayout.css'
 
@@ -73,7 +75,7 @@ function toMapProperty(item) {
 // in the deal check
 const PLOT_HINT = {
   ...PLOT_RENT_HINT,
-  note: 'אם ידועה שכירות, אפשר להזין אותה בבדיקת העסקה, והתשואה תחושב לפיה.',
+  note: 'אם ידועה שכירות, אפשר להזין אותה בניתוח ההשקעה, והתשואה תחושב לפיה.',
 }
 
 /**
@@ -164,13 +166,18 @@ function PropertyCard({
         'rd-card' + (featured ? ' rd-featured' : '') + (picked ? ' rd-picked' : '')
       }
     >
-      <DashboardCardGallery
-        images={item.images}
-        title={item.title}
-      >
+      {/* The photos as on Compare and the pool: bare white icons, the
+          arrows, expand and counter on hover, the dots, a gold mark when
+          saved */}
+      <div className="compare-property-media">
+        <PropertyImageGallery
+          images={item.images}
+          city={item.city}
+        />
         {item.id !== 'manual' && (
           <button
-            className="rd-mark"
+            type="button"
+            className={'compare-save-button' + (marked ? ' is-saved' : '')}
             aria-pressed={marked}
             aria-busy={pending}
             disabled={pending}
@@ -181,40 +188,51 @@ function PropertyCard({
             title={marked ? 'הסרה מהנכסים השמורים' : 'שמירת נכס'}
             onClick={onMark}
           >
-            <Bookmark size={19} fill={marked ? 'currentColor' : 'none'} />
+            <Bookmark size={22} fill={marked ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
         )}
-        {budget != null && (
-          <span className="rd-budget">
-            {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
-          </span>
-        )}
-      </DashboardCardGallery>
+      </div>
       <div className="rd-info">
-        <div className="rd-row">
-          <div>
-            <h3>
-              {isPlot(item) && item.city
-                ? 'מגרש ב' + item.city
-                : item.rooms && item.city
-                  ? item.rooms + ' חדרים ב' + item.city
-                  : item.title}
-            </h3>
-            {item.area && <small>· {item.area}</small>}
+        {/* The details on the right, the personal fit ring in a quiet column
+            of its own on the left */}
+        <div className="rd-card-top">
+          <div className="rd-card-main">
+            <div className="rd-row">
+              <div>
+                <h3>
+                  {isPlot(item) && item.city
+                    ? 'מגרש ב' + item.city
+                    : item.rooms && item.city
+                      ? item.rooms + ' חדרים ב' + item.city
+                      : item.title}
+                </h3>
+                {item.area && <small>· {item.area}</small>}
+              </div>
+            </div>
+            <div className="rd-facts">
+              {item.displaySize ? <span>{item.displaySize} מ״ר {areaWordOf(item)}</span> : <span>שטח —</span>}
+              {item.floor != null && item.floor !== '' && (
+                <span>
+                  {Number(item.floor) === 0 ? 'קומת קרקע' : 'קומה ' + item.floor}
+                </span>
+              )}
+              {item.displaySize > 0 && (
+                <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר {areaWordOf(item)}</span>
+              )}
+            </div>
+            {/* The price, and beside it in soft words whether it is within
+                the budget */}
+            <div className="rd-price-row">
+              <strong className="rd-price">{money(+inputs.purchasePrice)}</strong>
+              {budget != null && (
+                <span className={'rd-budget-note' + (inputs.purchasePrice <= budget ? '' : ' is-over')}>
+                  {inputs.purchasePrice <= budget ? 'בתקציב שלך' : 'מעל התקציב'}
+                </span>
+              )}
+            </div>
           </div>
+          {fit !== undefined && <FitRing fit={fit} plot={isPlot(item)} />}
         </div>
-        <div className="rd-facts">
-          {item.displaySize ? <span>{item.displaySize} מ״ר {areaWordOf(item)}</span> : <span>שטח —</span>}
-          {item.floor != null && item.floor !== '' && (
-            <span>
-              {Number(item.floor) === 0 ? 'קומת קרקע' : 'קומה ' + item.floor}
-            </span>
-          )}
-          {item.displaySize > 0 && (
-            <span>{money(inputs.purchasePrice / item.displaySize)} למ״ר {areaWordOf(item)}</span>
-          )}
-        </div>
-        <strong className="rd-price">{money(+inputs.purchasePrice)}</strong>
         {isPlot(item) ? (
           <p className="rd-rent rent-label">
             שכירות: לא רלוונטי למגרש <InfoHint {...PLOT_HINT} />
@@ -242,31 +260,23 @@ function PropertyCard({
             </div>
             {!result && <small>
               {+inputs.equity > +inputs.purchasePrice
-                ? 'יש לעדכן את סכום ההון העצמי לעסקה'
+                ? 'יש לעדכן את סכום ההון העצמי להשקעה'
                 : hasRent ? 'חסר הון עצמי לחישוב התזרים' : 'כדי לחשב תזרים, יש להזין שכירות צפויה'}
             </small>}
           </>
         )}
-        {(fit !== undefined || confidence) && (
-          <small className="rd-fit">
-            {fit ? (
-              <>
-                <b>התאמה אישית <bdi>{fit.score}/100</bdi></b>
-                {fit.coverage < 100 && <span>ציון חלקי · כיסוי {fit.coverage}%</span>}
-              </>
-            ) : fit === null && (isPlot(item) ? 'מגרש · ללא דירוג מגורים' : 'אין מספיק נתונים לציון התאמה')}
-            {confidence && <span>{inputs.rentSource === 'user'
-              ? 'שכירות ידנית · לא אומתה מול השוק'
-              : confidence.split(' · ')[0]}</span>}
-          </small>
-        )}
         <div className="rd-card-actions">
           {onAdvisor && (
-            <button className="rd-advisor-open rd-primary" aria-haspopup="dialog" onClick={onAdvisor}>
+            <button className="rd-advisor-open" aria-haspopup="dialog" onClick={onAdvisor}>
               <Sparkles size={17} aria-hidden="true" /> לייעוץ השקעות חכם
             </button>
           )}
-          <button className="rd-analyze" onClick={onOpen}>לניתוח העסקה</button>
+          {/* Light stone, an arrow and a light sweeping across under the
+              pointer; the advisor beside it is light green */}
+          <button className="rd-analyze" onClick={onOpen}>
+            <span>לניתוח ההשקעה</span>
+            <ArrowLeft className="rd-analyze-arrow" size={17} aria-hidden="true" />
+          </button>
         </div>
       </div>
     </article>
@@ -278,6 +288,13 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [advisor, setAdvisor] = useState(null)
   const [rentDrafts, setRentDrafts] = useState(() => new Map())
+  // The dashboard always opens at the top of the page: from the top nav, on
+  // the way back from another page, and on a click on its own nav link
+  // (a new location key, the page stays mounted), as Compare does
+  const { key: locationKey } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [locationKey])
   const navigation = useNavigationType()
   const returnKey =
     'realvest.dashboard.return.' + (user?.email || user?._id || 'guest')
@@ -386,10 +403,13 @@ export default function Dashboard() {
     effectiveListings, criteria, listFilter, profile,
     favoritesOnly ? savedProperties.map(property => property.id) : [], terms,
   ), [effectiveListings, criteria, listFilter, profile, favoritesOnly, savedProperties, terms])
-  const ranking = useMemo(() => {
-    if (!sortByFit) return null
-    return orderByFit(matches, item => listingFit(item, listingInputs(terms, item), profile))
-  }, [sortByFit, matches, terms, profile])
+  // Every card shows its personal fit ring, so the scores are there also
+  // when the list keeps its own order; the toggle only sorts by them
+  const fits = useMemo(
+    () => orderByFit(matches, item => listingFit(item, listingInputs(terms, item), profile)),
+    [matches, terms, profile],
+  )
+  const ranking = sortByFit ? fits : null
   function analyze(item, dealInputs) {
     const inputs = withDealRent(dealInputs)
     try {
@@ -514,7 +534,6 @@ export default function Dashboard() {
     : criteria.region
       ? { kind: 'region', name: criteria.region, places: asked.slice(0, 4), total: asked.length }
       : asked.length ? { kind: 'preferred', places: asked.slice(0, 4) } : { kind: 'default' }
-  const tabLabel = Object.fromEntries(filters.map(([id, label]) => [id, label]))
   const line = status === 'error' ? null : describeStatus({
     busy,
     loading: status === 'loading',
@@ -636,14 +655,33 @@ export default function Dashboard() {
             </button>
           )
         })}
+        {/* The sort, at the far left end of the row, the tabs on the right:
+            one press orders the loaded properties by the personal fit
+            score, high to low (and cancels a pick on the map); another
+            press brings back the original order */}
+        <button
+          type="button"
+          className="rd-sort-toggle"
+          aria-pressed={sortByFit && !pickedActive}
+          title="מיון הנכסים שנטענו לפי ציון התאמה אישי להשקעה, מהגבוה לנמוך"
+          onClick={() => {
+            const on = !(sortByFit && !pickedActive)
+            setPicked(null)
+            setMapSelected(null)
+            setSortByFit(on)
+          }}
+        >
+          ציון התאמה
+        </button>
       </div>
       <OpportunityMap
         properties={matches.filter(item => !isPlot(item)).map(toMapProperty)}
         plotsHidden={matches.filter(isPlot).length}
         loading={Boolean(busy) || (status === 'loading' && !matches.length)}
         budget={profile.budget ?? null}
-        sourceLabel={query ? 'תוצאות החיפוש' : tabLabel[shownFilter]}
-        selectedId={mapSelected}
+        // Under the pointer, else the apartment picked by a click, else the
+        // first card of the list (its first apartment on the map)
+        selectedId={mapSelected ?? (pickedActive ? picked.id : visible.find(item => !isPlot(item))?.id) ?? null}
         onSelect={setMapSelected}
         pickedId={pickedActive ? picked.id : null}
         onPick={(id, order) => {
@@ -660,19 +698,6 @@ export default function Dashboard() {
       <div ref={results} className="rd-results" role="region" aria-label="רשימת נכסים">
         <div className="rd-row rd-heading">
           <h2>{query ? 'תוצאות החיפוש' : 'הזדמנויות להשקעה'}</h2>
-          <label className="rd-order">
-            <span>מיון הנכסים שנטענו בלבד</span>
-            <select value={pickedActive ? 'map' : sortByFit ? 'fit' : 'default'}
-              onChange={event => {
-                setPicked(null)
-                setMapSelected(null)
-                setSortByFit(event.target.value === 'fit')
-              }}>
-              <option value="default">סדר מקורי</option>
-              <option value="fit">ציון התאמה אישי להשקעה · מהגבוה לנמוך</option>
-              {pickedActive && <option value="map">קרבה לבחירה במפה</option>}
-            </select>
-          </label>
         </div>
         {/* One line: what the search, the map and the list show now */}
         {line && (
@@ -716,7 +741,7 @@ export default function Dashboard() {
                   item={item}
                   inputs={inputs}
                   budget={profile.budget}
-                  fit={ranking?.scores.get(item)}
+                  fit={fits.scores.get(item)}
                   featured={visible.length === 1}
                   picked={pickedActive && item.id === picked.id}
                   marked={isSaved(item.id)}
@@ -732,8 +757,8 @@ export default function Dashboard() {
         {!busy && status === 'loading' && !visible.length && skeletonCards()}
       </div>
       {!busy && matches.length > limit && (
-        <button className="rd-more" onClick={() => setLimit(limit + 6)}>
-          הצגת נכסים נוספים
+        <button type="button" className="rd-more" onClick={() => setLimit(limit + 6)}>
+          טען עוד נכסים
         </button>
       )}
       {empty && (

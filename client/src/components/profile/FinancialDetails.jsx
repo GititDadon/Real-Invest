@@ -1,9 +1,8 @@
 import { financialSummary } from './profileDraft'
-import {
-  Wallet,
-  Landmark,
-  ChartPie,
-} from 'lucide-react'
+import AmountInput from '../common/AmountInput'
+import RequiredMark from './RequiredMark'
+import { InfoHint } from '../common/RentHint'
+import { Wallet } from 'lucide-react'
 
 const currencyFormatter = new Intl.NumberFormat('he-IL', {
   style: 'currency',
@@ -11,32 +10,41 @@ const currencyFormatter = new Intl.NumberFormat('he-IL', {
   maximumFractionDigits: 0,
 })
 
+// No example numbers in the fields: a new user starts with empty fields
 const financialFields = [
   {
     name: 'budget',
     label: 'תקציב השקעה',
-    placeholder: '1500000',
   },
   {
     name: 'equity',
-    label: 'הון עצמי זמין (חובה להשלמה)',
-    placeholder: '450000',
+    label: 'הון עצמי',
+    required: true,
   },
   {
     name: 'monthlyIncome',
     label: 'הכנסה חודשית נטו',
-    placeholder: '18000',
   },
   {
     name: 'monthlyExpenses',
-    label: 'הוצאות חודשיות',
-    placeholder: '8500',
+    label: 'הוצאות שוטפות',
+    hint: {
+      label: 'מה הן הוצאות שוטפות?',
+      title: 'הוצאות שוטפות',
+      lines: [
+        'הסכום הממוצע שיורד מכם בכל חודש על ההוצאות הקבועות של הבית.',
+        'לדוגמה: קניות, אינטרנט וטלפון, חשמל ומים, ארנונה, דלק ותחבורה, ביטוחים וחוגים.',
+      ],
+    },
   },
 ]
 
 export default function FinancialDetails({
   profile,
   onChange,
+  // The save line or error of the field changed last, by field name
+  messages = {},
+  invalidField = null,
 }) {
   const { equity, budget } = profile
   const { funding, equityPercentage, disposableIncome } = financialSummary(profile)
@@ -46,74 +54,49 @@ export default function FinancialDetails({
     Math.max(0, equityPercentage)
   )
 
-  const circumference = 2 * Math.PI * 40
-
-  const offset =
-    circumference * (1 - chartPercentage / 100)
-
   const hasBudget = equityPercentage !== null
 
   return (
-    <article className="profile-card financial-card">
+    <section className="pf-section">
 
-      {/* Card heading */}
-
-      <div className="profile-card-heading">
-
-        <div className="profile-card-icon">
-          <Wallet size={22} />
+      <div className="pf-section-head">
+        <div className="pf-section-icon">
+          <Wallet size={18} />
         </div>
-
         <div>
           <h2>הנתונים הפיננסיים שלי</h2>
-          <p>
-            הגדירו את מסגרת התקציב ויכולת המימון שלכם
-          </p>
+          <p>הגדירו את מסגרת התקציב ויכולת המימון שלכם</p>
         </div>
-
       </div>
 
-      {/* Financial fields */}
-
-      <div className="financial-fields">
+      <div className="pf-fields">
 
         {financialFields.map(field => (
-          <div className="form-group" key={field.name}>
+          <div className="pf-field" key={field.name}>
 
-            <label
-              className="form-label"
-              htmlFor={field.name}
-            >
-              {field.label}
-            </label>
-
-            <div className="currency-field">
-
-              <input
-                id={field.name}
-                aria-required="true"
-                name={field.name}
-                className="form-input"
-                type="number"
-                min="0"
-                max="1000000000"
-                step="any"
-                dir="ltr"
-                placeholder={field.placeholder}
-                value={Number.isFinite(profile[field.name]) ? profile[field.name] : ''}
-                onChange={(event) =>
-                  onChange(
-                    field.name,
-                    event.target.validity.badInput ? NaN : event.target.value === '' ? null : event.target.valueAsNumber
-                  )
-                }
-              />
-
-              <span className="currency-symbol">
-                ₪
-              </span>
-
+            <div className="pf-label">
+              <label htmlFor={field.name}>
+                {field.label}
+                {field.required && <RequiredMark />}
+              </label>
+              {field.hint && <InfoHint {...field.hint} align="label" />}
             </div>
+
+            <div className="pf-money">
+              <AmountInput
+                id={field.name}
+                aria-required={Boolean(field.required)}
+                name={field.name}
+                dir="ltr"
+                value={profile[field.name] ?? null}
+                onChange={(value) => onChange(field.name, value)}
+                aria-invalid={invalidField === field.name || undefined}
+              />
+              <span aria-hidden="true">₪</span>
+            </div>
+
+            {messages[field.name]}
+
           </div>
         ))}
 
@@ -121,133 +104,94 @@ export default function FinancialDetails({
 
       {/* Live financial overview */}
 
-      <div className="financial-overview">
+      <div className="pf-snapshot">
 
         <h3>תמונת מצב פיננסית</h3>
 
-        <div className="financial-stats">
+        <div className="pf-figures">
 
-          <div className="financial-stat">
-
-            <Landmark size={21} />
-
+          <div className="pf-figure">
             <span>מימון נדרש</span>
-
-            <strong dir="ltr">
+            <strong dir="ltr" className={funding === null ? 'is-empty' : ''}>
               {funding === null ? '—' : currencyFormatter.format(funding)}
             </strong>
-
           </div>
 
-          <div className="financial-stat">
-
-            <ChartPie size={21} />
-
+          <div className="pf-figure">
             <span>שיעור הון עצמי</span>
-
-            <strong dir="ltr">
+            <strong dir="ltr" className={equityPercentage === null ? 'is-empty' : ''}>
               {equityPercentage === null ? '—' : equityPercentage.toFixed(1) + '%'}
             </strong>
-
           </div>
 
-          <div className="financial-stat income-stat">
-
-            <Wallet size={21} />
-
+          <div className="pf-figure">
             <span>הכנסה חודשית פנויה</span>
-
             <strong
               dir="ltr"
               className={
-                disposableIncome < 0
-                  ? 'negative-income'
-                  : ''
+                disposableIncome === null
+                  ? 'is-empty'
+                  : disposableIncome < 0
+                    ? 'is-negative'
+                    : ''
               }
             >
               {disposableIncome === null ? '—' : currencyFormatter.format(disposableIncome)}
             </strong>
+            <small>לאחר ניכוי ההוצאות השוטפות</small>
+          </div>
 
-            <small>
-              לאחר ניכוי ההוצאות החודשיות
-            </small>
+        </div>
 
+        {/* Funding mix: a bar of fine lines */}
+
+        <div className="pf-mix">
+
+          <div
+            className="pf-mix-bar"
+            role="img"
+            aria-label={
+              hasBudget
+                ? `תמהיל מימון משוער: ${chartPercentage.toFixed(0)}% הון עצמי`
+                : 'תמהיל מימון משוער: אין עדיין נתונים'
+            }
+          >
+            {hasBudget ? (
+              <>
+                <span
+                  className="pf-mix-equity"
+                  style={{ width: `${chartPercentage}%` }}
+                />
+                <span className="pf-mix-loan" />
+              </>
+            ) : (
+              <span className="pf-mix-empty" />
+            )}
+          </div>
+
+          <div className="pf-mix-legend">
+            <span>
+              <i className="pf-dot-equity" />
+              הון עצמי מתוך התקציב{' '}
+              <strong dir="ltr">
+                {hasBudget
+                  ? currencyFormatter.format(Math.min(equity, budget))
+                  : '—'}
+              </strong>
+            </span>
+            <span>
+              <i className="pf-dot-loan" />
+              מימון חיצוני נדרש{' '}
+              <strong dir="ltr">
+                {funding === null ? '—' : currencyFormatter.format(funding)}
+              </strong>
+            </span>
           </div>
 
         </div>
 
       </div>
 
-      {/* Funding chart */}
-
-      {hasBudget && (
-        <div className="funding-chart">
-
-          <div className="funding-chart-ring">
-
-            <svg
-              viewBox="0 0 100 100"
-              aria-hidden="true"
-            >
-
-              <circle
-                className="funding-track"
-                cx="50"
-                cy="50"
-                r="40"
-              />
-
-              <circle
-                className="funding-progress"
-                cx="50"
-                cy="50"
-                r="40"
-                strokeDasharray={circumference}
-                strokeDashoffset={offset}
-                transform="rotate(-90 50 50)"
-              />
-
-            </svg>
-
-            <strong>{chartPercentage.toFixed(0)}%</strong>
-
-          </div>
-
-          <div className="funding-legend">
-
-            <h3>תמהיל מימון משוער</h3>
-
-            <div className="funding-legend-item">
-
-              <span className="legend-dot equity-dot" />
-
-              <span>הון עצמי מתוך התקציב</span>
-
-              <strong dir="ltr">
-                {currencyFormatter.format(
-                  Math.min(equity, budget)
-                )}
-              </strong>
-
-            </div>
-
-            <div className="funding-legend-item">
-
-              <span className="legend-dot mortgage-dot" />
-
-              <span>מימון חיצוני נדרש</span>
-
-              <strong dir="ltr">
-                {funding === null ? '—' : currencyFormatter.format(funding)}
-              </strong>
-
-            </div>
-
-          </div>
-
-        </div>
-      )}
-
-    </article>
+    </section>
   )
 }

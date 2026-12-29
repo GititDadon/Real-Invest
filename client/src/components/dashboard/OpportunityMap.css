@@ -33,68 +33,13 @@
 }
 .om-frame .om-in {
   display: grid;
-  grid-template-columns: 304px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border-radius: 23px;
   background: #fff;
   box-shadow: 0 0 0 1px rgba(22, 34, 29, 0.06);
 }
 
-/* The last analysis */
-.om-frame .om-side {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 28px;
-  border-inline-end: 1px solid var(--line);
-  background: #fbfaf7;
-}
-.om-frame .om-kicker {
-  color: var(--sub);
-  font-size: 15px;
-}
-.om-frame .om-name {
-  margin-top: 2px;
-  font-size: 20px;
-  font-weight: 600;
-}
-.om-frame .om-side dl {
-  margin: 0;
-}
-.om-frame .om-side dl div {
-  display: flex;
-  justify-content: space-between;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--line);
-}
-.om-frame .om-side dl div:last-child {
-  border-bottom: 0;
-}
-.om-frame .om-side dt {
-  color: var(--sub);
-}
-.om-frame .om-side dd {
-  margin: 0;
-  font-weight: 500;
-}
-.om-frame .om-open {
-  height: 44px;
-  padding: 0 16px;
-  border: 1px solid #e7e4dd;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-  font-weight: 500;
-}
-.om-frame .om-retry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.om-frame .om-open:hover {
-  background: var(--soft);
-}
 .om-frame .om-night {
   display: flex;
   justify-content: space-between;
@@ -126,11 +71,6 @@
 .om-frame .om-score small {
   font-size: 13px;
 }
-.om-frame .om-bar-title {
-  width: 70%;
-  height: 26px;
-}
-
 /* The chart */
 .om-frame .om-chart {
   min-width: 0;
@@ -150,16 +90,12 @@
   font-weight: 600;
   letter-spacing: normal;
 }
-/* What the map shows, and the budget legend */
+/* The budget legend */
 .om-frame .om-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-}
-.om-frame .om-source {
-  color: var(--sub);
-  font-size: 13px;
 }
 .om-frame .om-note {
   /* Below the price labels, which hang under the plot */
@@ -183,6 +119,10 @@
   height: 9px;
   border-radius: 50%;
   background: var(--brass);
+}
+/* The same green as an apartment's dot on the map */
+.om-frame .om-pill i.is-flat {
+  background: #86b9a2;
 }
 .om-frame .om-plot {
   position: relative;
@@ -352,118 +292,10 @@
   align-items: center;
   gap: 8px;
 }
-.om-frame .om-help-btn {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1.5px solid #d9d5cc;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--sub);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-}
-.om-frame .om-help-btn:hover {
-  border-color: var(--p);
-  background: var(--soft);
-  color: var(--p);
-}
-.om-frame .om-help-btn[aria-expanded='true'] {
-  border-color: var(--p);
-  background: var(--p);
-  color: #fff;
-}
-.om-frame .om-help-btn:focus-visible {
-  outline: 2px solid var(--p);
-  outline-offset: 2px;
-}
-.om-frame .om-help {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 10px);
-  right: 0;
-  width: min(360px, calc(100cqw - 64px));
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 24px 48px -20px rgba(22, 34, 29, 0.35);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.om-frame .om-help-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.om-frame .om-help-head b {
-  font-size: 15px;
-  font-weight: 600;
-}
-.om-frame .om-help-close {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--sub);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-.om-frame .om-help-close:hover {
-  background: var(--bg);
-  color: var(--ink);
-}
-.om-frame .om-help ul {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.om-frame .om-help li {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  color: var(--ink);
-}
-.om-frame .om-help-key {
-  flex: none;
-  margin-top: 2px;
-}
-.om-frame .om-help-key svg {
-  display: block;
-  width: 30px;
-  height: 18px;
-  fill: none;
-  stroke: #8a948f;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Mobile: the chart first, the last analysis under it */
+/* Mobile */
 @container (max-width: 760px) {
-  .om-frame .om-in {
-    grid-template-columns: 1fr;
-  }
   .om-frame .om-chart {
-    order: -1;
     padding: 22px;
-  }
-  .om-frame .om-side {
-    padding: 22px;
-    border-inline-end: 0;
-    border-top: 1px solid var(--line);
   }
   .om-frame .om-plot {
     height: 300px;

@@ -26,7 +26,7 @@ export function advisorAnswer(topic, inputs, target = 4.5) {
     )
   if (topic === 'improve')
     return `ליעד תשואה ${target}% מחיר הרכישה המרבי הוא ${money(d.targetPrice)} (${money(Math.max(0, price - d.targetPrice))} הפחתה נדרשת). ${d.maxPrice != null ? `לאיזון תזרים בהון עצמי קבוע ובאותם תנאי מימון: מחיר מרבי ${money(d.maxPrice)}. לחלופין תוספת הון ${money(d.extraEquity)}.` : ''} שכירות לאיזון: ${money(Math.ceil(d.breakEven))}. אלו יעדים מתמטיים, לא שווי שוק.`
-  return `תשואה ${gross}%. תזרים ${money(m.monthlyCashFlow)} לחודש. ${m.monthlyCashFlow < 0 ? `נדרשת השלמה של ${money(d.annualGap)} בשנה; העסקה אינה עומדת ביעד תזרים לא שלילי.` : 'התזרים המחושב אינו שלילי.'} שכירות לאיזון ${money(Math.ceil(d.breakEven))}. אין בכך קביעה שהעסקה כדאית; יש לאמת נתונים ועלויות.`
+  return `תשואה ${gross}%. תזרים ${money(m.monthlyCashFlow)} לחודש. ${m.monthlyCashFlow < 0 ? `נדרשת השלמה של ${money(d.annualGap)} בשנה; ההשקעה אינה עומדת ביעד תזרים לא שלילי.` : 'התזרים המחושב אינו שלילי.'} שכירות לאיזון ${money(Math.ceil(d.breakEven))}. אין בכך קביעה שההשקעה כדאית; יש לאמת נתונים ועלויות.`
 }
 
 // Preserve the listing estimate and its provenance, even when it is indirect.
@@ -45,17 +45,17 @@ export function localTopic(question) {
     .replace(/\s+/g, ' ')
     .trim()
   if (
-    /^(?:מה|מהי|כמה|איך מחושבת) (?:ה)?תשואה(?: ברוטו)?(?: של העסקה| על הנכס)?$/.test(
+    /^(?:מה|מהי|כמה|איך מחושבת) (?:ה)?תשואה(?: ברוטו)?(?: של (?:העסקה|ההשקעה)| על הנכס)?$/.test(
       q,
     )
   )
     return 'yield'
-  if (/^(מה|מהם) הסיכונים(?: בעסקה)?$/.test(q)) return 'risk'
+  if (/^(מה|מהם) הסיכונים(?: ב(?:עסקה|השקעה))?$/.test(q)) return 'risk'
   if (/^(?:כמה|איזה) הון עצמי (?:נדרש|צריך|צריך להשקיע)$/.test(q))
     return 'equity'
-  if (/^(?:האם )?(?:העסקה משתלמת|כדאי להשקיע|מה התזרים(?: החודשי)?)$/.test(q))
+  if (/^(?:האם )?(?:(?:העסקה|ההשקעה) משתלמת|כדאי להשקיע|מה התזרים(?: החודשי)?)$/.test(q))
     return 'overview'
-  if (/^איך (?:אפשר )?לשפר את העסקה$/.test(q)) return 'improve'
+  if (/^איך (?:אפשר )?לשפר את (?:העסקה|ההשקעה)$/.test(q)) return 'improve'
   return null
 }
 
@@ -126,7 +126,7 @@ export function investmentBrief(d, i, profile, target) {
   if (capitalGap > 0)
     warnings.push('חסר הון של לפחות ' + money(Math.ceil(capitalGap)) + ' כולל עלויות ידועות')
   if (after != null) {
-    const balance = 'יתרה חודשית משוערת למשק הבית לאחר העסקה ' + money(after)
+    const balance = 'יתרה חודשית משוערת למשק הבית לאחר ההשקעה ' + money(after)
     if (after < 0) warnings.push(balance)
     else highlights.push(balance)
   }
@@ -160,13 +160,13 @@ export function investmentBrief(d, i, profile, target) {
   }
   const profileNotes = [...warnings, ...highlights]
   const headline = profile.investmentGoal === 'rental_income' && flow != null && flow <= 0
-    ? 'העסקה אינה מספקת הכנסה חודשית פנויה'
+    ? 'ההשקעה אינה מספקת הכנסה חודשית פנויה'
     : growthOnly && d.base?.profit < 0
       ? 'נדרשת עליית ערך כדי להגיע לאיזון'
       : profile.investmentGoal === 'both' && d.base?.profit < 0
         ? 'השכירות לבדה אינה מכסה את עלות ההשקעה'
         : reasons.length
-    ? 'כדאי לבחון מחדש את תנאי העסקה'
+    ? 'כדאי לבחון מחדש את תנאי ההשקעה'
     : flow == null
       ? 'נדרשים נתוני מימון להחלטה'
       : weak
