@@ -1730,6 +1730,11 @@ body:has(.compare-viewer[open]) {
 
 /* A warning Notice (notice.css) that slides in */
 .compare-limit-notice {
+  /* Wider than the add bar (720px), centred under it, so each property's
+     price shows in full beside its swap button */
+  --compare-limit-width: min(980px, 100vw - 32px);
+  width: var(--compare-limit-width);
+  margin-inline: calc((100% - var(--compare-limit-width)) / 2);
   animation: compareNoticeIn 220ms ease both;
 }
 
@@ -1805,8 +1810,11 @@ body:has(.compare-viewer[open]) {
 }
 
 .compare-limit-option-text small {
+  overflow: hidden;
   color: var(--text-secondary);
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .compare-limit-option-action {
@@ -1847,7 +1855,15 @@ body:has(.compare-viewer[open]) {
   }
 }
 
-@media (max-width: 760px) {
+/* Three in a row need about 960px for the full prices; narrower, two,
+   and on a phone one under the other */
+@media (max-width: 960px) {
+  .compare-limit-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
   .compare-limit-options {
     grid-template-columns: 1fr;
   }
