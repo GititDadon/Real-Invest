@@ -7,16 +7,6 @@
   text-align: start;
 }
 
-/* Soft color behind the top of the page: a white glow over the title,
-   green on the left and peach on the right, by the cards */
-.dashboard-main:has(.compare-page) {
-  background:
-    radial-gradient(900px 260px at 50% 0, rgba(255, 255, 255, 0.9), transparent 75%),
-    radial-gradient(520px 380px at 0 440px, rgba(160, 196, 176, 0.4), transparent 70%),
-    radial-gradient(480px 360px at 100% 340px, rgba(242, 206, 168, 0.45), transparent 70%),
-    var(--background);
-}
-
 .compare-section-heading,
 .compare-property-title-row {
   display: flex;

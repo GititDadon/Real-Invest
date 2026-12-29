@@ -9,15 +9,9 @@
   --line: var(--border);
   --canvas: var(--background);
 }
-/* The page: the background of Compare, the pool, the history and the
-   analysis (a white glow over the title, green on the left, peach on the
-   right), under the top nav */
+/* The page, under the top nav. Its background is the site's moving
+   background (SiteBackground), so nothing is painted here. */
 .dashboard-main:has(.rd) {
-  background:
-    radial-gradient(900px 260px at 50% 0, rgba(255, 255, 255, 0.9), transparent 75%),
-    radial-gradient(520px 380px at 0 440px, rgba(160, 196, 176, 0.4), transparent 70%),
-    radial-gradient(480px 360px at 100% 340px, rgba(242, 206, 168, 0.45), transparent 70%),
-    var(--background);
   color: var(--ink);
 }
 .tn-layout .dashboard-content:has(.rd) {

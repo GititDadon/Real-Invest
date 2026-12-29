@@ -1,0 +1,99 @@
+/*
+ * The site's moving background (components/layout/SiteBackground.jsx).
+ *
+ * Four large, very soft blobs in light versions of the site's colours
+ * (--bg-blob-* below) drift across the screen, through each
+ * other, so the colours mix and swap places. Each blob has its own cycle.
+ *
+ * The layer is fixed to the screen, behind all content (z-index -1), so it
+ * shows on every page and keeps moving down to the bottom of the page.
+ * Only transform moves (smooth on phones). It never adds a scrollbar
+ * (overflow hidden) and never catches a click (pointer-events none).
+ * Under prefers-reduced-motion the blobs stand still.
+ */
+
+.site-bg {
+  /* The blobs' colours: light, soft versions of the brand colours */
+  --bg-blob-sage: rgba(160, 196, 176, 0.72);  /* green, from --primary */
+  --bg-blob-peach: rgba(242, 206, 168, 0.78); /* peach, from --accent */
+  --bg-blob-brass: rgba(226, 186, 118, 0.48); /* gold, from --bookmark */
+  --bg-blob-mint: rgba(176, 212, 198, 0.66);  /* mint, from --primary-light */
+  /* How soft their edges are */
+  --bg-blob-blur: 60px;
+
+  /* Speed: 1 = the cycles below (17s–26s). Higher is faster. */
+  --site-bg-speed: 1;
+  /* Travel: how far the blobs move. 1 = right across the screen. */
+  --site-bg-travel: 0.8;
+
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Every blob is anchored at the middle of the screen and travels from there */
+.site-bg-blob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  filter: blur(var(--bg-blob-blur));
+  will-change: transform;
+  animation: var(--path) calc(var(--cycle) / var(--site-bg-speed)) ease-in-out infinite;
+}
+
+/* green: top left → top right → bottom right → left */
+.site-bg-blob-1 { --c: var(--bg-blob-sage);  --path: siteBlobA; --cycle: 20s; --w: 52vmax; --h: 44vmax; }
+/* peach: right → top left → bottom left */
+.site-bg-blob-2 { --c: var(--bg-blob-peach); --path: siteBlobB; --cycle: 26s; --w: 50vmax; --h: 50vmax; }
+/* gold: bottom left → bottom right → middle */
+.site-bg-blob-3 { --c: var(--bg-blob-brass); --path: siteBlobC; --cycle: 17s; --w: 44vmax; --h: 38vmax; }
+/* mint: bottom → left → top → right */
+.site-bg-blob-4 { --c: var(--bg-blob-mint);  --path: siteBlobD; --cycle: 23s; --w: 40vmax; --h: 36vmax; }
+
+/* Position, size and a little shape (scaleX ≠ scaleY, rotate).
+   0% and 100% are the same, so the loop never jumps. */
+@keyframes siteBlobA {
+  0%, 100% { transform: translate3d(calc(-40vw * var(--site-bg-travel)), calc(-38vh * var(--site-bg-travel)), 0) rotate(0deg) scale(1, 1); }
+  25% { transform: translate3d(calc(32vw * var(--site-bg-travel)), calc(-34vh * var(--site-bg-travel)), 0) rotate(25deg) scale(1.2, 0.88); }
+  50% { transform: translate3d(calc(38vw * var(--site-bg-travel)), calc(22vh * var(--site-bg-travel)), 0) rotate(-10deg) scale(0.9, 1.15); }
+  75% { transform: translate3d(calc(-28vw * var(--site-bg-travel)), calc(14vh * var(--site-bg-travel)), 0) rotate(15deg) scale(1.1, 1); }
+}
+
+@keyframes siteBlobB {
+  0%, 100% { transform: translate3d(calc(42vw * var(--site-bg-travel)), calc(-4vh * var(--site-bg-travel)), 0) rotate(0deg) scale(1, 1); }
+  33% { transform: translate3d(calc(-36vw * var(--site-bg-travel)), calc(-28vh * var(--site-bg-travel)), 0) rotate(-20deg) scale(1.15, 0.9); }
+  66% { transform: translate3d(calc(-30vw * var(--site-bg-travel)), calc(34vh * var(--site-bg-travel)), 0) rotate(15deg) scale(0.88, 1.18); }
+}
+
+@keyframes siteBlobC {
+  0%, 100% { transform: translate3d(calc(-34vw * var(--site-bg-travel)), calc(40vh * var(--site-bg-travel)), 0) rotate(0deg) scale(1, 1); }
+  35% { transform: translate3d(calc(36vw * var(--site-bg-travel)), calc(36vh * var(--site-bg-travel)), 0) rotate(25deg) scale(1.22, 0.9); }
+  70% { transform: translate3d(calc(4vw * var(--site-bg-travel)), calc(-6vh * var(--site-bg-travel)), 0) rotate(-12deg) scale(0.9, 1.1); }
+}
+
+@keyframes siteBlobD {
+  0%, 100% { transform: translate3d(calc(18vw * var(--site-bg-travel)), calc(38vh * var(--site-bg-travel)), 0) rotate(0deg) scale(1, 1); }
+  25% { transform: translate3d(calc(-42vw * var(--site-bg-travel)), calc(4vh * var(--site-bg-travel)), 0) rotate(-20deg) scale(1.18, 1); }
+  50% { transform: translate3d(calc(-4vw * var(--site-bg-travel)), calc(-40vh * var(--site-bg-travel)), 0) rotate(10deg) scale(0.88, 1.14); }
+  75% { transform: translate3d(calc(42vw * var(--site-bg-travel)), calc(-12vh * var(--site-bg-travel)), 0) rotate(-8deg) scale(1.05, 0.94); }
+}
+
+/* Reduced motion: the same picture, standing still */
+@media (prefers-reduced-motion: reduce) {
+  .site-bg-blob {
+    animation: none;
+    transform: translate3d(calc(var(--still-x) * var(--site-bg-travel)), calc(var(--still-y) * var(--site-bg-travel)), 0);
+  }
+
+  .site-bg-blob-1 { --still-x: -40vw; --still-y: -38vh; }
+  .site-bg-blob-2 { --still-x: 42vw;  --still-y: -4vh; }
+  .site-bg-blob-3 { --still-x: -34vw; --still-y: 40vh; }
+  .site-bg-blob-4 { --still-x: 18vw;  --still-y: 38vh; }
+}

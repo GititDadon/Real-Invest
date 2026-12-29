@@ -130,10 +130,10 @@
   z-index: 20;
 }
 
+/* No background: the site's moving background (SiteBackground) shows */
 .dashboard-main {
   flex: 1;
   min-width: 0;
-  background: var(--background);
 }
 
 .navbar-title {
@@ -462,7 +462,7 @@
    logo is level with the top of the card and the footer with its bottom.
    Sized so that both pages fit on a laptop screen without scrolling
    (the form's own sizes for short screens are in auth.css).
-   Behind them, the site's green and peach glow drifts slowly. */
+   Behind them, the site's moving background (SiteBackground) shows. */
 
 .public-layout {
   position: relative;
@@ -475,45 +475,6 @@
   column-gap: clamp(40px, 7vw, 110px);
   min-height: 100dvh;
   padding: 28px 32px;
-  background: var(--background);
-}
-
-/* The moving glow: two layers of soft colour, each on its own slow path */
-.public-layout::before,
-.public-layout::after {
-  content: '';
-  position: absolute;
-  inset: -18%;
-  z-index: -1;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.public-layout::before {
-  background:
-    radial-gradient(34% 40% at 20% 32%, rgba(160, 196, 176, 0.55), transparent 70%),
-    radial-gradient(30% 36% at 84% 78%, rgba(160, 196, 176, 0.32), transparent 70%);
-  animation: publicGlowA 13s ease-in-out infinite alternate;
-}
-
-.public-layout::after {
-  background:
-    radial-gradient(34% 38% at 44% 86%, rgba(242, 206, 168, 0.55), transparent 70%),
-    radial-gradient(28% 32% at 72% 16%, rgba(242, 206, 168, 0.38), transparent 70%),
-    radial-gradient(50% 28% at 50% 0, rgba(255, 255, 255, 0.85), transparent 75%);
-  animation: publicGlowB 16s ease-in-out infinite alternate;
-}
-
-@keyframes publicGlowA {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(5%, -4%, 0) scale(1.07); }
-  100% { transform: translate3d(-4%, 4%, 0) scale(1.02); }
-}
-
-@keyframes publicGlowB {
-  0% { transform: translate3d(0, 0, 0) scale(1.04); }
-  50% { transform: translate3d(-5%, 3%, 0) scale(1); }
-  100% { transform: translate3d(4%, -4%, 0) scale(1.08); }
 }
 
 @keyframes revealUp {
@@ -804,8 +765,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .public-layout::before,
-  .public-layout::after,
   .public-brand-panel,
   .public-brand-panel .rv-brand,
   .public-brand-content h1,
