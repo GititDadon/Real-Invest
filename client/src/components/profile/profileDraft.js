@@ -238,5 +238,24 @@ export function createDraft(initial, save, message, recovery = {}, reload) {
       if (saving) await new Promise((resolve) => waiters.push(resolve))
     },
     warn: (error) => publish(state.profile, state.status, error),
+    // The stored profile changed elsewhere (another tab saved it). Fields
+    // with no unsaved change here take the stored values; a field changed
+    // here keeps what was typed, and the next save sends it. During a save
+    // nothing is done: the server's answer brings the stored profile.
+    sync(stored) {
+      if (saving || !stored) return
+      const local = diff(base, state.profile)
+      base = { ...base, ...stored }
+      const profile = { ...base, ...local }
+      if (Object.keys(diff(base, profile)).length) {
+        if (Object.keys(diff(state.profile, profile)).length)
+          publish(profile, state.status, state.error)
+        return
+      }
+      // Nothing is left to save here (the other tab saved the same values)
+      if (!Object.keys(local).length && !Object.keys(diff(state.profile, profile)).length) return
+      clearTimeout(timer)
+      publish(profile, state.status === 'saved' ? 'saved' : 'idle')
+    },
   }
 }

@@ -439,6 +439,17 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
   const [save, setSave] = useState({ status: 'idle' })
   // The field or slider the user changed last: its save line is shown under it
   const [lastChange, setLastChange] = useState(null)
+  // The equity is locked here and follows the profile, also one changed in
+  // another tab while this page is open; its save line shows under it
+  const [profileEquity, setProfileEquity] = useState(profile.equity)
+  if (profileEquity !== profile.equity) {
+    setProfileEquity(profile.equity)
+    const equity = equityFromProfile(profile.equity, inputs.purchasePrice)
+    if (equity !== inputs.equity) {
+      setInputs({ ...inputs, equity })
+      setLastChange('equity')
+    }
+  }
   // Values waiting for the save delay
   const pendingRef = useRef(null)
 

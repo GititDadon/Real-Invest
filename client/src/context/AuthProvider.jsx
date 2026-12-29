@@ -8,9 +8,22 @@ import { clearPropertiesSessions } from '../utils/propertiesSession'
 import { clearCompareSessions } from '../utils/compareSession'
 import { clearAnalyzerSessions } from '../utils/analyzerSession'
 
+// A profile saved in one tab is sent to the other tabs of this browser
+const PROFILE_CHANNEL = 'realvest:profile'
+
+// The account as it is now, or the same object when nothing changed (the
+// pages that depend on it are not computed again)
+function sameOr(current, next) {
+  return current && JSON.stringify(current) === JSON.stringify(next) ? current : next
+}
+
 export default function AuthProvider({ children }) {
   const accountToken = useRef(getToken())
   const [user, setUser] = useState(null)
+  // Counts the account updates of this tab: an answer from the server that
+  // was asked for before one of them is older, and is dropped
+  const updates = useRef(0)
+  const channel = useRef(null)
   // With a saved token, wait for the server before deciding who is logged in
   const [isLoading, setIsLoading] = useState(() => Boolean(getToken()))
 
@@ -67,6 +80,49 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
+  // A profile changed in another tab shows here too, without a refresh:
+  // a tab that saves tells the other tabs of the browser at once, and a
+  // tab that comes back into view asks the server (a change made in
+  // another browser or on another device). Only the same account is updated.
+  const userId = user?._id
+  useEffect(() => {
+    if (!userId) return undefined
+
+    const take = (next) => {
+      updates.current += 1
+      setUser((current) => (current?._id === next?._id ? sameOr(current, next) : current))
+    }
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel.current = new BroadcastChannel(PROFILE_CHANNEL)
+      channel.current.onmessage = ({ data }) => {
+        if (accountToken.current && accountToken.current === getToken() && data?.user) {
+          take(data.user)
+        }
+      }
+    }
+
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      const session = accountToken.current
+      if (!session || session !== getToken()) return
+      const seen = updates.current
+      userApi.getMe()
+        .then((fresh) => {
+          if (session === getToken() && seen === updates.current) take(fresh)
+        })
+        // A failed check changes nothing: the next return tries again
+        .catch(() => {})
+    }
+    document.addEventListener('visibilitychange', refresh)
+
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      channel.current?.close()
+      channel.current = null
+    }
+  }, [userId])
+
   const login = async (credentials) => {
     const loggedInUser = await authApi.login(credentials)
     accountToken.current = getToken()
@@ -116,7 +172,9 @@ export default function AuthProvider({ children }) {
   const updateInvestorProfile = async (profile) => {
     if (!accountToken.current || accountToken.current !== getToken()) throw new Error('Session changed')
     const updatedUser = await userApi.updateInvestorProfile(profile)
+    updates.current += 1
     setUser(updatedUser)
+    channel.current?.postMessage({ user: updatedUser })
     return updatedUser
   }
 

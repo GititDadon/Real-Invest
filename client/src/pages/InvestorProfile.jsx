@@ -119,6 +119,12 @@ export default function InvestorProfile() {
     }
   }, [draft, user._id, onBeforeLogout])
 
+  // A profile saved in another tab: the fields not changed here show it;
+  // a field with an unsaved change here keeps that change
+  useEffect(() => {
+    draft.sync(user.investorProfile)
+  }, [draft, user.investorProfile])
+
   // A locked link in the top bar points at the missing fields
   useEffect(() => {
     function pointAtMissing() {
