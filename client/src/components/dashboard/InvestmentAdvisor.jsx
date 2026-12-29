@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Sparkles, X, Send } from 'lucide-react'
 import { advisorDecision, personalFit, projection, goals, householdSurplus } from '../../utils/advisorFit'
 import FitRing from './FitRing'
+import LockedEquityInput from '../common/LockedEquityInput'
 import styles from './InvestmentAdvisor.module.css'
 import './InvestmentAdvisor.css'
 import {
@@ -740,7 +741,14 @@ export default function InvestmentAdvisor({
                 הוצאות הנכס אינן הוצאות משק הבית.
               </small>
               <div className="rv-advisor-fields">
-                {fields.map(([key, label]) => (
+                {fields.map(([key, label]) => key === 'equity' ? (
+                  // The equity comes from the profile: locked, with a line
+                  // that it changes there only
+                  <div className="rv-advisor-field" key={key}>
+                    <label htmlFor="rv-advisor-equity">{label}</label>
+                    <LockedEquityInput id="rv-advisor-equity" value={draft.equity} />
+                  </div>
+                ) : (
                   <label className="rv-advisor-field" key={key}>
                     {label}
                     <input

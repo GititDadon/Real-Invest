@@ -514,11 +514,6 @@
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 
-.analysis-input.is-readonly {
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-}
-
 .analysis-input.is-invalid {
   border-color: var(--danger);
   background: var(--surface);

@@ -4,6 +4,7 @@ import MortgageCalculator from './MortgageCalculator'
 import { ExpensesHint, RentHint, RentSuggestion } from '../common/RentHint'
 import { NoticeLine } from '../common/Notice'
 import AmountInput from '../common/AmountInput'
+import LockedEquityInput from '../common/LockedEquityInput'
 import { amountValue } from '../common/amountText'
 
 const fields = [
@@ -111,15 +112,25 @@ export default function InvestmentForm({
                 {label}
               </label>
             )}
-            {/* Thousands separators while typing, ₪ at the side (as in the profile) */}
+            {/* The equity comes from the profile: locked, with a line that
+                it changes there only */}
+            {equityLocked && key === 'equity' ? (
+              <LockedEquityInput
+                id={`analysis-${key}`}
+                value={values[key]}
+                className="analysis-input"
+                frameClassName="analysis-amount-field"
+              >
+                <span className="analysis-currency" aria-hidden="true">₪</span>
+              </LockedEquityInput>
+            ) : (
+            /* Thousands separators while typing, ₪ at the side (as in the profile) */
             <div className="analysis-amount-field">
               <AmountInput
                 id={`analysis-${key}`}
-                className={`analysis-input${equityLocked && key === 'equity' ? ' is-readonly' : ''}${error ? ' is-invalid' : ''}`}
+                className={`analysis-input${error ? ' is-invalid' : ''}`}
                 dir="ltr"
                 value={amountValue(values[key])}
-                readOnly={equityLocked && key === 'equity'}
-                aria-readonly={equityLocked && key === 'equity'}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `analysis-${key}-error` : undefined}
                 onReject={() => setFieldError(key, 'יש להזין מספר בלבד, ללא סימני + או -.')}
@@ -159,6 +170,7 @@ export default function InvestmentForm({
               />
               <span className="analysis-currency" aria-hidden="true">₪</span>
             </div>
+            )}
             {/* A field error has the place of the save line */}
             {error ? (
               <NoticeLine tone="error" id={`analysis-${key}-error`} role="alert">

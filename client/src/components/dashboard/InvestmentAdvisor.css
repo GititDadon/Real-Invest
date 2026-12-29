@@ -287,6 +287,12 @@ dialog.rv-advisor .rv-advisor-field :is(input, select) {
   font: 16px var(--font-primary);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
+/* The locked equity (LockedEquityInput): room for the lock, muted */
+dialog.rv-advisor .rv-advisor-field input.locked-field-input {
+  padding-right: 38px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
 dialog.rv-advisor .rv-advisor-field :is(input, select):focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(36, 75, 67, 0.1);

@@ -365,7 +365,15 @@ function DealAnalyzerContent({ savedProperties, loadFailed, history, onRetryHist
       if (kept && (savedNow || !kept.wasSaved || loadFailed)) {
         return {
           property: savedNow || kept.property,
-          inputs: kept.inputs,
+          // The rest as it was left; the equity always from the profile
+          // (it is locked here and changes in the profile only)
+          inputs: {
+            ...kept.inputs,
+            equity: equityFromProfile(
+              profile.equity,
+              (savedNow || kept.property).price || kept.inputs.purchasePrice,
+            ),
+          },
           kept,
           byProperty,
           explicit: false,
