@@ -147,12 +147,7 @@
   display: grid;
   place-items: center;
 
-  background: var(--accent);
-  color: var(--primary-dark);
-
   border-radius: 50%;
-  font-size: 27px;
-  font-weight: 700;
 
   animation: avatarEntrance 700ms 350ms both;
 }

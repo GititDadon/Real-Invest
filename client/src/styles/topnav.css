@@ -180,10 +180,6 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--primary);
-  color: var(--text-inverse);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .tn-user-name {

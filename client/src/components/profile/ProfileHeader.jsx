@@ -1,5 +1,5 @@
 import ProfileCompletion from './ProfileCompletion'
-import { UserRound } from 'lucide-react'
+import ProfileAvatar from '../common/ProfileAvatar'
 
 export default function ProfileHeader({
   user,
@@ -7,14 +7,6 @@ export default function ProfileHeader({
 }) {
   const fullName = user?.fullName || 'משקיע אורח'
   const email = user?.email || 'לא מחובר'
-
-  const initials = fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(word => word.charAt(0))
-    .join('')
-    .toUpperCase()
 
   return (
     <article className="profile-hero">
@@ -26,10 +18,7 @@ export default function ProfileHeader({
         <div className="profile-identity">
 
           <div className="profile-avatar">
-            {user
-              ? initials
-              : <UserRound size={30} />
-            }
+            <ProfileAvatar />
           </div>
 
           <div className="profile-identity-info">

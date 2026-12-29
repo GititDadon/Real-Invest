@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, LogOut, UserRound } from 'lucide-react'
 import useAuth from '../../hooks/useAuth'
+import ProfileAvatar from '../common/ProfileAvatar'
 
 /**
  * The account menu: avatar, name and a menu with the profile and logout.
@@ -17,13 +18,6 @@ export default function UserMenu() {
 
   const fullName = user?.fullName || 'משתמש אורח'
   const email = user?.email || 'לא מחובר'
-  const initials = fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join('')
-    .toUpperCase()
 
   // Closes on a click outside the menu, or on Escape
   useEffect(() => {
@@ -72,7 +66,7 @@ export default function UserMenu() {
         aria-label="תפריט החשבון שלי"
       >
         <span className="tn-avatar">
-          {user ? initials : <UserRound size={16} aria-hidden="true" />}
+          <ProfileAvatar />
         </span>
         <span className="tn-user-name">{fullName}</span>
         <ChevronDown size={15} className="user-chevron" aria-hidden="true" />
@@ -82,7 +76,7 @@ export default function UserMenu() {
         <div className="user-dropdown" id="tn-user-dropdown">
           <div className="dropdown-header">
             <div className="dropdown-avatar">
-              {user ? initials : <UserRound size={22} />}
+              <ProfileAvatar />
             </div>
             <div className="dropdown-user-info">
               <strong>{fullName}</strong>
