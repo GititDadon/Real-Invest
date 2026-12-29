@@ -31,6 +31,8 @@ const goals = [
 export default function InvestmentGoals({
   goal,
   onChange,
+  // The save line or error, when the goal was changed last
+  message = null,
 }) {
   return (
     <section className="pf-section">
@@ -79,6 +81,8 @@ export default function InvestmentGoals({
         })}
 
       </div>
+
+      {message}
 
     </section>
   )

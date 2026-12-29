@@ -1,6 +1,7 @@
 import { financialSummary } from './profileDraft'
 import AmountInput from '../common/AmountInput'
 import RequiredMark from './RequiredMark'
+import { InfoHint } from '../common/RentHint'
 import { Wallet } from 'lucide-react'
 
 const currencyFormatter = new Intl.NumberFormat('he-IL', {
@@ -26,13 +27,24 @@ const financialFields = [
   },
   {
     name: 'monthlyExpenses',
-    label: 'הוצאות חודשיות',
+    label: 'הוצאות שוטפות',
+    hint: {
+      label: 'מה הן הוצאות שוטפות?',
+      title: 'הוצאות שוטפות',
+      lines: [
+        'הסכום הממוצע שיורד מכם בכל חודש על ההוצאות הקבועות של הבית.',
+        'לדוגמה: קניות, אינטרנט וטלפון, חשמל ומים, ארנונה, דלק ותחבורה, ביטוחים וחוגים.',
+      ],
+    },
   },
 ]
 
 export default function FinancialDetails({
   profile,
   onChange,
+  // The save line or error of the field changed last, by field name
+  messages = {},
+  invalidField = null,
 }) {
   const { equity, budget } = profile
   const { funding, equityPercentage, disposableIncome } = financialSummary(profile)
@@ -62,10 +74,13 @@ export default function FinancialDetails({
         {financialFields.map(field => (
           <div className="pf-field" key={field.name}>
 
-            <label htmlFor={field.name}>
-              {field.label}
-              {field.required && <RequiredMark />}
-            </label>
+            <div className="pf-label">
+              <label htmlFor={field.name}>
+                {field.label}
+                {field.required && <RequiredMark />}
+              </label>
+              {field.hint && <InfoHint {...field.hint} align="label" />}
+            </div>
 
             <div className="pf-money">
               <AmountInput
@@ -75,9 +90,12 @@ export default function FinancialDetails({
                 dir="ltr"
                 value={profile[field.name] ?? null}
                 onChange={(value) => onChange(field.name, value)}
+                aria-invalid={invalidField === field.name || undefined}
               />
               <span aria-hidden="true">₪</span>
             </div>
+
+            {messages[field.name]}
 
           </div>
         ))}
@@ -120,7 +138,7 @@ export default function FinancialDetails({
             >
               {disposableIncome === null ? '—' : currencyFormatter.format(disposableIncome)}
             </strong>
-            <small>לאחר ניכוי ההוצאות החודשיות</small>
+            <small>לאחר ניכוי ההוצאות השוטפות</small>
           </div>
 
         </div>

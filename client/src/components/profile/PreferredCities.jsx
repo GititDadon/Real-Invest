@@ -23,6 +23,8 @@ export default function PreferredCities({
   selectedCities = [],
   onToggle,
   onClear,
+  // The save line or error, when the cities were changed last
+  message = null,
 }) {
   // Every locality by district (from data.gov.il, as on the properties page)
   const [isOpen, setIsOpen] = useState(false)
@@ -193,6 +195,8 @@ export default function PreferredCities({
         )}
 
       </div>
+
+      {message}
 
       {/* Dropdown wrapper */}
 

@@ -44,6 +44,8 @@ export default function RiskPreference({
   risk,
   investmentYears,
   onChange,
+  // The save line or error of the field changed last, by field name
+  messages = {},
 }) {
   const selectedRisk = riskOptions.find(
     item => item.id === risk
@@ -121,6 +123,8 @@ export default function RiskPreference({
           })}
 
         </div>
+
+        {messages.riskTolerance}
 
         {/* Risk meter */}
 
@@ -226,6 +230,8 @@ export default function RiskPreference({
           ))}
 
         </div>
+
+        {messages.investmentYears}
 
       </section>
     </>

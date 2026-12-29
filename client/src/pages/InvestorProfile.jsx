@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Link } from 'react-router-dom'
 import { getToken } from '../services/tokenStorage'
 import {
   createDraft,
@@ -7,8 +6,10 @@ import {
   MAX_CITIES,
   missingRequired,
   PROFILE_REQUIRED_EVENT,
+  validationError,
 } from '../components/profile/profileDraft'
-import Notice from '../components/common/Notice'
+import Notice, { NoticeLine } from '../components/common/Notice'
+import { Loader2 } from 'lucide-react'
 
 import useAuth from '../hooks/useAuth'
 import { getApiErrorMessage, UNAUTHORIZED_EVENT } from '../services/api'
@@ -63,9 +64,13 @@ export default function InvestorProfile() {
   } = useSyncExternalStore(draft.subscribe, draft.get)
   const isSaving = status === 'saving'
   const completion = profileCompletion(profile)
-  const updateField = draft.edit
+  // The field changed last: the save line and any error show under it
+  const [lastChange, setLastChange] = useState(null)
+  const updateField = (key, value) => {
+    setLastChange(key)
+    draft.edit(key, value)
+  }
   const missing = missingRequired(user.investorProfile)
-  const [startedLocked] = useState(() => missing.length > 0)
   const requiredRef = useRef(null)
   const [flash, setFlash] = useState(0)
 
@@ -115,6 +120,7 @@ export default function InvestorProfile() {
   }, [])
 
   const toggleCity = (city) => {
+    setLastChange('preferredCities')
     const cities = profile.preferredCities
     const adding = !cities.includes(city)
     if (adding && cities.length >= MAX_CITIES)
@@ -124,6 +130,42 @@ export default function InvestorProfile() {
       adding ? [...cities, city] : cities.filter((c) => c !== city),
     )
   }
+
+  // A value that cannot be saved (e.g. equity above the budget): trying
+  // again cannot help, so its error has no refresh icon and marks its field
+  const invalidValue = Boolean(saveError && validationError(profile))
+  const invalidField = invalidValue ? lastChange : null
+
+  // Autosave line: orange with a spinner while waiting or saving, green
+  // when saved (fades out); an error is a red message, with the refresh
+  // icon when the save itself failed. It shows under the field changed
+  // last, as on the analysis page (docs/MESSAGES_DESIGN.md).
+  const feedback = (saveError || status !== 'idle') && (
+    <div
+      className={`profile-feedback${lastChange ? ' is-field' : ''}`}
+      role={saveError ? 'alert' : 'status'}
+    >
+      {saveError ? (
+        <Notice
+          tone="error"
+          className="profile-error"
+          onRetry={status === 'error' && !invalidValue ? draft.flush : undefined}
+        >
+          {saveError}
+        </Notice>
+      ) : status === 'saved' ? (
+        <NoticeLine tone="success" key="saved" className="profile-save-line is-saved">
+          השינויים נשמרו
+        </NoticeLine>
+      ) : (
+        <NoticeLine tone="warning" className="profile-save-line">
+          <Loader2 className="animate-spin" size={14} aria-hidden="true" />
+          <span>{isSaving ? 'שומרים…' : 'שינויים ממתינים לשמירה אוטומטית'}</span>
+        </NoticeLine>
+      )}
+    </div>
+  )
+  const messages = lastChange && feedback ? { [lastChange]: feedback } : {}
 
   return (
     <section className="investor-profile">
@@ -136,35 +178,13 @@ export default function InvestorProfile() {
             ההתאמה.
           </p>
 
-          <div className="profile-feedback" role={saveError ? 'alert' : 'status'}>
-            {saveError ? (
-              <div className="profile-error">
-                {saveError}
-                {status === 'error' && (
-                  <button type="button" onClick={draft.flush}>
-                    ניסיון נוסף
-                  </button>
-                )}
-              </div>
-            ) : (
-              status !== 'idle' && (
-                <div
-                  className={
-                    status === 'saved' ? 'profile-success' : 'profile-pending'
-                  }
-                >
-                  {isSaving
-                    ? 'שומרים…'
-                    : status === 'saved'
-                      ? 'השינויים נשמרו'
-                      : 'שינויים ממתינים לשמירה אוטומטית'}
-                </div>
-              )
-            )}
-          </div>
+          {/* A save the user did not start (e.g. after the connection came
+              back) has no field of its own: its line shows here */}
+          {!lastChange && feedback}
         </div>
 
-        {/* Saved values decide: the other pages open once these are stored */}
+        {/* Saved values decide: the other pages open once these are stored.
+            The message goes away as soon as they are. */}
         <div className="profile-required" role="status" ref={requiredRef}>
           {missing.length > 0 ? (
             <Notice
@@ -176,45 +196,38 @@ export default function InvestorProfile() {
             >
               חסר: {missing.join(', ')}
             </Notice>
-          ) : (
-            startedLocked && (
-              <Notice
-                tone="success"
-                titleAs="h2"
-                title="הפרופיל מוכן"
-                extra={
-                  <Link to="/dashboard" className="btn btn-primary">
-                    לדשבורד
-                  </Link>
-                }
-              >
-                שדות החובה נשמרו. אפשר להמשיך לשאר האתר.
-              </Notice>
-            )
-          )}
+          ) : null}
         </div>
 
         {/* One card: who on top, then every section, divided by fine lines */}
         <div className="pf-sheet">
           <ProfileHeader user={user} completion={completion} />
 
-          <FinancialDetails profile={profile} onChange={updateField} />
+          <FinancialDetails
+            profile={profile}
+            onChange={updateField}
+            messages={messages}
+            invalidField={invalidField}
+          />
 
           <InvestmentGoals
             goal={profile.investmentGoal}
             onChange={updateField}
+            message={messages.investmentGoal}
           />
 
           <RiskPreference
             risk={profile.riskTolerance}
             investmentYears={profile.investmentYears}
             onChange={updateField}
+            messages={messages}
           />
 
           <PreferredCities
             selectedCities={profile.preferredCities}
             onToggle={toggleCity}
             onClear={() => updateField('preferredCities', [])}
+            message={messages.preferredCities}
           />
         </div>
       </form>

@@ -39,53 +39,64 @@
   color: var(--text-primary);
 }
 
-.investor-profile .pf-header p {
+.investor-profile .pf-header > p {
   margin: 0;
   font-size: 15px;
   color: var(--text-muted);
 }
 
-/* The autosave line, under the header */
+/* The autosave line (NoticeLine, as on the analysis page): orange with a
+   spinner while waiting or saving, green when saved. An error is a Notice
+   (error). It shows under the field changed last (.is-field); a save with
+   no field of its own shows under the header, centred. */
 .investor-profile .profile-feedback {
   display: flex;
   justify-content: center;
+  justify-self: stretch;
   min-height: 22px;
-  font-size: var(--text-help);
 }
 
-.investor-profile .profile-pending {
-  color: var(--text-muted);
+.investor-profile .profile-feedback.is-field {
+  justify-content: flex-start;
+  min-height: 0;
+  margin-top: 8px;
 }
 
-.investor-profile .profile-success {
-  color: var(--success);
+.investor-profile .profile-feedback.is-field .profile-error {
+  max-width: none;
+  margin-top: 0;
+}
+
+/* A value that cannot be saved (e.g. equity above the budget) */
+.investor-profile .pf-money input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.investor-profile .pf-money input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+
+.investor-profile .profile-save-line {
+  margin: 0;
+}
+
+.investor-profile .profile-save-line svg {
+  flex: none;
+}
+
+/* A success fades out after 7 seconds (docs/MESSAGES_DESIGN.md) */
+.investor-profile .profile-save-line.is-saved {
+  animation: profileSavedFade 600ms ease 7s forwards;
+}
+
+@keyframes profileSavedFade {
+  to { opacity: 0; }
 }
 
 .investor-profile .profile-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-  padding: 8px 14px;
-  border: 1px solid var(--danger-border);
-  border-radius: var(--radius-md);
-  background: var(--danger-bg);
-  color: var(--danger);
-  font-size: 14px;
-}
-
-.investor-profile .profile-error button {
-  min-height: 32px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+  width: 100%;
+  max-width: 900px;
+  margin-top: 4px;
 }
 
 /* ---------- Required fields ---------- */
@@ -107,11 +118,6 @@
 
 .investor-profile .profile-required:not(:empty) {
   margin-bottom: 22px;
-}
-
-.investor-profile .profile-required .notice-extra .btn {
-  justify-self: start;
-  margin-top: 4px;
 }
 
 /* A locked link in the top bar was pressed: the message pulses twice */
@@ -288,9 +294,17 @@
   gap: 16px 18px;
 }
 
+/* A label, and the question mark after it when it has one */
+.investor-profile .pf-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin-bottom: 6px;
+}
+
 .investor-profile .pf-field label {
   display: block;
-  margin-bottom: 6px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
@@ -1184,7 +1198,8 @@
 @media (prefers-reduced-motion: reduce) {
   .investor-profile,
   .investor-profile .city-dropdown-panel,
-  .investor-profile .profile-required .notice.is-flash {
+  .investor-profile .profile-required .notice.is-flash,
+  .investor-profile .profile-save-line.is-saved {
     animation: none;
   }
 
